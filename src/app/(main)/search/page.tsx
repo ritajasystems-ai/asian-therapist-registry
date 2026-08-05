@@ -1,12 +1,33 @@
+import { createClient } from "@supabase/supabase-js";
 import FilterPanel from "@/components/search/FilterPanel";
-import ResultsGrid from "@/components/search/ResultsGrid";
 import RightSidebar from "@/components/search/RightSidebar";
+import ResultsGrid from "@/components/search/ResultsGrid";
 
-export default function SearchPage() {
+export const revalidate = 60;
+
+async function getClinicians() {
+  const supabase = createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+  );
+  const { data, error } = await supabase
+    .from("clinicians")
+    .select("id, slug, clinician_type, bio, city, country, ethnicity, languages, specialties, session_formats, fee_amount, fee_currency, accepting_patients, subscription_tier, verification_status, years_experience")
+    .eq("verification_status", "verified")
+    .order("subscription_tier", { ascending: false })
+    .limit(50);
+
+  if (error || !data?.length) return null;
+  return data;
+}
+
+export default async function SearchPage() {
+  const dbClinicians = await getClinicians();
+
   return (
     <div className="max-w-screen-xl mx-auto px-6 py-6 grid gap-6" style={{ gridTemplateColumns: "260px 1fr 280px", alignItems: "start" }}>
       <FilterPanel />
-      <ResultsGrid />
+      <ResultsGrid dbClinicians={dbClinicians} />
       <RightSidebar />
     </div>
   );
