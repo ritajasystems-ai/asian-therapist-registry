@@ -1,0 +1,61 @@
+import { getAdminSupabase } from "@/lib/admin-auth";
+import { NextRequest, NextResponse } from "next/server";
+
+export async function POST(req: NextRequest) {
+  try {
+    const body = await req.json();
+    const { clinician_id, patient_name, patient_email, topic, message, session_format } = body;
+
+    // Validate required fields
+    if (!clinician_id || !patient_name || !patient_email || !message) {
+      return NextResponse.json({ error: "Missing required fields." }, { status: 400 });
+    }
+
+    // Validate email format
+    const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRe.test(patient_email)) {
+      return NextResponse.json({ error: "Invalid email address." }, { status: 400 });
+    }
+
+    const supabase = getAdminSupabase();
+
+    // Insert inquiry
+    const { data: inquiry, error: inqErr } = await supabase
+      .from("inquiries")
+      .insert({
+        clinician_id,
+        patient_name,
+        patient_email,
+        topic: topic || null,
+        message,
+        session_format: session_format || "Online video",
+        status: "new",
+      })
+      .select("id")
+      .single();
+
+    if (inqErr || !inquiry) {
+      console.error("inquiry insert error", inqErr);
+      return NextResponse.json({ error: "Failed to save inquiry." }, { status: 500 });
+    }
+
+    // Insert initial message
+    const { error: msgErr } = await supabase
+      .from("inquiry_messages")
+      .insert({
+        inquiry_id: inquiry.id,
+        sender: "patient",
+        body: message,
+      });
+
+    if (msgErr) {
+      console.error("inquiry_messages insert error", msgErr);
+      // Non-fatal — inquiry already created
+    }
+
+    return NextResponse.json({ success: true, id: inquiry.id });
+  } catch (err) {
+    console.error("POST /api/inquiries error", err);
+    return NextResponse.json({ error: "Internal server error." }, { status: 500 });
+  }
+}

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import InquiryForm from "@/components/InquiryForm";
 
 const clinician = {
   initials: "RP",
@@ -130,8 +131,9 @@ export default function ClinicianProfilePage() {
         }) }} />
       </div>
 
-      {/* RIGHT — booking panel */}
-      <div className="sticky rounded-2xl border overflow-hidden" style={{ top: 100, background: "var(--surface)", borderColor: "var(--border)" }}>
+      {/* RIGHT — booking panel + inquiry form */}
+      <div className="flex flex-col gap-4" style={{ position: "sticky", top: 100 }}>
+      <div className="rounded-2xl border overflow-hidden" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
         <div className="p-5 text-white" style={{ background: "var(--teal-700)" }}>
           <div className="font-serif text-2xl">{clinician.fee} <span className="text-sm font-sans opacity-70">/ {clinician.feePer}</span></div>
           <div className="text-xs mt-1 opacity-80 flex items-center gap-1">
@@ -168,9 +170,6 @@ export default function ClinicianProfilePage() {
           <button className="w-full py-3 rounded-lg text-white font-medium text-sm" style={{ background: "var(--saffron)" }}>
             Request appointment
           </button>
-          <button className="w-full py-2.5 rounded-lg border text-sm" style={{ borderColor: "var(--teal-200)", color: "var(--teal-700)", background: "transparent" }}>
-            Send a message first
-          </button>
 
           <div className="pt-3 border-t text-xs text-center" style={{ borderColor: "var(--border)", color: "var(--text-muted)" }}>
             <div className="mb-1">Share this profile</div>
@@ -181,6 +180,8 @@ export default function ClinicianProfilePage() {
             </div>
           </div>
         </div>
+      </div>
+      <InquiryForm clinicianId={clinician.initials} clinicianName={clinician.name} />
       </div>
     </div>
   );
