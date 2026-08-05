@@ -1,0 +1,181 @@
+-- Asian Therapist Registry — Supabase schema
+-- Run this in your Supabase SQL editor to set up the database
+
+-- Enable UUID extension
+create extension if not exists "uuid-ossp";
+
+-- ── PROFILES (extends Supabase auth.users) ──────────────────────────
+create table public.profiles (
+  id          uuid primary key references auth.users(id) on delete cascade,
+  account_type text not null check (account_type in ('patient', 'clinician')),
+  full_name   text not null,
+  email       text not null,
+  avatar_url  text,
+  created_at  timestamptz default now()
+);
+
+-- ── CLINICIANS ───────────────────────────────────────────────────────
+create table public.clinicians (
+  id                  uuid primary key default uuid_generate_v4(),
+  user_id             uuid not null references public.profiles(id) on delete cascade,
+  slug                text unique not null,
+  clinician_type      text not null check (clinician_type in ('psychologist','psychiatrist','counsellor','other')),
+  bio                 text,
+  country             text not null,
+  city                text,
+  ethnicity           text[] default '{}',
+  languages           text[] default '{}',
+  specialties         text[] default '{}',
+  therapy_types       text[] default '{}',
+  session_formats     text[] default '{}' check (session_formats <@ array['online','in_person','phone']),
+  fee_amount          numeric(10,2),
+  fee_currency        text default 'NPR',
+  accepting_patients  boolean default true,
+  subscription_tier   text default 'free' check (subscription_tier in ('free','professional','featured')),
+  verification_status text default 'pending' check (verification_status in ('pending','verified','rejected')),
+  license_number      text,
+  years_experience    int,
+  created_at          timestamptz default now(),
+  updated_at          timestamptz default now()
+);
+
+-- ── CLINICIAN CREDENTIALS (for admin verification) ───────────────────
+create table public.clinician_credentials (
+  id            uuid primary key default uuid_generate_v4(),
+  clinician_id  uuid not null references public.clinicians(id) on delete cascade,
+  file_url      text not null,
+  file_type     text,
+  uploaded_at   timestamptz default now()
+);
+
+-- ── PATIENTS ─────────────────────────────────────────────────────────
+create table public.patients (
+  id                    uuid primary key default uuid_generate_v4(),
+  user_id               uuid not null references public.profiles(id) on delete cascade,
+  preferred_languages   text[] default '{}',
+  preferred_ethnicity   text,
+  presenting_issues     text[] default '{}',
+  preferred_format      text check (preferred_format in ('online','in_person','phone')),
+  created_at            timestamptz default now()
+);
+
+-- ── REVIEWS ──────────────────────────────────────────────────────────
+create table public.reviews (
+  id            uuid primary key default uuid_generate_v4(),
+  clinician_id  uuid not null references public.clinicians(id) on delete cascade,
+  patient_id    uuid not null references public.patients(id) on delete cascade,
+  rating        int not null check (rating between 1 and 5),
+  body          text,
+  status        text default 'published' check (status in ('published','flagged','removed')),
+  flag_reason   text,
+  created_at    timestamptz default now(),
+  unique (clinician_id, patient_id)
+);
+
+-- ── SAVED CLINICIANS (patient bookmarks) ─────────────────────────────
+create table public.saved_clinicians (
+  patient_id    uuid references public.patients(id) on delete cascade,
+  clinician_id  uuid references public.clinicians(id) on delete cascade,
+  saved_at      timestamptz default now(),
+  primary key (patient_id, clinician_id)
+);
+
+-- ── SUBSCRIPTIONS ────────────────────────────────────────────────────
+create table public.subscriptions (
+  id              uuid primary key default uuid_generate_v4(),
+  clinician_id    uuid not null references public.clinicians(id) on delete cascade,
+  tier            text not null check (tier in ('free','professional','featured')),
+  currency        text not null default 'NPR',
+  amount          numeric(10,2),
+  starts_at       timestamptz default now(),
+  ends_at         timestamptz,
+  active          boolean default true,
+  created_at      timestamptz default now()
+);
+
+-- ── INDEXES ──────────────────────────────────────────────────────────
+create index on public.clinicians (country);
+create index on public.clinicians (subscription_tier);
+create index on public.clinicians (verification_status);
+create index on public.clinicians using gin (ethnicity);
+create index on public.clinicians using gin (languages);
+create index on public.clinicians using gin (specialties);
+
+-- ── ROW LEVEL SECURITY ───────────────────────────────────────────────
+alter table public.profiles             enable row level security;
+alter table public.clinicians           enable row level security;
+alter table public.clinician_credentials enable row level security;
+alter table public.patients             enable row level security;
+alter table public.reviews              enable row level security;
+alter table public.saved_clinicians     enable row level security;
+alter table public.subscriptions        enable row level security;
+
+-- Profiles: users can read their own, clinicians are publicly readable
+create policy "public can read clinician profiles"
+  on public.profiles for select using (true);
+
+create policy "users can update own profile"
+  on public.profiles for update using (auth.uid() = id);
+
+-- Clinicians: verified ones are public, own row is editable
+create policy "public can read verified clinicians"
+  on public.clinicians for select
+  using (verification_status = 'verified');
+
+create policy "clinician can edit own record"
+  on public.clinicians for update
+  using (auth.uid() = user_id);
+
+create policy "clinician can insert own record"
+  on public.clinicians for insert
+  with check (auth.uid() = user_id);
+
+-- Reviews: published ones are public
+create policy "public can read published reviews"
+  on public.reviews for select
+  using (status = 'published');
+
+create policy "patients can write own reviews"
+  on public.reviews for insert
+  with check (
+    auth.uid() = (select user_id from public.patients where id = patient_id)
+  );
+
+-- Saved clinicians: patients manage their own
+create policy "patients manage own saved list"
+  on public.saved_clinicians for all
+  using (
+    auth.uid() = (select user_id from public.patients where id = patient_id)
+  );
+
+-- ── TRIGGER: updated_at ──────────────────────────────────────────────
+create or replace function public.handle_updated_at()
+returns trigger as $$
+begin
+  new.updated_at = now();
+  return new;
+end;
+$$ language plpgsql;
+
+create trigger clinicians_updated_at
+  before update on public.clinicians
+  for each row execute function public.handle_updated_at();
+
+-- ── TRIGGER: auto-create profile on signup ───────────────────────────
+create or replace function public.handle_new_user()
+returns trigger as $$
+begin
+  insert into public.profiles (id, full_name, email, account_type)
+  values (
+    new.id,
+    coalesce(new.raw_user_meta_data->>'full_name', ''),
+    new.email,
+    coalesce(new.raw_user_meta_data->>'account_type', 'patient')
+  );
+  return new;
+end;
+$$ language plpgsql security definer;
+
+create trigger on_auth_user_created
+  after insert on auth.users
+  for each row execute function public.handle_new_user();
