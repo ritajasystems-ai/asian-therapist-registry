@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { getAdminSupabase } from "@/lib/admin-auth";
+import { sendReplyNotification } from "@/lib/email";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function POST(
@@ -32,7 +33,7 @@ export async function POST(
     // Verify inquiry belongs to this clinician
     const { data: inquiry } = await adminSupabase
       .from("inquiries")
-      .select("id, clinician_id")
+      .select("id, clinician_id, patient_name, patient_email")
       .eq("id", id)
       .single();
 
@@ -66,6 +67,23 @@ export async function POST(
       .from("inquiries")
       .update({ status: "replied", replied_at: new Date().toISOString() })
       .eq("id", id);
+
+    // Notify patient by email — non-fatal
+    try {
+      const { data: clin } = await adminSupabase
+        .from("clinicians")
+        .select("full_name")
+        .eq("id", clinician.id)
+        .single();
+      await sendReplyNotification({
+        patientName: inquiry.patient_name,
+        patientEmail: inquiry.patient_email,
+        clinicianName: clin?.full_name ?? "Your therapist",
+        replySnippet: replyBody.trim(),
+      });
+    } catch (emailErr) {
+      console.error("reply notification email failed", emailErr);
+    }
 
     return NextResponse.json({ success: true });
   } catch (err) {

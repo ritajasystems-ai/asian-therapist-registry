@@ -1,4 +1,5 @@
 import { getAdminSupabase } from "@/lib/admin-auth";
+import { sendInquiryConfirmation } from "@/lib/email";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function POST(req: NextRequest) {
@@ -51,6 +52,24 @@ export async function POST(req: NextRequest) {
     if (msgErr) {
       console.error("inquiry_messages insert error", msgErr);
       // Non-fatal — inquiry already created
+    }
+
+    // Fetch clinician name for the confirmation email
+    const { data: clinician } = await supabase
+      .from("clinicians")
+      .select("full_name")
+      .eq("id", clinician_id)
+      .single();
+
+    // Send confirmation to patient — non-fatal if it fails
+    try {
+      await sendInquiryConfirmation({
+        patientName: patient_name,
+        patientEmail: patient_email,
+        clinicianName: clinician?.full_name ?? "the therapist",
+      });
+    } catch (emailErr) {
+      console.error("inquiry confirmation email failed", emailErr);
     }
 
     return NextResponse.json({ success: true, id: inquiry.id });
