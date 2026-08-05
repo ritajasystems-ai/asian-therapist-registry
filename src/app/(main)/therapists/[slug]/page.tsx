@@ -1,32 +1,16 @@
+import { notFound } from "next/navigation";
 import Link from "next/link";
 import InquiryForm from "@/components/InquiryForm";
 import { getAdminSupabase } from "@/lib/admin-auth";
 
-// Static mock clinician data — replace with DB query once clinicians table is fully wired
-const clinician = {
-  initials: "RP",
-  name: "Dr. Riya Pradhan",
-  credentials: "PhD Clinical Psychology · MNR Lic. #12834 · 9 years experience",
-  title: "Clinical Psychologist",
-  location: "Kathmandu, Nepal & Online",
-  ethnicity: "Nepali",
-  langs: ["नेपाली", "Hindi", "English"],
-  specs: ["Anxiety & stress","Trauma & PTSD","Cultural identity","Depression","Family conflict","Immigration adjustment","Academic pressure","Grief & loss"],
-  therapyTypes: ["CBT","ACT","Mindfulness-based","Narrative therapy","Psychodynamic"],
-  fee: "NPR 1,800",
-  feePer: "50-min session",
-  accepting: true,
-  formats: ["Online video","In-person (Kathmandu)","Phone"],
-  bio: "I am a Nepali clinical psychologist with 9 years of experience working with individuals across South Asia and the diaspora. My practice is grounded in culturally-informed, trauma-aware approaches — I understand the unique pressures of collectivist family structures, academic stress, and the identity challenges faced by South Asian communities globally. I offer sessions in Nepali, Hindi, and English.",
-  slots: [
-    { day: "Mon", time: null },
-    { day: "Tue", time: null },
-    { day: "Wed", time: "2pm" },
-    { day: "Thu", time: "3pm" },
-    { day: "Fri", time: "10am" },
-    { day: "Sat", time: "11am" },
-  ],
-};
+interface PageProps {
+  params: Promise<{ slug: string }>;
+}
+
+function stars(n: number, total = 5) {
+  const full = Math.round(n);
+  return "★".repeat(full) + "☆".repeat(total - full);
+}
 
 function maskName(name: string): string {
   const parts = (name ?? "Anonymous").trim().split(/\s+/);
@@ -34,221 +18,538 @@ function maskName(name: string): string {
   return parts[0] + " " + parts[parts.length - 1][0] + ".";
 }
 
-interface PageProps {
-  params: Promise<{ slug: string }>;
+function formatAvailability(days: string[], from: string, to: string): string {
+  if (!days || days.length === 0) return "";
+  const ordered = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+  const sorted = [...days].sort((a, b) => ordered.indexOf(a) - ordered.indexOf(b));
+  return sorted.join(", ") + (from && to ? ` · ${from}–${to}` : "");
 }
+
+function initials(name: string): string {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0].toUpperCase())
+    .join("");
+}
+
+const FORMAT_ICONS: Record<string, string> = {
+  online: "🎥",
+  in_person: "🏢",
+  phone: "📞",
+};
+const FORMAT_LABELS: Record<string, string> = {
+  online: "Online video",
+  in_person: "In-person",
+  phone: "Phone",
+};
+const BOOKING_ICONS: Record<string, string> = {
+  platform: "💬",
+  email: "✉️",
+  whatsapp: "📱",
+  phone: "📞",
+};
+const BOOKING_LABELS: Record<string, string> = {
+  platform: "Via platform",
+  email: "Email",
+  whatsapp: "WhatsApp",
+  phone: "Phone call",
+};
 
 export default async function ClinicianProfilePage({ params }: PageProps) {
   const { slug } = await params;
   const sb = getAdminSupabase();
 
-  // Look up real clinician by slug
-  const { data: dbClinician } = await sb
+  const { data: c } = await sb
     .from("clinicians")
-    .select("id, full_name, rating, review_count")
+    .select(`
+      id, full_name, slug, clinician_type, degree, bio, email,
+      ethnicity, languages, specialties, therapy_types, session_formats,
+      fee_amount, fee_currency, accepting_patients,
+      verification_status, subscription_tier,
+      affiliation, countries_served, serve_global,
+      availability_days, availability_from, availability_to,
+      booking_methods, contact_email, contact_phone, contact_whatsapp,
+      rating, review_count, years_experience, license_number,
+      country, city
+    `)
     .eq("slug", slug)
     .single();
 
-  // Fetch published reviews if clinician found
-  let publishedReviews: Array<{
-    id: string;
-    patient_name: string | null;
-    rating: number;
-    body: string | null;
-    created_at: string;
-  }> = [];
+  if (!c) notFound();
 
-  if (dbClinician?.id) {
-    const { data: revs } = await sb
-      .from("reviews")
-      .select("id, patient_name, rating, body, created_at")
-      .eq("clinician_id", dbClinician.id)
-      .eq("status", "published")
-      .order("created_at", { ascending: false });
-    publishedReviews = revs ?? [];
-  }
+  const { data: revs } = await sb
+    .from("reviews")
+    .select("id, patient_name, rating, body, created_at")
+    .eq("clinician_id", c.id)
+    .eq("status", "published")
+    .order("created_at", { ascending: false });
 
-  const aggRating = dbClinician?.rating ?? null;
-  const reviewCount = dbClinician?.review_count ?? publishedReviews.length;
+  const publishedReviews = revs ?? [];
+  const aggRating = c.rating ?? null;
+  const reviewCount = c.review_count ?? publishedReviews.length;
+  const ini = initials(c.full_name ?? "?");
+  const isVerified = c.verification_status === "verified";
+
+  const availStr = formatAvailability(
+    c.availability_days ?? [],
+    c.availability_from ?? "",
+    c.availability_to ?? ""
+  );
+
+  const locationStr = [c.city, c.country].filter(Boolean).join(", ");
+
+  const credentialParts = [
+    c.degree,
+    c.clinician_type
+      ? c.clinician_type.charAt(0).toUpperCase() + c.clinician_type.slice(1)
+      : null,
+    c.years_experience ? `${c.years_experience} yrs exp.` : null,
+    isVerified && c.license_number ? `Lic. ${c.license_number}` : null,
+  ].filter(Boolean);
+
+  const feeStr = c.fee_amount
+    ? `${c.fee_currency ?? "NPR"} ${c.fee_amount.toLocaleString()}`
+    : null;
+
+  // Countries shown on profile
+  const countriesDisplay = c.serve_global
+    ? ["Global (online)"]
+    : (c.countries_served ?? []);
+
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Physician",
+    name: c.full_name,
+    description: c.bio,
+    medicalSpecialty: c.specialties,
+    availableLanguage: c.languages,
+    ...(locationStr ? { address: { "@type": "PostalAddress", addressLocality: locationStr } } : {}),
+    ...(feeStr ? { priceRange: feeStr } : {}),
+    ...(aggRating && reviewCount > 0
+      ? { aggregateRating: { "@type": "AggregateRating", ratingValue: aggRating, reviewCount } }
+      : {}),
+  };
 
   return (
-    <div className="max-w-screen-xl mx-auto px-6 py-6 grid gap-6" style={{ gridTemplateColumns: "1fr 320px", alignItems: "start" }}>
-      {/* LEFT — profile content */}
-      <div className="flex flex-col gap-4">
-        {/* Hero card */}
-        <div className="rounded-2xl border overflow-hidden" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
-          <div className="h-24" style={{ background: `linear-gradient(135deg, var(--teal-700), var(--teal-500))` }} />
-          <div className="px-6 pb-6">
-            <div className="-mt-10 mb-3">
-              <div className="w-20 h-20 rounded-full flex items-center justify-center font-serif text-3xl border-4" style={{ background: "var(--teal-200)", color: "var(--teal-700)", borderColor: "var(--surface)" }}>
-                {clinician.initials}
+    <>
+      <div
+        style={{
+          maxWidth: 1160,
+          margin: "0 auto",
+          padding: "32px 24px 64px",
+          display: "grid",
+          gridTemplateColumns: "1fr 320px",
+          gap: 24,
+          alignItems: "start",
+        }}
+      >
+        {/* ── LEFT COLUMN ── */}
+        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+
+          {/* 1. HERO */}
+          <div style={{ borderRadius: 16, border: "1px solid var(--border)", overflow: "hidden", background: "var(--surface)" }}>
+            {/* Gradient band */}
+            <div style={{ height: 96, background: "linear-gradient(135deg, #1B4F5C 0%, #2E7D8E 100%)" }} />
+            <div style={{ padding: "0 28px 28px" }}>
+              {/* Avatar */}
+              <div style={{ marginTop: -40, marginBottom: 14 }}>
+                <div
+                  style={{
+                    width: 80, height: 80, borderRadius: "50%",
+                    background: "#B8D8DE", color: "#1B4F5C",
+                    border: "4px solid var(--surface)",
+                    display: "flex", alignItems: "center", justifyContent: "center",
+                    fontFamily: "Georgia, serif", fontSize: 28, fontWeight: 600,
+                    lineHeight: 1,
+                  }}
+                >
+                  {ini}
+                </div>
+              </div>
+
+              {/* Name */}
+              <h1 style={{ fontFamily: "Georgia, serif", fontSize: 28, fontWeight: 400, color: "var(--text-primary)", margin: "0 0 6px", lineHeight: 1.15 }}>
+                {c.full_name}
+              </h1>
+
+              {/* Credential line */}
+              {credentialParts.length > 0 && (
+                <p style={{ fontSize: 13, color: "var(--text-muted)", margin: "0 0 14px" }}>
+                  {credentialParts.join(" · ")}
+                </p>
+              )}
+
+              {/* Badges row */}
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                {isVerified && (
+                  <span style={{ fontSize: 12, fontWeight: 500, padding: "4px 12px", borderRadius: 20, background: "#ECFDF5", color: "#065F46", border: "1px solid #A7F3D0" }}>
+                    ✓ Verified
+                  </span>
+                )}
+                {locationStr && (
+                  <span style={{ fontSize: 12, padding: "4px 12px", borderRadius: 20, background: "#EBF4F6", color: "#1B4F5C", border: "1px solid #B8D8DE" }}>
+                    📍 {locationStr}
+                  </span>
+                )}
+                {(c.ethnicity ?? []).map((e: string) => (
+                  <span key={e} style={{ fontSize: 12, padding: "4px 12px", borderRadius: 20, background: "#FDF3E4", color: "#8B5E1A", border: "1px solid #E8A04A" }}>
+                    {e}
+                  </span>
+                ))}
+                {aggRating !== null && reviewCount > 0 && (
+                  <span style={{ fontSize: 12, fontWeight: 500, padding: "4px 12px", borderRadius: 20, background: "#FDF3E4", color: "#8B5E1A", border: "1px solid #E8A04A" }}>
+                    {stars(aggRating)} {aggRating.toFixed(1)} ({reviewCount})
+                  </span>
+                )}
               </div>
             </div>
-            <h1 className="font-serif text-2xl font-normal mb-1" style={{ color: "var(--text-primary)" }}>{clinician.name}</h1>
-            <p className="text-sm mb-3" style={{ color: "var(--text-muted)" }}>{clinician.credentials}</p>
-            <div className="flex flex-wrap gap-2">
-              <span className="text-xs px-3 py-1 rounded-full border flex items-center gap-1" style={{ background: "#ECFDF5", color: "#065F46", borderColor: "#A7F3D0" }}>✓ Identity verified</span>
-              <span className="text-xs px-3 py-1 rounded-full border flex items-center gap-1" style={{ background: "#ECFDF5", color: "#065F46", borderColor: "#A7F3D0" }}>✓ License verified</span>
-              <span className="text-xs px-3 py-1 rounded-full border" style={{ background: "var(--teal-50)", color: "var(--teal-700)", borderColor: "var(--teal-200)" }}>📍 {clinician.location}</span>
-              <span className="text-xs px-3 py-1 rounded-full border" style={{ background: "var(--saffron-light)", color: "#7A4F0A", borderColor: "var(--saffron)" }}>{clinician.ethnicity}</span>
+          </div>
+
+          {/* 2. ABOUT */}
+          {c.bio && (
+            <div style={{ borderRadius: 16, border: "1px solid var(--border)", background: "var(--surface)", padding: "24px 28px" }}>
+              <SectionHeading>About</SectionHeading>
+              <p style={{ fontSize: 14, lineHeight: 1.75, color: "var(--text-secondary)", margin: 0 }}>
+                {c.bio}
+              </p>
             </div>
-          </div>
-        </div>
+          )}
 
-        {/* About */}
-        <div className="rounded-2xl border p-6" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
-          <h2 className="font-serif text-lg font-normal mb-3 pb-2 border-b" style={{ color: "var(--text-primary)", borderColor: "var(--border)" }}>About</h2>
-          <p className="text-sm leading-relaxed" style={{ color: "var(--text-secondary)" }}>{clinician.bio}</p>
-        </div>
-
-        {/* Languages */}
-        <div className="rounded-2xl border p-6" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
-          <h2 className="font-serif text-lg font-normal mb-3 pb-2 border-b" style={{ color: "var(--text-primary)", borderColor: "var(--border)" }}>Languages</h2>
-          <div className="flex flex-wrap gap-2">
-            {clinician.langs.map((l) => (
-              <span key={l} className="text-sm px-3 py-1 rounded-full" style={{ background: "#EEF2FF", color: "#3730A3" }}>{l}</span>
-            ))}
-          </div>
-        </div>
-
-        {/* Specialties */}
-        <div className="rounded-2xl border p-6" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
-          <h2 className="font-serif text-lg font-normal mb-3 pb-2 border-b" style={{ color: "var(--text-primary)", borderColor: "var(--border)" }}>Specialties</h2>
-          <div className="flex flex-wrap gap-2">
-            {clinician.specs.map((s) => (
-              <span key={s} className="text-sm px-3 py-1.5 rounded-lg" style={{ background: "var(--teal-50)", color: "var(--teal-700)" }}>{s}</span>
-            ))}
-          </div>
-        </div>
-
-        {/* Therapy types */}
-        <div className="rounded-2xl border p-6" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
-          <h2 className="font-serif text-lg font-normal mb-3 pb-2 border-b" style={{ color: "var(--text-primary)", borderColor: "var(--border)" }}>Therapy approaches</h2>
-          <div className="flex flex-wrap gap-2">
-            {clinician.therapyTypes.map((t) => (
-              <span key={t} className="text-sm px-3 py-1.5 rounded-lg border" style={{ borderColor: "var(--border)", color: "var(--text-secondary)" }}>{t}</span>
-            ))}
-          </div>
-        </div>
-
-        {/* Reviews — live from DB */}
-        <div className="rounded-2xl border p-6" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
-          <div className="flex items-center justify-between mb-4 pb-2 border-b" style={{ borderColor: "var(--border)" }}>
-            <h2 className="font-serif text-lg font-normal" style={{ color: "var(--text-primary)" }}>
-              Patient reviews
-              {reviewCount > 0 && (
-                <span className="font-sans text-sm font-normal ml-2" style={{ color: "var(--text-muted)" }}>
-                  ({reviewCount} verified)
-                </span>
+          {/* 3. SPECIALTIES + APPROACHES (2-col grid) */}
+          {((c.specialties ?? []).length > 0 || (c.therapy_types ?? []).length > 0) && (
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+              {(c.specialties ?? []).length > 0 && (
+                <div style={{ borderRadius: 16, border: "1px solid var(--border)", background: "var(--surface)", padding: "24px 28px" }}>
+                  <SectionHeading>Specialties</SectionHeading>
+                  <ChipRow>
+                    {(c.specialties ?? []).map((s: string) => (
+                      <Chip key={s} variant="teal">{s}</Chip>
+                    ))}
+                  </ChipRow>
+                </div>
               )}
-            </h2>
-            {aggRating !== null && reviewCount > 0 && (
-              <div className="flex items-center gap-2">
-                <span style={{ color: "var(--saffron)", fontSize: 18 }}>
-                  {"★".repeat(Math.round(aggRating))}{"☆".repeat(5 - Math.round(aggRating))}
-                </span>
-                <span className="text-sm font-semibold" style={{ color: "var(--text-primary)" }}>{aggRating.toFixed(1)}</span>
+              {(c.therapy_types ?? []).length > 0 && (
+                <div style={{ borderRadius: 16, border: "1px solid var(--border)", background: "var(--surface)", padding: "24px 28px" }}>
+                  <SectionHeading>Approaches</SectionHeading>
+                  <ChipRow>
+                    {(c.therapy_types ?? []).map((t: string) => (
+                      <Chip key={t} variant="outline">{t}</Chip>
+                    ))}
+                  </ChipRow>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* 4. LANGUAGES + SESSION FORMATS (2-col grid) */}
+          {((c.languages ?? []).length > 0 || (c.session_formats ?? []).length > 0) && (
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+              {(c.languages ?? []).length > 0 && (
+                <div style={{ borderRadius: 16, border: "1px solid var(--border)", background: "var(--surface)", padding: "24px 28px" }}>
+                  <SectionHeading>Languages</SectionHeading>
+                  <ChipRow>
+                    {(c.languages ?? []).map((l: string) => (
+                      <Chip key={l} variant="indigo">{l}</Chip>
+                    ))}
+                  </ChipRow>
+                </div>
+              )}
+              {(c.session_formats ?? []).length > 0 && (
+                <div style={{ borderRadius: 16, border: "1px solid var(--border)", background: "var(--surface)", padding: "24px 28px" }}>
+                  <SectionHeading>Session formats</SectionHeading>
+                  <ChipRow>
+                    {(c.session_formats ?? []).map((f: string) => (
+                      <Chip key={f} variant="teal">
+                        {FORMAT_ICONS[f] ?? "•"} {FORMAT_LABELS[f] ?? f}
+                      </Chip>
+                    ))}
+                  </ChipRow>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* 5. PRACTICE DETAILS */}
+          {(c.affiliation || countriesDisplay.length > 0 || availStr || (c.booking_methods ?? []).length > 0) && (
+            <div style={{ borderRadius: 16, border: "1px solid var(--border)", background: "var(--surface)", padding: "24px 28px" }}>
+              <SectionHeading>Practice details</SectionHeading>
+              <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+                {c.affiliation && (
+                  <DetailRow icon="🏥" label="Affiliation">{c.affiliation}</DetailRow>
+                )}
+                {countriesDisplay.length > 0 && (
+                  <DetailRow icon="🌐" label="Serves">
+                    {countriesDisplay.join(", ")}
+                  </DetailRow>
+                )}
+                {availStr && (
+                  <DetailRow icon="📅" label="Availability">{availStr}</DetailRow>
+                )}
+                {(c.booking_methods ?? []).length > 0 && (
+                  <div style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
+                    <span style={{ fontSize: 16, width: 24, flexShrink: 0, marginTop: 1 }}>📬</span>
+                    <div>
+                      <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--text-muted)", marginBottom: 8 }}>
+                        How to book
+                      </div>
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                        {(c.booking_methods ?? []).map((m: string) => (
+                          <span key={m} style={{ fontSize: 13, padding: "4px 12px", borderRadius: 20, background: "#EBF4F6", color: "#1B4F5C", border: "1px solid #B8D8DE" }}>
+                            {BOOKING_ICONS[m] ?? "•"} {BOOKING_LABELS[m] ?? m}
+                          </span>
+                        ))}
+                      </div>
+                      {c.contact_email && (
+                        <div style={{ fontSize: 13, color: "var(--text-secondary)", marginTop: 8 }}>
+                          ✉️ <a href={`mailto:${c.contact_email}`} style={{ color: "#2E7D8E", textDecoration: "none" }}>{c.contact_email}</a>
+                        </div>
+                      )}
+                      {c.contact_phone && (
+                        <div style={{ fontSize: 13, color: "var(--text-secondary)", marginTop: 4 }}>
+                          📞 {c.contact_phone}
+                        </div>
+                      )}
+                      {c.contact_whatsapp && (
+                        <div style={{ fontSize: 13, color: "var(--text-secondary)", marginTop: 4 }}>
+                          📱 <a
+                            href={`https://wa.me/${c.contact_whatsapp.replace(/\D/g, "")}`}
+                            target="_blank" rel="noopener noreferrer"
+                            style={{ color: "#2E7D8E", textDecoration: "none" }}
+                          >
+                            WhatsApp {c.contact_whatsapp}
+                          </a>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* 6. REVIEWS */}
+          <div style={{ borderRadius: 16, border: "1px solid var(--border)", background: "var(--surface)", padding: "24px 28px" }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 20, paddingBottom: 16, borderBottom: "1px solid var(--border)" }}>
+              <h2 style={{ fontFamily: "Georgia, serif", fontSize: 17, fontWeight: 400, color: "var(--text-primary)", margin: 0 }}>
+                Patient reviews
+                {reviewCount > 0 && (
+                  <span style={{ fontFamily: "system-ui, sans-serif", fontSize: 13, fontWeight: 400, color: "var(--text-muted)", marginLeft: 8 }}>
+                    ({reviewCount} verified)
+                  </span>
+                )}
+              </h2>
+              {aggRating !== null && reviewCount > 0 && (
+                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <span style={{ color: "#E8A04A", fontSize: 18, letterSpacing: -1 }}>{stars(aggRating)}</span>
+                  <span style={{ fontSize: 15, fontWeight: 700, color: "var(--text-primary)" }}>{aggRating.toFixed(1)}</span>
+                </div>
+              )}
+            </div>
+
+            {publishedReviews.length === 0 ? (
+              <div style={{ textAlign: "center", padding: "32px 0", color: "var(--text-muted)" }}>
+                <div style={{ fontSize: 32, marginBottom: 12 }}>💬</div>
+                <div style={{ fontSize: 14 }}>No reviews yet.</div>
+                <div style={{ fontSize: 13, marginTop: 4 }}>Reviews appear here after a patient session and admin approval.</div>
+              </div>
+            ) : (
+              <div style={{ display: "flex", flexDirection: "column" }}>
+                {publishedReviews.map((r, i) => {
+                  const masked = maskName(r.patient_name ?? "Anonymous");
+                  const initial = masked[0]?.toUpperCase() ?? "A";
+                  const dateStr = new Date(r.created_at).toLocaleDateString("en-US", { year: "numeric", month: "long" });
+                  return (
+                    <div key={r.id} style={{ padding: "16px 0", borderTop: i === 0 ? "none" : "1px solid var(--border)" }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 10 }}>
+                        <div style={{
+                          width: 36, height: 36, borderRadius: "50%",
+                          background: "#B8D8DE", color: "#1B4F5C",
+                          display: "flex", alignItems: "center", justifyContent: "center",
+                          fontSize: 14, fontWeight: 700, flexShrink: 0,
+                        }}>
+                          {initial}
+                        </div>
+                        <div style={{ flex: 1 }}>
+                          <div style={{ fontSize: 13, fontWeight: 600, color: "var(--text-primary)" }}>{masked}</div>
+                          <div style={{ fontSize: 14, color: "#E8A04A", letterSpacing: -1, marginTop: 1 }}>{stars(r.rating)}</div>
+                        </div>
+                        <div style={{ fontSize: 12, color: "var(--text-muted)", flexShrink: 0 }}>{dateStr}</div>
+                      </div>
+                      {r.body && (
+                        <p style={{ fontSize: 14, lineHeight: 1.65, color: "var(--text-secondary)", margin: 0, paddingLeft: 48 }}>
+                          {r.body}
+                        </p>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             )}
           </div>
+        </div>
 
-          {publishedReviews.length === 0 ? (
-            <div className="text-center py-8" style={{ color: "var(--text-muted)" }}>
-              <div className="text-sm">No reviews yet — be the first to share your experience.</div>
+        {/* ── RIGHT COLUMN — sticky ── */}
+        <div style={{ position: "sticky", top: 88, display: "flex", flexDirection: "column", gap: 16 }}>
+
+          {/* Booking panel */}
+          <div style={{ borderRadius: 16, border: "1px solid var(--border)", overflow: "hidden", background: "var(--surface)" }}>
+            {/* Fee header */}
+            <div style={{ background: "#1B4F5C", padding: "20px 24px" }}>
+              {feeStr ? (
+                <>
+                  <div style={{ fontSize: 26, fontWeight: 700, color: "#fff", lineHeight: 1 }}>{feeStr}</div>
+                  <div style={{ fontSize: 12, color: "rgba(255,255,255,0.65)", marginTop: 4 }}>per session</div>
+                </>
+              ) : (
+                <div style={{ fontSize: 15, fontWeight: 600, color: "#fff" }}>Contact for fees</div>
+              )}
+              <div style={{ marginTop: 12, display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "rgba(255,255,255,0.8)" }}>
+                <span style={{ width: 7, height: 7, borderRadius: "50%", background: c.accepting_patients ? "#48BB78" : "#F87171", display: "inline-block", flexShrink: 0 }} />
+                {c.accepting_patients ? "Accepting new patients" : "Not currently accepting"}
+              </div>
             </div>
-          ) : (
-            <div className="flex flex-col divide-y" style={{ "--tw-divide-opacity": 1 } as React.CSSProperties}>
-              {publishedReviews.map((r) => {
-                const masked = maskName(r.patient_name ?? "Anonymous");
-                const initial = masked[0]?.toUpperCase() ?? "A";
-                const dateStr = new Date(r.created_at).toLocaleDateString("en-US", { year: "numeric", month: "long" });
-                return (
-                  <div key={r.id} className="py-4">
-                    <div className="flex items-center gap-3 mb-2">
-                      <div className="w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium shrink-0" style={{ background: "var(--teal-200)", color: "var(--teal-700)" }}>{initial}</div>
-                      <div>
-                        <div className="text-sm font-medium" style={{ color: "var(--text-primary)" }}>{masked}</div>
-                        <div className="text-xs" style={{ color: "var(--saffron)" }}>{"★".repeat(r.rating)}{"☆".repeat(5 - r.rating)}</div>
+
+            {/* Booking body */}
+            <div style={{ padding: "20px 24px", display: "flex", flexDirection: "column", gap: 16 }}>
+
+              {/* Session formats */}
+              {(c.session_formats ?? []).length > 0 && (
+                <div>
+                  <Label>Session type</Label>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 8 }}>
+                    {(c.session_formats ?? []).map((f: string) => (
+                      <div key={f} style={{ fontSize: 13, color: "var(--text-secondary)", display: "flex", alignItems: "center", gap: 8 }}>
+                        <span style={{ fontSize: 15 }}>{FORMAT_ICONS[f] ?? "•"}</span>
+                        {FORMAT_LABELS[f] ?? f}
                       </div>
-                      <div className="ml-auto text-xs" style={{ color: "var(--text-muted)" }}>{dateStr}</div>
-                    </div>
-                    {r.body && (
-                      <p className="text-sm leading-relaxed" style={{ color: "var(--text-secondary)" }}>{r.body}</p>
-                    )}
+                    ))}
                   </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
+                </div>
+              )}
 
-        {/* JSON-LD for AI discoverability */}
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
-          "@context": "https://schema.org",
-          "@type": "Physician",
-          "name": clinician.name,
-          "description": clinician.bio,
-          "medicalSpecialty": clinician.specs,
-          "availableLanguage": clinician.langs,
-          "address": { "@type": "PostalAddress", "addressLocality": "Kathmandu", "addressCountry": "NP" },
-          "priceRange": clinician.fee,
-          ...(aggRating !== null && reviewCount > 0 ? {
-            "aggregateRating": { "@type": "AggregateRating", "ratingValue": aggRating, "reviewCount": reviewCount },
-          } : {}),
-        }) }} />
-      </div>
+              {/* Booking methods */}
+              {(c.booking_methods ?? []).length > 0 && (
+                <div>
+                  <Label>How to book</Label>
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 8 }}>
+                    {(c.booking_methods ?? []).map((m: string) => (
+                      <span key={m} style={{ fontSize: 12, padding: "4px 10px", borderRadius: 20, background: "#EBF4F6", color: "#1B4F5C", border: "1px solid #B8D8DE" }}>
+                        {BOOKING_ICONS[m] ?? "•"} {BOOKING_LABELS[m] ?? m}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
 
-      {/* RIGHT — booking panel + inquiry form */}
-      <div className="flex flex-col gap-4" style={{ position: "sticky", top: 100 }}>
-      <div className="rounded-2xl border overflow-hidden" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
-        <div className="p-5 text-white" style={{ background: "var(--teal-700)" }}>
-          <div className="font-serif text-2xl">{clinician.fee} <span className="text-sm font-sans opacity-70">/ {clinician.feePer}</span></div>
-          <div className="text-xs mt-1 opacity-80 flex items-center gap-1">
-            <span className="w-1.5 h-1.5 rounded-full inline-block" style={{ background: "#48BB78" }}></span>
-            Accepting new patients · Online & in-person
-          </div>
-        </div>
-        <div className="p-5 flex flex-col gap-4">
-          <div>
-            <div className="text-xs font-medium uppercase tracking-wider mb-2" style={{ color: "var(--text-muted)" }}>Session type</div>
-            <select className="w-full border rounded-lg px-3 py-2.5 text-sm outline-none" style={{ borderColor: "var(--border)", background: "var(--ground)", color: "var(--text-primary)" }}>
-              {clinician.formats.map((f) => <option key={f}>{f}</option>)}
-            </select>
-          </div>
+              {/* Contact details if direct */}
+              {(c.contact_email || c.contact_phone || c.contact_whatsapp) && (
+                <div style={{ fontSize: 13, color: "var(--text-secondary)", display: "flex", flexDirection: "column", gap: 5 }}>
+                  {c.contact_email && (
+                    <a href={`mailto:${c.contact_email}`} style={{ color: "#2E7D8E", textDecoration: "none" }}>
+                      ✉️ {c.contact_email}
+                    </a>
+                  )}
+                  {c.contact_phone && <span>📞 {c.contact_phone}</span>}
+                  {c.contact_whatsapp && (
+                    <a href={`https://wa.me/${c.contact_whatsapp.replace(/\D/g, "")}`} target="_blank" rel="noopener noreferrer" style={{ color: "#2E7D8E", textDecoration: "none" }}>
+                      📱 WhatsApp {c.contact_whatsapp}
+                    </a>
+                  )}
+                </div>
+              )}
 
-          <div>
-            <div className="text-xs font-medium uppercase tracking-wider mb-2" style={{ color: "var(--text-muted)" }}>Available slots this week</div>
-            <div className="grid grid-cols-3 gap-2">
-              {clinician.slots.map((s) => (
-                <button key={s.day} disabled={!s.time}
-                  className="border rounded-lg py-2 text-xs text-center transition-colors"
-                  style={s.day === "Thu"
-                    ? { background: "var(--teal-700)", borderColor: "var(--teal-700)", color: "white" }
-                    : s.time
-                    ? { borderColor: "var(--border)", color: "var(--text-secondary)", background: "var(--ground)" }
-                    : { borderColor: "var(--border)", color: "var(--text-muted)", background: "var(--ground)", opacity: 0.4 }}>
-                  <div>{s.day}</div>
-                  <div>{s.time ?? "Full"}</div>
-                </button>
-              ))}
-            </div>
-          </div>
+              {/* Divider + inquiry form */}
+              <div style={{ borderTop: "1px solid var(--border)", paddingTop: 16 }}>
+                <Label>Send an inquiry</Label>
+                <p style={{ fontSize: 12, color: "var(--text-muted)", margin: "6px 0 12px", lineHeight: 1.5 }}>
+                  No account needed. We&apos;ll notify {c.full_name?.split(" ")[0]} and track the conversation for you.
+                </p>
+                <InquiryForm clinicianId={c.id} clinicianName={c.full_name} />
+              </div>
 
-          <button className="w-full py-3 rounded-lg text-white font-medium text-sm" style={{ background: "var(--saffron)" }}>
-            Request appointment
-          </button>
-
-          <div className="pt-3 border-t text-xs text-center" style={{ borderColor: "var(--border)", color: "var(--text-muted)" }}>
-            <div className="mb-1">Share this profile</div>
-            <div className="flex justify-center gap-3">
-              <button style={{ color: "var(--teal-500)" }}>Copy link</button>
-              <span>·</span>
-              <button style={{ color: "var(--teal-500)" }}>WhatsApp</button>
+              {/* Share */}
+              <div style={{ borderTop: "1px solid var(--border)", paddingTop: 14, textAlign: "center" }}>
+                <div style={{ fontSize: 11, color: "var(--text-muted)", marginBottom: 8, fontWeight: 500, letterSpacing: "0.06em", textTransform: "uppercase" }}>
+                  Share this profile
+                </div>
+                <div style={{ display: "flex", justifyContent: "center", gap: 16 }}>
+                  <button
+                    onClick={undefined}
+                    style={{ fontSize: 12, color: "#2E7D8E", background: "none", border: "none", cursor: "pointer", padding: 0 }}
+                  >
+                    Copy link
+                  </button>
+                  <span style={{ color: "var(--border)" }}>·</span>
+                  <a
+                    href={`https://wa.me/?text=${encodeURIComponent(`Find ${c.full_name} on AsianTherapist: https://www.asiantherapist.app/therapists/${c.slug}`)}`}
+                    target="_blank" rel="noopener noreferrer"
+                    style={{ fontSize: 12, color: "#2E7D8E", textDecoration: "none" }}
+                  >
+                    WhatsApp
+                  </a>
+                </div>
+              </div>
             </div>
           </div>
         </div>
       </div>
-      <InquiryForm clinicianId={clinician.initials} clinicianName={clinician.name} />
+
+      {/* JSON-LD */}
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+    </>
+  );
+}
+
+/* ── Small reusable sub-components ── */
+
+function SectionHeading({ children }: { children: React.ReactNode }) {
+  return (
+    <h2 style={{
+      fontFamily: "Georgia, serif", fontSize: 17, fontWeight: 400,
+      color: "var(--text-primary)", margin: "0 0 14px",
+      paddingBottom: 12, borderBottom: "1px solid var(--border)",
+    }}>
+      {children}
+    </h2>
+  );
+}
+
+function ChipRow({ children }: { children: React.ReactNode }) {
+  return <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>{children}</div>;
+}
+
+function Chip({ children, variant }: { children: React.ReactNode; variant: "teal" | "outline" | "indigo" }) {
+  const styles: Record<string, React.CSSProperties> = {
+    teal: { background: "#EBF4F6", color: "#1B4F5C", border: "1px solid #B8D8DE" },
+    outline: { background: "transparent", color: "var(--text-secondary)", border: "1px solid var(--border)" },
+    indigo: { background: "#EEF2FF", color: "#3730A3", border: "1px solid #C7D2FE" },
+  };
+  return (
+    <span style={{ fontSize: 12, fontWeight: 500, padding: "5px 12px", borderRadius: 20, ...styles[variant] }}>
+      {children}
+    </span>
+  );
+}
+
+function Label({ children }: { children: React.ReactNode }) {
+  return (
+    <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--text-muted)" }}>
+      {children}
+    </div>
+  );
+}
+
+function DetailRow({ icon, label, children }: { icon: string; label: string; children: React.ReactNode }) {
+  return (
+    <div style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
+      <span style={{ fontSize: 16, width: 24, flexShrink: 0, marginTop: 1 }}>{icon}</span>
+      <div>
+        <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--text-muted)", marginBottom: 4 }}>
+          {label}
+        </div>
+        <div style={{ fontSize: 13, color: "var(--text-secondary)", lineHeight: 1.5 }}>{children}</div>
       </div>
     </div>
   );
