@@ -57,9 +57,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
               </div>
               {section.items.map((item) => (
                 <Link key={item.href} href={item.href}
-                  style={{ display: "flex", alignItems: "center", gap: 9, padding: "7px 8px", borderRadius: 6, color: "#8CA0B5", fontSize: 13, textDecoration: "none", marginBottom: 1, transition: "background 0.12s" }}
-                  onMouseOver={(e) => { (e.currentTarget as HTMLElement).style.background = "#253347"; (e.currentTarget as HTMLElement).style.color = "#E8EDF3"; }}
-                  onMouseOut={(e) => { (e.currentTarget as HTMLElement).style.background = "transparent"; (e.currentTarget as HTMLElement).style.color = "#8CA0B5"; }}>
+                  style={{ display: "flex", alignItems: "center", gap: 9, padding: "7px 8px", borderRadius: 6, color: "#8CA0B5", fontSize: 13, textDecoration: "none", marginBottom: 1 }}>
                   <span style={{ fontSize: 14, width: 18, textAlign: "center" }}>{item.icon}</span>
                   {item.label}
                 </Link>
