@@ -1,10 +1,10 @@
 "use client";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
-export default function LoginPage() {
+function LoginForm() {
   const [tab, setTab] = useState<"patient" | "clinician">("patient");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -64,7 +64,6 @@ export default function LoginPage() {
 
       {/* Right — form */}
       <div className="flex flex-col justify-center px-16 py-12" style={{ background: "var(--surface)" }}>
-        {/* Tab toggle */}
         <div className="flex rounded-xl border overflow-hidden mb-8" style={{ borderColor: "var(--border)" }}>
           {(["patient", "clinician"] as const).map((t) => (
             <button key={t} onClick={() => setTab(t)} className="flex-1 py-2.5 text-sm font-medium transition-colors capitalize"
@@ -96,9 +95,7 @@ export default function LoginPage() {
             />
           </div>
           <div>
-            <div className="flex justify-between mb-1.5">
-              <label className="text-xs font-medium uppercase tracking-wider" style={{ color: "var(--text-secondary)" }}>Password</label>
-            </div>
+            <label className="block text-xs font-medium uppercase tracking-wider mb-1.5" style={{ color: "var(--text-secondary)" }}>Password</label>
             <input
               type="password" required placeholder="••••••••"
               value={password} onChange={(e) => setPassword(e.target.value)}
@@ -136,5 +133,13 @@ export default function LoginPage() {
         </p>
       </div>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense>
+      <LoginForm />
+    </Suspense>
   );
 }
