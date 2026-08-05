@@ -1,0 +1,111 @@
+"use client";
+import Link from "next/link";
+import { useState } from "react";
+
+const quickFilters = [
+  { label: "All types", value: "all" },
+  { label: "Psychologist", value: "psychologist" },
+  { label: "Psychiatrist", value: "psychiatrist" },
+  { label: "Counsellor", value: "counsellor" },
+  { label: "Online only", value: "online" },
+  { label: "In-person", value: "in_person" },
+  { label: "Accepting patients", value: "accepting" },
+];
+
+export default function Header() {
+  const [activeFilter, setActiveFilter] = useState("all");
+  const [query, setQuery] = useState("");
+  const [location, setLocation] = useState("");
+
+  return (
+    <header style={{ background: "var(--teal-700)" }} className="sticky top-0 z-50 shadow-lg">
+      {/* Top bar */}
+      <div className="max-w-screen-xl mx-auto px-6 py-3 flex items-center gap-4">
+        {/* Logo */}
+        <Link href="/" className="flex items-center gap-2 shrink-0 no-underline">
+          <div
+            className="w-9 h-9 rounded-full flex items-center justify-center text-lg"
+            style={{ background: "var(--saffron)" }}
+          >
+            🌏
+          </div>
+          <div className="leading-tight">
+            <div className="text-white font-serif text-lg leading-none">AsianTherapist</div>
+            <div className="text-xs tracking-widest uppercase" style={{ color: "var(--teal-200)" }}>
+              Find your cultural match
+            </div>
+          </div>
+        </Link>
+
+        {/* Search bar */}
+        <div className="flex flex-1 max-w-xl bg-white rounded-lg overflow-hidden">
+          <input
+            type="text"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Specialty, condition, or name…"
+            className="flex-1 px-4 py-2.5 text-sm outline-none"
+            style={{ color: "var(--text-primary)" }}
+          />
+          <input
+            type="text"
+            value={location}
+            onChange={(e) => setLocation(e.target.value)}
+            placeholder="Country or city"
+            className="px-3 py-2.5 text-sm outline-none border-l"
+            style={{ borderColor: "var(--border)", color: "var(--text-primary)", width: 140 }}
+          />
+          <button
+            className="px-4 py-2.5 text-sm font-medium text-white shrink-0"
+            style={{ background: "var(--saffron)" }}
+          >
+            Search
+          </button>
+        </div>
+
+        {/* Nav */}
+        <nav className="flex items-center gap-1 ml-auto shrink-0">
+          <Link href="/for-clinicians" className="text-sm px-3 py-1.5 rounded text-white/80 hover:bg-white/10 transition-colors">
+            For clinicians
+          </Link>
+          <Link href="/about" className="text-sm px-3 py-1.5 rounded text-white/80 hover:bg-white/10 transition-colors">
+            About
+          </Link>
+          <Link href="/login" className="text-sm px-3 py-1.5 rounded text-white/80 hover:bg-white/10 transition-colors">
+            Log in
+          </Link>
+          <Link
+            href="/signup"
+            className="text-sm px-4 py-1.5 rounded font-medium text-white ml-1 transition-opacity hover:opacity-90"
+            style={{ background: "var(--saffron)" }}
+          >
+            Join free
+          </Link>
+        </nav>
+      </div>
+
+      {/* Quick filter strip */}
+      <div style={{ background: "var(--teal-900)" }} className="px-6 py-2">
+        <div className="max-w-screen-xl mx-auto flex items-center gap-2">
+          <span className="text-xs tracking-wide mr-1" style={{ color: "rgba(255,255,255,0.4)" }}>
+            Filter:
+          </span>
+          {quickFilters.map((f) => (
+            <button
+              key={f.value}
+              onClick={() => setActiveFilter(f.value)}
+              className="text-xs px-3 py-1 rounded-full border transition-colors whitespace-nowrap"
+              style={
+                activeFilter === f.value
+                  ? { background: "var(--saffron)", borderColor: "var(--saffron)", color: "white" }
+                  : { background: "rgba(255,255,255,0.08)", borderColor: "rgba(255,255,255,0.15)", color: "rgba(255,255,255,0.75)" }
+              }
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
+      </div>
+    </header>
+  );
+}
