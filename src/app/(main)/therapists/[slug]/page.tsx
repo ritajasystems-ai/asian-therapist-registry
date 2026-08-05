@@ -1,6 +1,8 @@
 import Link from "next/link";
 import InquiryForm from "@/components/InquiryForm";
+import { getAdminSupabase } from "@/lib/admin-auth";
 
+// Static mock clinician data — replace with DB query once clinicians table is fully wired
 const clinician = {
   initials: "RP",
   name: "Dr. Riya Pradhan",
@@ -14,8 +16,6 @@ const clinician = {
   fee: "NPR 1,800",
   feePer: "50-min session",
   accepting: true,
-  rating: 4.9,
-  reviews: 38,
   formats: ["Online video","In-person (Kathmandu)","Phone"],
   bio: "I am a Nepali clinical psychologist with 9 years of experience working with individuals across South Asia and the diaspora. My practice is grounded in culturally-informed, trauma-aware approaches — I understand the unique pressures of collectivist family structures, academic stress, and the identity challenges faced by South Asian communities globally. I offer sessions in Nepali, Hindi, and English.",
   slots: [
@@ -26,14 +26,51 @@ const clinician = {
     { day: "Fri", time: "10am" },
     { day: "Sat", time: "11am" },
   ],
-  reviewList: [
-    { initial: "A", name: "Anonymous patient", rating: 5, date: "July 2026", body: "Dr. Pradhan understood my situation without me having to over-explain the cultural context. That alone was worth so much. She speaks Nepali and English fluently and switches naturally. Highly recommended for anyone from South Asia living abroad." },
-    { initial: "P", name: "Verified patient", rating: 5, date: "June 2026", body: "I struggled a lot with family pressure and academic stress. She helped me build boundaries while still honouring my culture. A rare balance that most western therapists don't understand." },
-    { initial: "S", name: "Verified patient", rating: 4, date: "May 2026", body: "Very professional and empathetic. The sessions are well-structured. I appreciate that she adjusts her approach based on my cultural background without me needing to explain every detail." },
-  ],
 };
 
-export default function ClinicianProfilePage() {
+function maskName(name: string): string {
+  const parts = (name ?? "Anonymous").trim().split(/\s+/);
+  if (parts.length === 1) return parts[0];
+  return parts[0] + " " + parts[parts.length - 1][0] + ".";
+}
+
+interface PageProps {
+  params: Promise<{ slug: string }>;
+}
+
+export default async function ClinicianProfilePage({ params }: PageProps) {
+  const { slug } = await params;
+  const sb = getAdminSupabase();
+
+  // Look up real clinician by slug
+  const { data: dbClinician } = await sb
+    .from("clinicians")
+    .select("id, full_name, rating, review_count")
+    .eq("slug", slug)
+    .single();
+
+  // Fetch published reviews if clinician found
+  let publishedReviews: Array<{
+    id: string;
+    patient_name: string | null;
+    rating: number;
+    body: string | null;
+    created_at: string;
+  }> = [];
+
+  if (dbClinician?.id) {
+    const { data: revs } = await sb
+      .from("reviews")
+      .select("id, patient_name, rating, body, created_at")
+      .eq("clinician_id", dbClinician.id)
+      .eq("status", "published")
+      .order("created_at", { ascending: false });
+    publishedReviews = revs ?? [];
+  }
+
+  const aggRating = dbClinician?.rating ?? null;
+  const reviewCount = dbClinician?.review_count ?? publishedReviews.length;
+
   return (
     <div className="max-w-screen-xl mx-auto px-6 py-6 grid gap-6" style={{ gridTemplateColumns: "1fr 320px", alignItems: "start" }}>
       {/* LEFT — profile content */}
@@ -94,27 +131,55 @@ export default function ClinicianProfilePage() {
           </div>
         </div>
 
-        {/* Reviews */}
+        {/* Reviews — live from DB */}
         <div className="rounded-2xl border p-6" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
-          <h2 className="font-serif text-lg font-normal mb-1 pb-2 border-b" style={{ color: "var(--text-primary)", borderColor: "var(--border)" }}>
-            Patient reviews <span className="font-sans text-sm font-normal" style={{ color: "var(--text-muted)" }}>({clinician.reviews} verified)</span>
-          </h2>
-          <div className="flex flex-col divide-y" style={{ "--tw-divide-opacity": 1 } as React.CSSProperties}>
-            {clinician.reviewList.map((r) => (
-              <div key={r.name + r.date} className="py-4">
-                <div className="flex items-center gap-3 mb-2">
-                  <div className="w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium shrink-0" style={{ background: "var(--teal-200)", color: "var(--teal-700)" }}>{r.initial}</div>
-                  <div>
-                    <div className="text-sm font-medium" style={{ color: "var(--text-primary)" }}>{r.name}</div>
-                    <div className="text-xs" style={{ color: "var(--saffron)" }}>{"★".repeat(r.rating)}{"☆".repeat(5 - r.rating)}</div>
-                  </div>
-                  <div className="ml-auto text-xs" style={{ color: "var(--text-muted)" }}>{r.date}</div>
-                </div>
-                <p className="text-sm leading-relaxed" style={{ color: "var(--text-secondary)" }}>{r.body}</p>
+          <div className="flex items-center justify-between mb-4 pb-2 border-b" style={{ borderColor: "var(--border)" }}>
+            <h2 className="font-serif text-lg font-normal" style={{ color: "var(--text-primary)" }}>
+              Patient reviews
+              {reviewCount > 0 && (
+                <span className="font-sans text-sm font-normal ml-2" style={{ color: "var(--text-muted)" }}>
+                  ({reviewCount} verified)
+                </span>
+              )}
+            </h2>
+            {aggRating !== null && reviewCount > 0 && (
+              <div className="flex items-center gap-2">
+                <span style={{ color: "var(--saffron)", fontSize: 18 }}>
+                  {"★".repeat(Math.round(aggRating))}{"☆".repeat(5 - Math.round(aggRating))}
+                </span>
+                <span className="text-sm font-semibold" style={{ color: "var(--text-primary)" }}>{aggRating.toFixed(1)}</span>
               </div>
-            ))}
+            )}
           </div>
-          <button className="mt-2 text-sm font-medium" style={{ color: "var(--teal-500)" }}>Write a review →</button>
+
+          {publishedReviews.length === 0 ? (
+            <div className="text-center py-8" style={{ color: "var(--text-muted)" }}>
+              <div className="text-sm">No reviews yet — be the first to share your experience.</div>
+            </div>
+          ) : (
+            <div className="flex flex-col divide-y" style={{ "--tw-divide-opacity": 1 } as React.CSSProperties}>
+              {publishedReviews.map((r) => {
+                const masked = maskName(r.patient_name ?? "Anonymous");
+                const initial = masked[0]?.toUpperCase() ?? "A";
+                const dateStr = new Date(r.created_at).toLocaleDateString("en-US", { year: "numeric", month: "long" });
+                return (
+                  <div key={r.id} className="py-4">
+                    <div className="flex items-center gap-3 mb-2">
+                      <div className="w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium shrink-0" style={{ background: "var(--teal-200)", color: "var(--teal-700)" }}>{initial}</div>
+                      <div>
+                        <div className="text-sm font-medium" style={{ color: "var(--text-primary)" }}>{masked}</div>
+                        <div className="text-xs" style={{ color: "var(--saffron)" }}>{"★".repeat(r.rating)}{"☆".repeat(5 - r.rating)}</div>
+                      </div>
+                      <div className="ml-auto text-xs" style={{ color: "var(--text-muted)" }}>{dateStr}</div>
+                    </div>
+                    {r.body && (
+                      <p className="text-sm leading-relaxed" style={{ color: "var(--text-secondary)" }}>{r.body}</p>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
 
         {/* JSON-LD for AI discoverability */}
@@ -127,7 +192,9 @@ export default function ClinicianProfilePage() {
           "availableLanguage": clinician.langs,
           "address": { "@type": "PostalAddress", "addressLocality": "Kathmandu", "addressCountry": "NP" },
           "priceRange": clinician.fee,
-          "aggregateRating": { "@type": "AggregateRating", "ratingValue": clinician.rating, "reviewCount": clinician.reviews },
+          ...(aggRating !== null && reviewCount > 0 ? {
+            "aggregateRating": { "@type": "AggregateRating", "ratingValue": aggRating, "reviewCount": reviewCount },
+          } : {}),
         }) }} />
       </div>
 
