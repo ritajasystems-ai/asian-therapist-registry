@@ -24,6 +24,7 @@ function AdminLoginForm() {
       setLoading(false);
       return;
     }
+    router.refresh();
     router.push(next);
   }
 

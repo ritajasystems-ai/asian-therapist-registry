@@ -1,13 +1,13 @@
-import { createClient } from "@supabase/supabase-js";
-import { cookies } from "next/headers";
+import { createClient as createServerClient } from "@/lib/supabase/server";
+import { createClient as createServiceClient } from "@supabase/supabase-js";
 import { redirect } from "next/navigation";
 
-const ADMIN_EMAILS = (process.env.ADMIN_EMAILS ?? "bhattapsychotherapy@gmail.com")
+const ADMIN_EMAILS = (process.env.ADMIN_EMAILS ?? "bhattapsychotherapy@gmail.com,ritajasystems@gmail.com")
   .split(",")
   .map((e) => e.trim().toLowerCase());
 
 export function getAdminSupabase() {
-  return createClient(
+  return createServiceClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.SUPABASE_SERVICE_ROLE_KEY!,
     { auth: { autoRefreshToken: false, persistSession: false } }
@@ -15,22 +15,14 @@ export function getAdminSupabase() {
 }
 
 export async function requireAdmin() {
-  const cookieStore = await cookies();
-  const accessToken = cookieStore.get("sb-hxuyozdrwopyvavtesvz-auth-token")?.value;
+  const supabase = await createServerClient();
+  const { data: { user } } = await supabase.auth.getUser();
 
-  if (!accessToken) redirect("/admin-login");
+  if (!user?.email) redirect("/admin-login");
 
-  let email: string | undefined;
-  try {
-    const payload = JSON.parse(atob(accessToken.split(".")[1]));
-    email = payload.email as string;
-  } catch {
-    redirect("/admin-login");
-  }
-
-  if (!email || !ADMIN_EMAILS.includes(email.toLowerCase())) {
+  if (!ADMIN_EMAILS.includes(user.email.toLowerCase())) {
     redirect("/?error=not_admin");
   }
 
-  return email;
+  return user.email;
 }
