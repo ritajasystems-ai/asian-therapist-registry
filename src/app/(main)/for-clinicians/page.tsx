@@ -1,0 +1,157 @@
+import Link from "next/link";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "For Clinicians — AsianTherapist",
+  description: "List your practice on Asia's most trusted cultural mental health directory. Reach patients in 48 countries.",
+};
+
+const plans = [
+  {
+    name: "Free",
+    price: "NPR 0",
+    period: "forever",
+    features: ["Basic profile listing", "Searchable by specialty & language", "Verified badge after credential check", "Up to 3 specialties"],
+    cta: "Get started free",
+    href: "/signup/clinician",
+    featured: false,
+  },
+  {
+    name: "Professional",
+    price: "NPR 999",
+    period: "per month",
+    features: ["Everything in Free", "Priority placement in search", "Booking widget on profile", "Unlimited specialties", "Patient messaging"],
+    cta: "Start free trial",
+    href: "/signup/clinician?plan=professional",
+    featured: true,
+  },
+  {
+    name: "Featured",
+    price: "NPR 2,499",
+    period: "per month",
+    features: ["Everything in Professional", "Featured badge & gold border", "Homepage spotlight rotation", "\"Featured this week\" sidebar", "Analytics dashboard"],
+    cta: "Get featured",
+    href: "/signup/clinician?plan=featured",
+    featured: false,
+  },
+];
+
+const steps = [
+  { n: "1", title: "Create your account", body: "Sign up with your work email. Takes 2 minutes." },
+  { n: "2", title: "Build your profile", body: "Add your bio, languages, specialties, and session formats." },
+  { n: "3", title: "Submit credentials", body: "Upload your license and degree. We verify within 48 hours." },
+  { n: "4", title: "Go live", body: "Your profile is published and patients can find and contact you." },
+];
+
+export default function ForCliniciansPage() {
+  return (
+    <main>
+      {/* HERO */}
+      <section style={{ background: "var(--teal-700)" }} className="py-20 px-6 text-center">
+        <div className="max-w-3xl mx-auto">
+          <div className="inline-block text-xs font-medium tracking-widest uppercase px-3 py-1 rounded-full mb-6" style={{ background: "rgba(255,255,255,0.15)", color: "rgba(255,255,255,0.9)" }}>
+            For psychologists &amp; psychiatrists
+          </div>
+          <h1 className="font-serif text-5xl font-normal text-white mb-5 leading-tight">
+            Reach patients who are looking for someone like you
+          </h1>
+          <p className="text-lg mb-10 leading-relaxed" style={{ color: "rgba(255,255,255,0.75)" }}>
+            AsianTherapist connects culturally-matched patients with verified Asian clinicians across 48 countries. Free to join. No referral fees. Ever.
+          </p>
+          <div className="flex items-center justify-center gap-4">
+            <Link href="/signup/clinician" className="px-8 py-3.5 rounded-lg text-white font-medium text-sm no-underline" style={{ background: "var(--saffron)" }}>
+              List your practice free →
+            </Link>
+            <Link href="/search" className="px-8 py-3.5 rounded-lg text-sm no-underline" style={{ background: "rgba(255,255,255,0.12)", color: "white" }}>
+              See how profiles look
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* STATS */}
+      <section style={{ background: "var(--teal-900)" }} className="py-8 px-6">
+        <div className="max-w-screen-xl mx-auto grid grid-cols-4 gap-6 text-center">
+          {[
+            { num: "1,240+", label: "Verified clinicians" },
+            { num: "48", label: "Countries covered" },
+            { num: "32", label: "Languages supported" },
+            { num: "0%", label: "Referral commission" },
+          ].map((s) => (
+            <div key={s.label}>
+              <div className="font-serif text-3xl text-white">{s.num}</div>
+              <div className="text-xs mt-1" style={{ color: "rgba(255,255,255,0.55)" }}>{s.label}</div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* HOW IT WORKS */}
+      <section className="py-16 px-6" style={{ background: "var(--ground)" }}>
+        <div className="max-w-screen-xl mx-auto">
+          <h2 className="font-serif text-2xl font-normal mb-2 text-center" style={{ color: "var(--text-primary)" }}>How it works</h2>
+          <p className="text-sm text-center mb-12" style={{ color: "var(--text-muted)" }}>You're live in under 48 hours</p>
+          <div className="grid grid-cols-4 gap-8">
+            {steps.map((s) => (
+              <div key={s.n} className="text-center">
+                <div className="w-12 h-12 rounded-full flex items-center justify-center font-serif text-xl text-white mx-auto mb-4" style={{ background: "var(--teal-700)" }}>{s.n}</div>
+                <div className="font-medium mb-2" style={{ color: "var(--text-primary)" }}>{s.title}</div>
+                <div className="text-sm" style={{ color: "var(--text-muted)" }}>{s.body}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* PRICING */}
+      <section className="py-16 px-6" style={{ background: "var(--surface)" }}>
+        <div className="max-w-screen-xl mx-auto">
+          <h2 className="font-serif text-2xl font-normal mb-2 text-center" style={{ color: "var(--text-primary)" }}>Simple, transparent pricing</h2>
+          <p className="text-sm text-center mb-12" style={{ color: "var(--text-muted)" }}>No referral fees. No hidden charges. Cancel anytime.</p>
+          <div className="grid grid-cols-3 gap-6 max-w-4xl mx-auto">
+            {plans.map((p) => (
+              <div key={p.name} className="rounded-2xl border p-6 flex flex-col"
+                style={{
+                  background: p.featured ? "var(--teal-700)" : "var(--surface)",
+                  borderColor: p.featured ? "var(--teal-700)" : "var(--border)",
+                }}>
+                {p.featured && <div className="text-xs font-medium tracking-wider uppercase mb-3" style={{ color: "var(--saffron)" }}>⭐ Most popular</div>}
+                <div className="font-serif text-xl mb-1" style={{ color: p.featured ? "white" : "var(--text-primary)" }}>{p.name}</div>
+                <div className="mb-4">
+                  <span className="font-serif text-3xl" style={{ color: p.featured ? "white" : "var(--text-primary)" }}>{p.price}</span>
+                  <span className="text-sm ml-1" style={{ color: p.featured ? "rgba(255,255,255,0.6)" : "var(--text-muted)" }}>/ {p.period}</span>
+                </div>
+                <ul className="flex flex-col gap-2 mb-6 flex-1">
+                  {p.features.map((f) => (
+                    <li key={f} className="flex items-start gap-2 text-sm" style={{ color: p.featured ? "rgba(255,255,255,0.85)" : "var(--text-secondary)" }}>
+                      <span style={{ color: p.featured ? "var(--saffron)" : "var(--teal-500)" }}>✓</span> {f}
+                    </li>
+                  ))}
+                </ul>
+                <Link href={p.href} className="block text-center py-2.5 rounded-lg text-sm font-medium no-underline"
+                  style={p.featured
+                    ? { background: "var(--saffron)", color: "white" }
+                    : { background: "var(--teal-50)", color: "var(--teal-700)", border: "1px solid var(--teal-200)" }}>
+                  {p.cta}
+                </Link>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* CTA */}
+      <section className="py-16 px-6 text-center" style={{ background: "var(--teal-700)" }}>
+        <div className="max-w-xl mx-auto">
+          <h2 className="font-serif text-2xl font-normal text-white mb-3">Ready to grow your practice?</h2>
+          <p className="text-sm mb-8 leading-relaxed" style={{ color: "rgba(255,255,255,0.7)" }}>
+            Join 1,240+ verified Asian clinicians already on the platform.
+          </p>
+          <Link href="/signup/clinician" className="inline-block px-8 py-3.5 rounded-lg text-white font-medium text-sm no-underline" style={{ background: "var(--saffron)" }}>
+            Create your free listing →
+          </Link>
+        </div>
+      </section>
+    </main>
+  );
+}
