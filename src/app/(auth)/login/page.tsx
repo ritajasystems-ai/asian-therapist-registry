@@ -95,7 +95,10 @@ function LoginForm() {
             />
           </div>
           <div>
-            <label className="block text-xs font-medium uppercase tracking-wider mb-1.5" style={{ color: "var(--text-secondary)" }}>Password</label>
+            <div className="flex justify-between mb-1.5">
+              <label className="text-xs font-medium uppercase tracking-wider" style={{ color: "var(--text-secondary)" }}>Password</label>
+              <Link href="/forgot-password" className="text-xs no-underline" style={{ color: "var(--teal-500)" }}>Forgot password?</Link>
+            </div>
             <input
               type="password" required placeholder="••••••••"
               value={password} onChange={(e) => setPassword(e.target.value)}
