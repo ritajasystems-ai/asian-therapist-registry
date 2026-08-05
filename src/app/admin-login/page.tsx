@@ -12,6 +12,7 @@ function AdminLoginForm() {
   const searchParams = useSearchParams();
   const next = searchParams.get("next") ?? "/admin";
 
+
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
     setError("");
