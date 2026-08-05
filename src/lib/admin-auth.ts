@@ -18,14 +18,14 @@ export async function requireAdmin() {
   const cookieStore = await cookies();
   const accessToken = cookieStore.get("sb-hxuyozdrwopyvavtesvz-auth-token")?.value;
 
-  if (!accessToken) redirect("/login?next=/admin");
+  if (!accessToken) redirect("/admin/login");
 
   let email: string | undefined;
   try {
     const payload = JSON.parse(atob(accessToken.split(".")[1]));
     email = payload.email as string;
   } catch {
-    redirect("/login?next=/admin");
+    redirect("/admin/login");
   }
 
   if (!email || !ADMIN_EMAILS.includes(email.toLowerCase())) {
