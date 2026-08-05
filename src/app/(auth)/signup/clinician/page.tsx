@@ -6,22 +6,43 @@ const ethnicities = ["Nepali","Indian","Sri Lankan","Pakistani","Bangladeshi","C
 const specialties = ["Anxiety & stress","Depression","Trauma & PTSD","Family & couples","ADHD","Immigration stress","Cultural identity","Grief & loss","Academic pressure","Eating disorders","Addiction","Women's issues","Men's issues","LGBTQ+"];
 const therapyTypes = ["CBT","DBT","ACT","Mindfulness-based","Psychodynamic","Narrative therapy","EMDR","Person-centred","Systemic","Solution-focused"];
 const clinicianTypes = [
-  { value: "psychologist", label: "Psychologist", sub: "PhD / PsyD / MSc", icon: "🧠" },
-  { value: "psychiatrist", label: "Psychiatrist", sub: "MD / MBBS + specialty", icon: "💊" },
-  { value: "counsellor", label: "Counsellor", sub: "MA / MPhil / certified", icon: "💬" },
-  { value: "other", label: "Other", sub: "Social worker, coach, etc.", icon: "🌿" },
+  { value: "psychologist", label: "Psychologist", icon: "🧠", degrees: ["PhD","PsyD","MSc (Psychology)","MA (Psychology)","MPsych","BPsych (Hons)","Other"] },
+  { value: "psychiatrist", label: "Psychiatrist", icon: "💊", degrees: ["MBBS","MD (Psychiatry)","FRANZCP","MRCPsych","DPM","Other"] },
+  { value: "counsellor", label: "Counsellor", icon: "💬", degrees: ["MA (Counselling)","MPhil (Counselling)","MSc (Counselling)","PG Diploma","Certified Counsellor","BA (Psychology)","Other"] },
+  { value: "other", label: "Other", icon: "🌿", degrees: ["MSW","BSW","Certified Coach","LCSW","Life Coach","Other"] },
 ];
-const currencies = ["NPR","USD","GBP","AUD","CAD","INR","BDT","PKR","LKR","SGD","MYR","EUR"];
-const steps = ["Account","Profile","Credentials","Plan"];
+const currencies = ["NPR","USD","GBP","AUD","CAD","INR","BDT","PKR","LKR","SGD","MYR","EUR","Other"];
+const asianCountries = ["Nepal","India","Sri Lanka","Pakistan","Bangladesh","China","Japan","South Korea","Philippines","Vietnam","Thailand","Indonesia","Malaysia","Singapore","Myanmar","Cambodia","Laos","Mongolia","Taiwan","Hong Kong","Macau","Bhutan","Maldives","Afghanistan","Kazakhstan","Uzbekistan","Other"];
+const weekDays = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+const hours = ["06:00","07:00","08:00","09:00","10:00","11:00","12:00","13:00","14:00","15:00","16:00","17:00","18:00","19:00","20:00","21:00","22:00"];
+const steps = ["Account","Profile","Practice","Plan"];
 
 export default function ClinicianSignupPage() {
   const [step, setStep] = useState(1);
   const [clinType, setClinType] = useState("psychologist");
+  const [selectedDegree, setSelectedDegree] = useState("");
+  const [customDegree, setCustomDegree] = useState("");
   const [selEth, setSelEth] = useState<string[]>([]);
+  const [customEthnicity, setCustomEthnicity] = useState("");
   const [selSpecs, setSelSpecs] = useState<string[]>([]);
+  const [customSpecialty, setCustomSpecialty] = useState("");
+  const MAX_SPECIALTIES = 5;
   const [selTherapy, setSelTherapy] = useState<string[]>([]);
   const [selFormats, setSelFormats] = useState<string[]>(["online"]);
   const [currency, setCurrency] = useState("NPR");
+  const [customCurrency, setCustomCurrency] = useState("");
+  // Step 3 — Practice Details
+  const [countries, setCountries] = useState<string[]>([]);
+  const [serveGlobal, setServeGlobal] = useState(false);
+  const [affiliation, setAffiliation] = useState("");
+  const [bio, setBio] = useState("");
+  const [selDays, setSelDays] = useState<string[]>([]);
+  const [availFrom, setAvailFrom] = useState("09:00");
+  const [availTo, setAvailTo] = useState("17:00");
+  const [bookingMethod, setBookingMethod] = useState<string[]>([]);
+  const [contactEmail, setContactEmail] = useState("");
+  const [contactPhone, setContactPhone] = useState("");
+  const [contactWhatsApp, setContactWhatsApp] = useState("");
   const [plan, setPlan] = useState("professional");
 
   const toggle = (arr: string[], set: (v: string[]) => void, val: string) =>
@@ -102,20 +123,46 @@ export default function ClinicianSignupPage() {
               <div className="text-xs font-medium uppercase tracking-wider mb-3" style={{ color: "var(--text-secondary)" }}>Clinician type</div>
               <div className="grid grid-cols-2 gap-3">
                 {clinicianTypes.map((ct) => (
-                  <button key={ct.value} onClick={() => setClinType(ct.value)}
+                  <button key={ct.value} onClick={() => { setClinType(ct.value); setSelectedDegree(""); setCustomDegree(""); }}
                     className="border rounded-xl p-4 text-left transition-colors"
                     style={clinType === ct.value ? { borderColor: "var(--teal-700)", background: "var(--teal-50)" } : { borderColor: "var(--border)", background: "transparent" }}>
                     <div className="text-2xl mb-1">{ct.icon}</div>
                     <div className="text-sm font-medium" style={{ color: "var(--text-primary)" }}>{ct.label}</div>
-                    <div className="text-xs" style={{ color: "var(--text-muted)" }}>{ct.sub}</div>
                   </button>
                 ))}
               </div>
+              {/* Degree dropdown + custom field — shown after type is picked */}
+              {(() => {
+                const ct = clinicianTypes.find((c) => c.value === clinType)!;
+                return (
+                  <div className="mt-3 flex flex-col gap-2">
+                    <select
+                      value={selectedDegree}
+                      onChange={(e) => { setSelectedDegree(e.target.value); setCustomDegree(""); }}
+                      className="w-full border rounded-lg px-4 py-2.5 text-sm outline-none"
+                      style={{ borderColor: "var(--border)", background: "var(--ground)", color: selectedDegree ? "var(--text-primary)" : "var(--text-muted)" }}
+                    >
+                      <option value="">Select your degree / qualification</option>
+                      {ct.degrees.map((d) => <option key={d} value={d}>{d}</option>)}
+                    </select>
+                    {selectedDegree === "Other" && (
+                      <input
+                        type="text"
+                        placeholder="Enter your degree or qualification"
+                        value={customDegree}
+                        onChange={(e) => setCustomDegree(e.target.value)}
+                        className="w-full border rounded-lg px-4 py-2.5 text-sm outline-none"
+                        style={{ borderColor: "var(--teal-700)", background: "var(--ground)", color: "var(--text-primary)" }}
+                      />
+                    )}
+                  </div>
+                );
+              })()}
             </div>
 
             <div className="mb-5">
               <div className="text-xs font-medium uppercase tracking-wider mb-3" style={{ color: "var(--text-secondary)" }}>Your ethnicity (helps patients find a cultural match)</div>
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-2 mb-2">
                 {ethnicities.map((e) => (
                   <button key={e} onClick={() => toggle(selEth, setSelEth, e)}
                     className="text-xs px-2.5 py-1 rounded-full border transition-colors"
@@ -124,42 +171,95 @@ export default function ClinicianSignupPage() {
                   </button>
                 ))}
               </div>
+              <input
+                type="text"
+                placeholder="Not listed? Type your ethnicity here…"
+                value={customEthnicity}
+                onChange={(e) => setCustomEthnicity(e.target.value)}
+                className="w-full border rounded-lg px-4 py-2 text-sm outline-none"
+                style={{ borderColor: "var(--border)", background: "var(--ground)", color: "var(--text-primary)" }}
+              />
             </div>
 
             <div className="mb-5">
-              <div className="text-xs font-medium uppercase tracking-wider mb-3" style={{ color: "var(--text-secondary)" }}>Specialties</div>
-              <div className="flex flex-wrap gap-2">
-                {specialties.map((s) => (
-                  <button key={s} onClick={() => toggle(selSpecs, setSelSpecs, s)}
-                    className="text-xs px-2.5 py-1 rounded-full border transition-colors"
-                    style={selSpecs.includes(s) ? { background: "var(--teal-700)", borderColor: "var(--teal-700)", color: "white" } : { background: "var(--teal-50)", borderColor: "var(--border)", color: "var(--teal-700)" }}>
-                    {s}
-                  </button>
-                ))}
+              <div className="flex items-center justify-between mb-3">
+                <div className="text-xs font-medium uppercase tracking-wider" style={{ color: "var(--text-secondary)" }}>Specialties</div>
+                <div className="text-xs" style={{ color: selSpecs.length >= MAX_SPECIALTIES ? "#F43F5E" : "var(--text-muted)" }}>
+                  {selSpecs.length}/{MAX_SPECIALTIES} selected
+                </div>
               </div>
+              <div className="flex flex-wrap gap-2 mb-2">
+                {specialties.map((s) => {
+                  const selected = selSpecs.includes(s);
+                  const maxed = !selected && selSpecs.length >= MAX_SPECIALTIES;
+                  return (
+                    <button key={s} onClick={() => !maxed && toggle(selSpecs, setSelSpecs, s)}
+                      className="text-xs px-2.5 py-1 rounded-full border transition-colors"
+                      style={selected
+                        ? { background: "var(--teal-700)", borderColor: "var(--teal-700)", color: "white", cursor: "pointer" }
+                        : maxed
+                        ? { background: "transparent", borderColor: "var(--border)", color: "var(--text-muted)", cursor: "not-allowed", opacity: 0.45 }
+                        : { background: "var(--teal-50)", borderColor: "var(--border)", color: "var(--teal-700)", cursor: "pointer" }}>
+                      {s}
+                    </button>
+                  );
+                })}
+              </div>
+              {selSpecs.length >= MAX_SPECIALTIES && (
+                <div className="text-xs mb-2" style={{ color: "#F43F5E" }}>
+                  Maximum {MAX_SPECIALTIES} specialties reached. Deselect one to change.
+                </div>
+              )}
+              <input
+                type="text"
+                placeholder="Not listed? Type your specialty here…"
+                value={customSpecialty}
+                onChange={(e) => setCustomSpecialty(e.target.value)}
+                className="w-full border rounded-lg px-4 py-2 text-sm outline-none"
+                style={{ borderColor: "var(--border)", background: "var(--ground)", color: "var(--text-primary)" }}
+              />
             </div>
 
             <div className="mb-5">
-              <div className="text-xs font-medium uppercase tracking-wider mb-3" style={{ color: "var(--text-secondary)" }}>Session formats</div>
+              <div className="flex items-center justify-between mb-3">
+                <div className="text-xs font-medium uppercase tracking-wider" style={{ color: "var(--text-secondary)" }}>Session formats</div>
+                <div className="text-xs" style={{ color: "var(--text-muted)" }}>Select all that apply</div>
+              </div>
               <div className="flex gap-3">
-                {[["online","Online video"],["in_person","In-person"],["phone","Phone"]].map(([val, label]) => (
-                  <button key={val} onClick={() => toggle(selFormats, setSelFormats, val)}
-                    className="flex-1 py-2 rounded-lg border text-sm transition-colors"
-                    style={selFormats.includes(val) ? { background: "var(--teal-700)", borderColor: "var(--teal-700)", color: "white" } : { borderColor: "var(--border)", color: "var(--text-secondary)", background: "transparent" }}>
-                    {label}
-                  </button>
-                ))}
+                {[["online","🎥","Online video"],["in_person","🏥","In-person"],["phone","📞","Phone"]].map(([val, icon, label]) => {
+                  const active = selFormats.includes(val);
+                  return (
+                    <button key={val} onClick={() => toggle(selFormats, setSelFormats, val)}
+                      className="flex-1 py-2.5 rounded-lg border text-sm transition-colors flex flex-col items-center gap-1"
+                      style={active ? { background: "var(--teal-700)", borderColor: "var(--teal-700)", color: "white" } : { borderColor: "var(--border)", color: "var(--text-secondary)", background: "transparent" }}>
+                      <span style={{ fontSize: 16 }}>{icon}</span>
+                      <span style={{ fontSize: 12 }}>{label}</span>
+                      {active && <span style={{ fontSize: 10, opacity: 0.85 }}>✓ Selected</span>}
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
             <div className="mb-6">
               <div className="text-xs font-medium uppercase tracking-wider mb-2" style={{ color: "var(--text-secondary)" }}>Session fee</div>
               <div className="flex gap-2">
-                <select value={currency} onChange={(e) => setCurrency(e.target.value)} className="border rounded-lg px-3 py-2.5 text-sm outline-none" style={{ borderColor: "var(--border)", background: "var(--ground)", color: "var(--text-primary)", width: 100 }}>
+                <select value={currency} onChange={(e) => { setCurrency(e.target.value); setCustomCurrency(""); }} className="border rounded-lg px-3 py-2.5 text-sm outline-none" style={{ borderColor: "var(--border)", background: "var(--ground)", color: "var(--text-primary)", width: 100 }}>
                   {currencies.map((c) => <option key={c}>{c}</option>)}
                 </select>
                 <input type="number" placeholder="e.g. 1800" className="flex-1 border rounded-lg px-4 py-2.5 text-sm outline-none" style={{ borderColor: "var(--border)", background: "var(--ground)", color: "var(--text-primary)" }} />
               </div>
+              {currency === "Other" && (
+                <input
+                  type="text"
+                  placeholder="Enter your currency code (e.g. THB, PHP, KES…)"
+                  value={customCurrency}
+                  onChange={(e) => setCustomCurrency(e.target.value)}
+                  maxLength={10}
+                  className="w-full border rounded-lg px-4 py-2.5 text-sm outline-none mt-2"
+                  style={{ borderColor: "var(--teal-700)", background: "var(--ground)", color: "var(--text-primary)" }}
+                />
+              )}
             </div>
 
             <div className="flex gap-3">
@@ -169,35 +269,139 @@ export default function ClinicianSignupPage() {
           </>
         )}
 
-        {/* STEP 3 — Credentials */}
+        {/* STEP 3 — Practice Details */}
         {step === 3 && (
           <>
-            <h2 className="font-serif text-xl font-normal mb-1" style={{ color: "var(--text-primary)" }}>Upload your credentials</h2>
-            <p className="text-sm mb-6" style={{ color: "var(--text-muted)" }}>We verify every clinician before their profile goes live. Usually within 2 business days.</p>
-            <div className="flex flex-col gap-4">
-              <div>
-                <label className="block text-xs font-medium uppercase tracking-wider mb-1.5" style={{ color: "var(--text-secondary)" }}>License / registration number</label>
-                <input type="text" placeholder="e.g. MNR-12834" className="w-full border rounded-lg px-4 py-2.5 text-sm outline-none" style={{ borderColor: "var(--border)", background: "var(--ground)", color: "var(--text-primary)" }} />
+            <h2 className="font-serif text-xl font-normal mb-1" style={{ color: "var(--text-primary)" }}>Your practice details</h2>
+            <p className="text-sm mb-6" style={{ color: "var(--text-muted)" }}>Help patients know where you work, when you&apos;re available, and how to reach you.</p>
+
+            {/* Bio */}
+            <div className="mb-5">
+              <label className="block text-xs font-medium uppercase tracking-wider mb-1.5" style={{ color: "var(--text-secondary)" }}>Short bio <span style={{ color: "var(--text-muted)", textTransform: "none", fontWeight: 400 }}>(shown on your profile)</span></label>
+              <textarea
+                rows={3} maxLength={400}
+                placeholder="e.g. I am a clinical psychologist with 10 years of experience working with anxiety, trauma, and identity issues in the South Asian diaspora…"
+                value={bio} onChange={(e) => setBio(e.target.value)}
+                className="w-full border rounded-lg px-4 py-2.5 text-sm outline-none resize-none"
+                style={{ borderColor: "var(--border)", background: "var(--ground)", color: "var(--text-primary)" }}
+              />
+              <div className="text-right text-xs mt-1" style={{ color: "var(--text-muted)" }}>{bio.length}/400</div>
+            </div>
+
+            {/* Countries served */}
+            <div className="mb-5">
+              <div className="text-xs font-medium uppercase tracking-wider mb-2" style={{ color: "var(--text-secondary)" }}>Countries / regions you serve</div>
+              <label className="flex items-center gap-2 mb-3 cursor-pointer">
+                <input type="checkbox" checked={serveGlobal} onChange={(e) => { setServeGlobal(e.target.checked); setCountries([]); }}
+                  className="rounded" style={{ accentColor: "var(--teal-700)" }} />
+                <span className="text-sm" style={{ color: "var(--text-primary)" }}>I work fully online — available globally 🌐</span>
+              </label>
+              {!serveGlobal && (
+                <div className="flex flex-wrap gap-2">
+                  {asianCountries.map((c) => (
+                    <button key={c} onClick={() => toggle(countries, setCountries, c)}
+                      className="text-xs px-2.5 py-1 rounded-full border transition-colors"
+                      style={countries.includes(c)
+                        ? { background: "var(--teal-700)", borderColor: "var(--teal-700)", color: "white" }
+                        : { background: "var(--teal-50)", borderColor: "var(--border)", color: "var(--teal-700)" }}>
+                      {c}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Affiliation */}
+            <div className="mb-5">
+              <label className="block text-xs font-medium uppercase tracking-wider mb-1.5" style={{ color: "var(--text-secondary)" }}>
+                Institute / clinic affiliation <span style={{ color: "var(--text-muted)", textTransform: "none", fontWeight: 400 }}>(optional)</span>
+              </label>
+              <input type="text" placeholder="e.g. Kathmandu Mind Care Centre, private practice"
+                value={affiliation} onChange={(e) => setAffiliation(e.target.value)}
+                className="w-full border rounded-lg px-4 py-2.5 text-sm outline-none"
+                style={{ borderColor: "var(--border)", background: "var(--ground)", color: "var(--text-primary)" }} />
+            </div>
+
+            {/* Availability */}
+            <div className="mb-5">
+              <div className="text-xs font-medium uppercase tracking-wider mb-2" style={{ color: "var(--text-secondary)" }}>Availability</div>
+              <div className="flex gap-1.5 mb-3">
+                {weekDays.map((d) => (
+                  <button key={d} onClick={() => toggle(selDays, setSelDays, d)}
+                    className="flex-1 py-1.5 rounded-lg border text-xs font-medium transition-colors"
+                    style={selDays.includes(d)
+                      ? { background: "var(--teal-700)", borderColor: "var(--teal-700)", color: "white" }
+                      : { borderColor: "var(--border)", color: "var(--text-secondary)", background: "transparent" }}>
+                    {d}
+                  </button>
+                ))}
               </div>
-              <div>
-                <label className="block text-xs font-medium uppercase tracking-wider mb-1.5" style={{ color: "var(--text-secondary)" }}>Issuing body / council</label>
-                <input type="text" placeholder="e.g. Nepal Medical Council" className="w-full border rounded-lg px-4 py-2.5 text-sm outline-none" style={{ borderColor: "var(--border)", background: "var(--ground)", color: "var(--text-primary)" }} />
-              </div>
-              <div>
-                <label className="block text-xs font-medium uppercase tracking-wider mb-1.5" style={{ color: "var(--text-secondary)" }}>Upload credential document</label>
-                <div className="border-2 border-dashed rounded-xl p-8 text-center" style={{ borderColor: "var(--border)" }}>
-                  <div className="text-3xl mb-2">📄</div>
-                  <div className="text-sm mb-1" style={{ color: "var(--text-secondary)" }}>Drop your license or certificate here</div>
-                  <div className="text-xs mb-3" style={{ color: "var(--text-muted)" }}>PDF, JPG, or PNG · Max 5MB</div>
-                  <button className="text-xs px-4 py-1.5 rounded-lg border" style={{ borderColor: "var(--border)", color: "var(--text-secondary)" }}>Browse files</button>
+              <div className="flex gap-3 items-center">
+                <div className="flex-1">
+                  <label className="block text-xs mb-1" style={{ color: "var(--text-muted)" }}>From</label>
+                  <select value={availFrom} onChange={(e) => setAvailFrom(e.target.value)}
+                    className="w-full border rounded-lg px-3 py-2 text-sm outline-none"
+                    style={{ borderColor: "var(--border)", background: "var(--ground)", color: "var(--text-primary)" }}>
+                    {hours.map((h) => <option key={h}>{h}</option>)}
+                  </select>
+                </div>
+                <div style={{ color: "var(--text-muted)", marginTop: 18, fontSize: 14 }}>→</div>
+                <div className="flex-1">
+                  <label className="block text-xs mb-1" style={{ color: "var(--text-muted)" }}>To</label>
+                  <select value={availTo} onChange={(e) => setAvailTo(e.target.value)}
+                    className="w-full border rounded-lg px-3 py-2 text-sm outline-none"
+                    style={{ borderColor: "var(--border)", background: "var(--ground)", color: "var(--text-primary)" }}>
+                    {hours.map((h) => <option key={h}>{h}</option>)}
+                  </select>
                 </div>
               </div>
-              <div>
-                <label className="block text-xs font-medium uppercase tracking-wider mb-1.5" style={{ color: "var(--text-secondary)" }}>Years of experience</label>
-                <input type="number" placeholder="e.g. 9" className="w-full border rounded-lg px-4 py-2.5 text-sm outline-none" style={{ borderColor: "var(--border)", background: "var(--ground)", color: "var(--text-primary)" }} />
-              </div>
             </div>
-            <div className="flex gap-3 mt-6">
+
+            {/* How clients book */}
+            <div className="mb-5">
+              <div className="flex items-center justify-between mb-2">
+                <div className="text-xs font-medium uppercase tracking-wider" style={{ color: "var(--text-secondary)" }}>How clients can reach you</div>
+                <div className="text-xs" style={{ color: "var(--text-muted)" }}>Select all that apply</div>
+              </div>
+              <div className="grid grid-cols-2 gap-2 mb-3">
+                {[["platform","💬","Via platform (recommended)"],["email","✉️","Email"],["whatsapp","📱","WhatsApp"],["phone","📞","Phone call"]].map(([val, icon, label]) => {
+                  const active = bookingMethod.includes(val);
+                  return (
+                    <button key={val} onClick={() => toggle(bookingMethod, setBookingMethod, val)}
+                      className="flex items-center gap-2 px-3 py-2.5 rounded-lg border text-sm transition-colors text-left"
+                      style={active ? { background: "var(--teal-700)", borderColor: "var(--teal-700)", color: "white" } : { borderColor: "var(--border)", color: "var(--text-secondary)", background: "transparent" }}>
+                      <span>{icon}</span><span style={{ fontSize: 12 }}>{label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              {bookingMethod.includes("email") && (
+                <input type="email" placeholder="Contact email (shown to clients)"
+                  value={contactEmail} onChange={(e) => setContactEmail(e.target.value)}
+                  className="w-full border rounded-lg px-4 py-2 text-sm outline-none mb-2"
+                  style={{ borderColor: "var(--teal-700)", background: "var(--ground)", color: "var(--text-primary)" }} />
+              )}
+              {bookingMethod.includes("whatsapp") && (
+                <input type="tel" placeholder="WhatsApp number with country code (e.g. +977 98xxxxxxxx)"
+                  value={contactWhatsApp} onChange={(e) => setContactWhatsApp(e.target.value)}
+                  className="w-full border rounded-lg px-4 py-2 text-sm outline-none mb-2"
+                  style={{ borderColor: "var(--teal-700)", background: "var(--ground)", color: "var(--text-primary)" }} />
+              )}
+              {bookingMethod.includes("phone") && (
+                <input type="tel" placeholder="Phone number with country code"
+                  value={contactPhone} onChange={(e) => setContactPhone(e.target.value)}
+                  className="w-full border rounded-lg px-4 py-2 text-sm outline-none mb-2"
+                  style={{ borderColor: "var(--teal-700)", background: "var(--ground)", color: "var(--text-primary)" }} />
+              )}
+              {bookingMethod.includes("platform") && (
+                <div className="flex items-start gap-2 px-3 py-2.5 rounded-lg text-xs" style={{ background: "rgba(46,139,154,0.08)", border: "1px solid rgba(46,139,154,0.2)", color: "var(--teal-700)" }}>
+                  <span>ℹ️</span>
+                  <span>Clients will message you through our platform. You&apos;ll be notified by email and can reply from your dashboard.</span>
+                </div>
+              )}
+            </div>
+
+            <div className="flex gap-3 mt-2">
               <button onClick={() => setStep(2)} className="flex-1 py-2.5 rounded-lg border text-sm" style={{ borderColor: "var(--border)", color: "var(--text-secondary)", background: "transparent" }}>← Back</button>
               <button onClick={() => setStep(4)} className="flex-1 py-2.5 rounded-lg text-white font-medium text-sm" style={{ background: "var(--teal-700)" }}>Continue →</button>
             </div>
@@ -236,11 +440,64 @@ export default function ClinicianSignupPage() {
             </div>
             <div className="flex gap-3">
               <button onClick={() => setStep(3)} className="flex-1 py-2.5 rounded-lg border text-sm" style={{ borderColor: "var(--border)", color: "var(--text-secondary)", background: "transparent" }}>← Back</button>
-              <Link href="/dashboard/clinician" className="flex-1 py-2.5 rounded-lg text-white font-medium text-sm text-center no-underline" style={{ background: "var(--saffron)" }}>
+              <button onClick={() => setStep(5)} className="flex-1 py-2.5 rounded-lg text-white font-medium text-sm" style={{ background: "var(--saffron)" }}>
                 Complete registration →
-              </Link>
+              </button>
             </div>
           </>
+        )}
+
+        {/* STEP 5 — Success */}
+        {step === 5 && (
+          <div className="text-center py-4">
+            <div className="text-5xl mb-4">🎉</div>
+            <h2 className="font-serif text-xl font-normal mb-2" style={{ color: "var(--text-primary)" }}>You&apos;re almost live!</h2>
+            <p className="text-sm mb-6" style={{ color: "var(--text-muted)" }}>
+              Your profile has been created and is in <strong style={{ color: "var(--text-primary)" }}>draft</strong> mode. To go live and start receiving clients, verify your license — it takes under 2 minutes.
+            </p>
+
+            {/* Verify CTA */}
+            <div className="rounded-xl p-5 mb-6 text-left" style={{ background: "rgba(46,139,154,0.07)", border: "1px solid rgba(46,139,154,0.25)" }}>
+              <div className="flex items-start gap-3">
+                <span style={{ fontSize: 22 }}>🪪</span>
+                <div>
+                  <div className="text-sm font-medium mb-1" style={{ color: "var(--text-primary)" }}>Verify your license</div>
+                  <p className="text-xs mb-3" style={{ color: "var(--text-muted)" }}>
+                    Just your license / registration number and the issuing council. No document uploads. Our team reviews within 1–2 business days.
+                  </p>
+                  <Link href="/verify-credentials" className="inline-block text-xs font-medium px-4 py-2 rounded-lg no-underline text-white" style={{ background: "var(--teal-700)" }}>
+                    Verify now →
+                  </Link>
+                  <span className="text-xs ml-3" style={{ color: "var(--text-muted)" }}>or do it later from your dashboard</span>
+                </div>
+              </div>
+            </div>
+
+            {/* What happens next */}
+            <div className="text-left mb-6">
+              <div className="text-xs font-medium uppercase tracking-wider mb-3" style={{ color: "var(--text-secondary)" }}>What happens next</div>
+              <div className="flex flex-col gap-3">
+                {[
+                  ["✉️","Check your email","We sent a confirmation and a link to verify your credentials."],
+                  ["🔍","Admin review","Once you submit your license number, our team verifies within 1–2 business days."],
+                  ["🌏","Go live","Your profile is published — clients across Asia can find and message you."],
+                  ["📬","Routine check-in","Every 3 months we send a quick ping to confirm you&apos;re still accepting clients."],
+                ].map(([icon, title, desc]) => (
+                  <div key={title} className="flex items-start gap-3">
+                    <span style={{ fontSize: 18, minWidth: 24 }}>{icon}</span>
+                    <div>
+                      <div className="text-sm font-medium" style={{ color: "var(--text-primary)" }}>{title}</div>
+                      <div className="text-xs" style={{ color: "var(--text-muted)" }} dangerouslySetInnerHTML={{ __html: desc }} />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <Link href="/dashboard/clinician" className="block w-full py-2.5 rounded-lg text-center no-underline text-sm font-medium" style={{ borderColor: "var(--border)", border: "1px solid var(--border)", color: "var(--text-secondary)" }}>
+              Go to my dashboard →
+            </Link>
+          </div>
         )}
       </div>
     </div>
