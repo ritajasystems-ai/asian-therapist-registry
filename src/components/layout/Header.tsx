@@ -45,7 +45,7 @@ export default function Header() {
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Specialty, condition, or name…"
             className="flex-1 px-4 py-2.5 text-sm outline-none"
-            style={{ color: "var(--text-primary)" }}
+            style={{ color: "#1A2530" }}
           />
           <input
             type="text"
@@ -53,7 +53,7 @@ export default function Header() {
             onChange={(e) => setLocation(e.target.value)}
             placeholder="Country or city"
             className="px-3 py-2.5 text-sm outline-none border-l"
-            style={{ borderColor: "var(--border)", color: "var(--text-primary)", width: 140 }}
+            style={{ borderColor: "#DDE3E8", color: "#1A2530", width: 140 }}
           />
           <button
             className="px-4 py-2.5 text-sm font-medium text-white shrink-0"
