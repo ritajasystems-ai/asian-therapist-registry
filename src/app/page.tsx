@@ -31,8 +31,8 @@ export default function HomePage() {
               Find verified Asian psychologists and psychiatrists who speak your language — literally and culturally. Serving the global Asian community in 48 countries.
             </p>
             <div className="flex max-w-2xl mx-auto bg-white rounded-xl overflow-hidden shadow-xl">
-              <input type="text" placeholder="Anxiety, depression, trauma…" className="flex-1 px-5 py-4 text-sm outline-none" style={{ color: "var(--text-primary)" }} />
-              <input type="text" placeholder="London, Nepal, Online…" className="px-4 py-4 text-sm outline-none border-l" style={{ borderColor: "var(--border)", color: "var(--text-primary)", width: 180 }} />
+              <input type="text" placeholder="Anxiety, depression, trauma…" className="flex-1 px-5 py-4 text-sm outline-none" style={{ color: "#1A2530" }} />
+              <input type="text" placeholder="London, Nepal, Online…" className="px-4 py-4 text-sm outline-none border-l" style={{ borderColor: "#DDE3E8", color: "#1A2530", width: 180 }} />
               <Link href="/search" className="px-6 py-4 text-sm font-medium text-white shrink-0 no-underline flex items-center" style={{ background: "var(--saffron)" }}>
                 Find therapist
               </Link>
