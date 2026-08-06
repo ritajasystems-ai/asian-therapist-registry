@@ -29,3 +29,91 @@ export async function sendEmail({
     html,
   });
 }
+
+export async function sendInquiryConfirmation({
+  patientName,
+  patientEmail,
+  clinicianName,
+}: {
+  patientName: string;
+  patientEmail: string;
+  clinicianName: string;
+}) {
+  await sendEmail({
+    to: patientEmail,
+    subject: `Your enquiry to ${clinicianName} — AsianTherapist`,
+    html: `<p>Hi ${patientName},</p>
+<p>Thanks for reaching out to <strong>${clinicianName}</strong> through AsianTherapist. We've passed your message along and they'll be in touch with you shortly.</p>
+<p>In the meantime, feel free to browse more therapists at <a href="https://asiantherapist.app">asiantherapist.app</a>.</p>
+<p>— The AsianTherapist Team</p>`,
+  });
+}
+
+export async function sendReplyNotification({
+  patientName,
+  patientEmail,
+  clinicianName,
+  replySnippet,
+}: {
+  patientName: string;
+  patientEmail: string;
+  clinicianName: string;
+  replySnippet: string;
+}) {
+  await sendEmail({
+    to: patientEmail,
+    subject: `${clinicianName} has replied to your enquiry`,
+    html: `<p>Hi ${patientName},</p>
+<p><strong>${clinicianName}</strong> has replied to your enquiry:</p>
+<blockquote style="border-left:3px solid #ccc;padding-left:12px;color:#555">${replySnippet}</blockquote>
+<p>You can reply directly to this email or contact them through <a href="https://asiantherapist.app">asiantherapist.app</a>.</p>
+<p>— The AsianTherapist Team</p>`,
+  });
+}
+
+export async function sendReviewRequest({
+  patientName,
+  patientEmail,
+  clinicianName,
+  inquiryId,
+}: {
+  patientName: string;
+  patientEmail: string;
+  clinicianName: string;
+  inquiryId: string;
+}) {
+  await sendEmail({
+    to: patientEmail,
+    subject: `How was your session with ${clinicianName}?`,
+    html: `<p>Hi ${patientName},</p>
+<p>We hope your session with <strong>${clinicianName}</strong> went well. Would you mind leaving a quick review? It helps other people in the Asian community find the right therapist.</p>
+<p><a href="https://asiantherapist.app/review/${inquiryId}" style="background:#E8A04A;color:#fff;padding:10px 20px;border-radius:6px;text-decoration:none;display:inline-block;margin-top:8px">Leave a review</a></p>
+<p>Thank you for supporting Asian mental health.</p>
+<p>— The AsianTherapist Team</p>`,
+  });
+}
+
+export async function sendClinicianNudge({
+  clinicianName,
+  clinicianEmail,
+  patientName,
+  topic,
+  inquiryDate,
+}: {
+  clinicianName: string;
+  clinicianEmail: string;
+  patientName: string;
+  topic: string | null;
+  inquiryDate: string;
+}) {
+  const date = new Date(inquiryDate).toLocaleDateString("en-GB", { dateStyle: "medium" });
+  await sendEmail({
+    to: clinicianEmail,
+    subject: `Reminder: unanswered enquiry from ${patientName}`,
+    html: `<p>Hi ${clinicianName},</p>
+<p>You have an unanswered enquiry from <strong>${patientName}</strong>${topic ? ` regarding <em>${topic}</em>` : ""}, received on ${date}.</p>
+<p><a href="https://asiantherapist.app/dashboard/clinician/inquiries" style="background:#1B4F5C;color:#fff;padding:10px 20px;border-radius:6px;text-decoration:none;display:inline-block;margin-top:8px">View enquiry</a></p>
+<p>Responding promptly helps build trust with patients. If you're unable to take this client, a brief reply still goes a long way.</p>
+<p>— The AsianTherapist Team</p>`,
+  });
+}
