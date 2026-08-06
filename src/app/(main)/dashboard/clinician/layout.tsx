@@ -1,9 +1,10 @@
 import Link from "next/link";
 
 const navLinks = [
-  { href: "/dashboard/clinician",           label: "Overview" },
-  { href: "/dashboard/clinician/inquiries", label: "Inquiries" },
-  { href: "/dashboard/clinician/reviews",   label: "Reviews" },
+  { href: "/dashboard/clinician",                label: "Overview" },
+  { href: "/dashboard/clinician/inquiries",      label: "Inquiries" },
+  { href: "/dashboard/clinician/reviews",        label: "Reviews" },
+  { href: "/dashboard/clinician/edit-profile",   label: "Edit Profile" },
 ];
 
 export default function ClinicianDashboardLayout({ children }: { children: React.ReactNode }) {
