@@ -19,7 +19,22 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       description: country.description,
     };
   }
-  return { title: "Clinician Profile | AsianTherapist" };
+  // clinician profile — fetch just the fields needed for title
+  const sb = getAdminSupabase();
+  const { data: c } = await sb
+    .from("clinicians")
+    .select("full_name, clinician_type, city, country")
+    .eq("slug", slug)
+    .single();
+  if (!c) return { title: "AsianTherapist" };
+  const location = [c.city, c.country].filter(Boolean).join(", ");
+  const type = c.clinician_type
+    ? c.clinician_type.charAt(0).toUpperCase() + c.clinician_type.slice(1)
+    : "Therapist";
+  return {
+    title: `${c.full_name} — ${type}${location ? ` in ${location}` : ""} | AsianTherapist`,
+    description: `Book a session with ${c.full_name}, a verified ${type.toLowerCase()} on AsianTherapist.`,
+  };
 }
 
 function stars(n: number, total = 5) {
@@ -103,7 +118,8 @@ export default async function SlugPage({ params }: PageProps) {
       availability_days, availability_from, availability_to,
       booking_methods, contact_email, contact_phone, contact_whatsapp,
       rating, review_count, years_experience, license_number,
-      country, city
+      country, city,
+      photo_url, linkedin_url, youtube_url, tiktok_url
     `)
     .eq("slug", slug)
     .single();
@@ -187,18 +203,26 @@ export default async function SlugPage({ params }: PageProps) {
             <div style={{ padding: "0 28px 28px" }}>
               {/* Avatar */}
               <div style={{ marginTop: -40, marginBottom: 14 }}>
-                <div
-                  style={{
-                    width: 80, height: 80, borderRadius: "50%",
-                    background: "#B8D8DE", color: "#1B4F5C",
-                    border: "4px solid var(--surface)",
-                    display: "flex", alignItems: "center", justifyContent: "center",
-                    fontFamily: "Georgia, serif", fontSize: 28, fontWeight: 600,
-                    lineHeight: 1,
-                  }}
-                >
-                  {ini}
-                </div>
+                {c.photo_url ? (
+                  <img
+                    src={c.photo_url}
+                    alt={c.full_name}
+                    style={{ width: 80, height: 80, borderRadius: "50%", objectFit: "cover", border: "4px solid var(--surface)", display: "block" }}
+                  />
+                ) : (
+                  <div
+                    style={{
+                      width: 80, height: 80, borderRadius: "50%",
+                      background: "#B8D8DE", color: "#1B4F5C",
+                      border: "4px solid var(--surface)",
+                      display: "flex", alignItems: "center", justifyContent: "center",
+                      fontFamily: "Georgia, serif", fontSize: 28, fontWeight: 600,
+                      lineHeight: 1,
+                    }}
+                  >
+                    {ini}
+                  </div>
+                )}
               </div>
 
               {/* Name */}
@@ -236,6 +260,30 @@ export default async function SlugPage({ params }: PageProps) {
                   </span>
                 )}
               </div>
+
+              {/* Social links — premium only */}
+              {isPremium && (c.linkedin_url || c.youtube_url || c.tiktok_url) && (
+                <div style={{ display: "flex", gap: 12, marginTop: 16, flexWrap: "wrap" }}>
+                  {c.linkedin_url && (
+                    <a href={c.linkedin_url} target="_blank" rel="noopener noreferrer"
+                      style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13, color: "#0A66C2", textDecoration: "none", padding: "6px 14px", borderRadius: 8, border: "1px solid #CBD5E0", background: "#EBF4FA" }}>
+                      <span>in</span> LinkedIn
+                    </a>
+                  )}
+                  {c.youtube_url && (
+                    <a href={c.youtube_url} target="_blank" rel="noopener noreferrer"
+                      style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13, color: "#FF0000", textDecoration: "none", padding: "6px 14px", borderRadius: 8, border: "1px solid #CBD5E0", background: "#FFF5F5" }}>
+                      ▶ YouTube
+                    </a>
+                  )}
+                  {c.tiktok_url && (
+                    <a href={c.tiktok_url} target="_blank" rel="noopener noreferrer"
+                      style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13, color: "#000", textDecoration: "none", padding: "6px 14px", borderRadius: 8, border: "1px solid #CBD5E0", background: "#F7F7F7" }}>
+                      ♪ TikTok
+                    </a>
+                  )}
+                </div>
+              )}
             </div>
           </div>
 

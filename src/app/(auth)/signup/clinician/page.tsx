@@ -19,6 +19,13 @@ const steps = ["Account","Profile","Practice","Plan"];
 
 export default function ClinicianSignupPage() {
   const [step, setStep] = useState(1);
+  const [stepError, setStepError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  // Step 1 — Account
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [clinType, setClinType] = useState("psychologist");
   const [selectedDegree, setSelectedDegree] = useState("");
   const [customDegree, setCustomDegree] = useState("");
@@ -43,10 +50,76 @@ export default function ClinicianSignupPage() {
   const [contactEmail, setContactEmail] = useState("");
   const [contactPhone, setContactPhone] = useState("");
   const [contactWhatsApp, setContactWhatsApp] = useState("");
+  const [feeAmount, setFeeAmount] = useState("");
+  const [photoUrl, setPhotoUrl] = useState("");
+  const [linkedinUrl, setLinkedinUrl] = useState("");
+  const [youtubeUrl, setYoutubeUrl] = useState("");
+  const [tiktokUrl, setTiktokUrl] = useState("");
   const [plan, setPlan] = useState("professional");
 
   const toggle = (arr: string[], set: (v: string[]) => void, val: string) =>
     arr.includes(val) ? set(arr.filter((x) => x !== val)) : set([...arr, val]);
+
+  async function handleStep1() {
+    setStepError("");
+    if (!firstName.trim() || !lastName.trim()) { setStepError("First and last name are required."); return; }
+    if (!email.trim()) { setStepError("Email is required."); return; }
+    if (password.length < 8) { setStepError("Password must be at least 8 characters."); return; }
+    setSubmitting(true);
+    const { createBrowserClient } = await import("@supabase/ssr");
+    const sb = createBrowserClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+    );
+    const { error } = await sb.auth.signUp({ email: email.trim(), password });
+    setSubmitting(false);
+    if (error) { setStepError(error.message); return; }
+    setStep(2);
+  }
+
+  async function handleComplete() {
+    setStepError("");
+    setSubmitting(true);
+    const res = await fetch("/api/signup/clinician", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        first_name: firstName.trim(),
+        last_name: lastName.trim(),
+        clinician_type: clinType,
+        degree: selectedDegree === "Other" ? customDegree : selectedDegree,
+        ethnicity: customEthnicity ? [...selEth, customEthnicity] : selEth,
+        specialties: customSpecialty ? [...selSpecs, customSpecialty] : selSpecs,
+        therapy_types: selTherapy,
+        session_formats: selFormats,
+        fee_currency: currency === "Other" ? customCurrency : currency,
+        fee_amount: feeAmount ? Number(feeAmount) : null,
+        bio,
+        affiliation,
+        countries_served: countries,
+        serve_global: serveGlobal,
+        availability_days: selDays,
+        availability_from: availFrom,
+        availability_to: availTo,
+        booking_methods: bookingMethod,
+        contact_email: contactEmail,
+        contact_phone: contactPhone,
+        contact_whatsapp: contactWhatsApp,
+        photo_url: photoUrl,
+        linkedin_url: linkedinUrl,
+        youtube_url: youtubeUrl,
+        tiktok_url: tiktokUrl,
+        plan,
+      }),
+    });
+    setSubmitting(false);
+    if (!res.ok) {
+      const d = await res.json().catch(() => ({}));
+      setStepError(d.error ?? "Registration failed. Please try again.");
+      return;
+    }
+    setStep(5);
+  }
 
   const planOptions = [
     { value: "free", label: "Free", price: "NPR 0", priceNote: "forever", features: ["Basic profile","Listed in search","1 specialty tag"] },
@@ -84,29 +157,30 @@ export default function ClinicianSignupPage() {
           <>
             <h2 className="font-serif text-xl font-normal mb-1" style={{ color: "var(--text-primary)" }}>Create your clinician account</h2>
             <p className="text-sm mb-6" style={{ color: "var(--text-muted)" }}>Start with a free listing — upgrade anytime.</p>
-            <div className="flex flex-col gap-4">
+            <form onSubmit={(e) => { e.preventDefault(); handleStep1(); }} className="flex flex-col gap-4">
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-medium uppercase tracking-wider mb-1.5" style={{ color: "var(--text-secondary)" }}>First name</label>
-                  <input type="text" placeholder="Riya" className="w-full border rounded-lg px-4 py-2.5 text-sm outline-none" style={{ borderColor: "var(--border)", background: "var(--ground)", color: "var(--text-primary)" }} />
+                  <input type="text" placeholder="Riya" value={firstName} onChange={e => setFirstName(e.target.value)} required className="w-full border rounded-lg px-4 py-2.5 text-sm outline-none" style={{ borderColor: "var(--border)", background: "var(--ground)", color: "var(--text-primary)" }} />
                 </div>
                 <div>
                   <label className="block text-xs font-medium uppercase tracking-wider mb-1.5" style={{ color: "var(--text-secondary)" }}>Last name</label>
-                  <input type="text" placeholder="Pradhan" className="w-full border rounded-lg px-4 py-2.5 text-sm outline-none" style={{ borderColor: "var(--border)", background: "var(--ground)", color: "var(--text-primary)" }} />
+                  <input type="text" placeholder="Pradhan" value={lastName} onChange={e => setLastName(e.target.value)} required className="w-full border rounded-lg px-4 py-2.5 text-sm outline-none" style={{ borderColor: "var(--border)", background: "var(--ground)", color: "var(--text-primary)" }} />
                 </div>
               </div>
               <div>
                 <label className="block text-xs font-medium uppercase tracking-wider mb-1.5" style={{ color: "var(--text-secondary)" }}>Work email</label>
-                <input type="email" placeholder="you@clinic.com" className="w-full border rounded-lg px-4 py-2.5 text-sm outline-none" style={{ borderColor: "var(--border)", background: "var(--ground)", color: "var(--text-primary)" }} />
+                <input type="email" placeholder="you@clinic.com" value={email} onChange={e => setEmail(e.target.value)} required className="w-full border rounded-lg px-4 py-2.5 text-sm outline-none" style={{ borderColor: "var(--border)", background: "var(--ground)", color: "var(--text-primary)" }} />
               </div>
               <div>
                 <label className="block text-xs font-medium uppercase tracking-wider mb-1.5" style={{ color: "var(--text-secondary)" }}>Password</label>
-                <input type="password" placeholder="Min 8 characters" className="w-full border rounded-lg px-4 py-2.5 text-sm outline-none" style={{ borderColor: "var(--border)", background: "var(--ground)", color: "var(--text-primary)" }} />
+                <input type="password" placeholder="Min 8 characters" value={password} onChange={e => setPassword(e.target.value)} required minLength={8} className="w-full border rounded-lg px-4 py-2.5 text-sm outline-none" style={{ borderColor: "var(--border)", background: "var(--ground)", color: "var(--text-primary)" }} />
               </div>
-              <button onClick={() => setStep(2)} className="w-full py-3 rounded-lg text-white font-medium text-sm mt-1" style={{ background: "var(--teal-700)" }}>
-                Continue →
+              {stepError && step === 1 && <p className="text-xs" style={{ color: "#E53E3E" }}>{stepError}</p>}
+              <button type="submit" disabled={submitting} className="w-full py-3 rounded-lg text-white font-medium text-sm mt-1" style={{ background: "var(--teal-700)", opacity: submitting ? 0.7 : 1 }}>
+                {submitting ? "Creating account…" : "Continue →"}
               </button>
-            </div>
+            </form>
             <p className="text-center text-xs mt-4" style={{ color: "var(--text-muted)" }}>
               Already registered? <Link href="/login" className="no-underline font-medium" style={{ color: "var(--teal-500)" }}>Log in</Link>
             </p>
@@ -247,7 +321,7 @@ export default function ClinicianSignupPage() {
                 <select value={currency} onChange={(e) => { setCurrency(e.target.value); setCustomCurrency(""); }} className="border rounded-lg px-3 py-2.5 text-sm outline-none" style={{ borderColor: "var(--border)", background: "var(--ground)", color: "var(--text-primary)", width: 100 }}>
                   {currencies.map((c) => <option key={c}>{c}</option>)}
                 </select>
-                <input type="number" placeholder="e.g. 1800" className="flex-1 border rounded-lg px-4 py-2.5 text-sm outline-none" style={{ borderColor: "var(--border)", background: "var(--ground)", color: "var(--text-primary)" }} />
+                <input type="number" placeholder="e.g. 1800" value={feeAmount} onChange={e => setFeeAmount(e.target.value)} className="flex-1 border rounded-lg px-4 py-2.5 text-sm outline-none" style={{ borderColor: "var(--border)", background: "var(--ground)", color: "var(--text-primary)" }} />
               </div>
               {currency === "Other" && (
                 <input
@@ -401,6 +475,34 @@ export default function ClinicianSignupPage() {
               )}
             </div>
 
+            {/* Photo + social links */}
+            <div className="mb-5">
+              <div className="text-xs font-medium uppercase tracking-wider mb-2" style={{ color: "var(--text-secondary)" }}>Professional photo URL <span style={{ fontWeight: 400, textTransform: "none" }}>(optional — paste a direct image link)</span></div>
+              <input type="url" placeholder="https://…/your-photo.jpg"
+                value={photoUrl} onChange={e => setPhotoUrl(e.target.value)}
+                className="w-full border rounded-lg px-4 py-2.5 text-sm outline-none"
+                style={{ borderColor: "var(--border)", background: "var(--ground)", color: "var(--text-primary)" }} />
+              {photoUrl && <img src={photoUrl} alt="Preview" style={{ marginTop: 8, width: 64, height: 64, borderRadius: "50%", objectFit: "cover", border: "2px solid var(--teal-200)" }} />}
+            </div>
+
+            <div className="mb-5">
+              <div className="text-xs font-medium uppercase tracking-wider mb-3" style={{ color: "var(--text-secondary)" }}>Social & professional links <span style={{ fontWeight: 400, textTransform: "none" }}>(optional — shown on Professional &amp; Featured plans)</span></div>
+              <div className="flex flex-col gap-2">
+                <input type="url" placeholder="LinkedIn profile URL"
+                  value={linkedinUrl} onChange={e => setLinkedinUrl(e.target.value)}
+                  className="w-full border rounded-lg px-4 py-2.5 text-sm outline-none"
+                  style={{ borderColor: "var(--border)", background: "var(--ground)", color: "var(--text-primary)" }} />
+                <input type="url" placeholder="YouTube channel URL"
+                  value={youtubeUrl} onChange={e => setYoutubeUrl(e.target.value)}
+                  className="w-full border rounded-lg px-4 py-2.5 text-sm outline-none"
+                  style={{ borderColor: "var(--border)", background: "var(--ground)", color: "var(--text-primary)" }} />
+                <input type="url" placeholder="TikTok profile URL"
+                  value={tiktokUrl} onChange={e => setTiktokUrl(e.target.value)}
+                  className="w-full border rounded-lg px-4 py-2.5 text-sm outline-none"
+                  style={{ borderColor: "var(--border)", background: "var(--ground)", color: "var(--text-primary)" }} />
+              </div>
+            </div>
+
             <div className="flex gap-3 mt-2">
               <button onClick={() => setStep(2)} className="flex-1 py-2.5 rounded-lg border text-sm" style={{ borderColor: "var(--border)", color: "var(--text-secondary)", background: "transparent" }}>← Back</button>
               <button onClick={() => setStep(4)} className="flex-1 py-2.5 rounded-lg text-white font-medium text-sm" style={{ background: "var(--teal-700)" }}>Continue →</button>
@@ -438,10 +540,11 @@ export default function ClinicianSignupPage() {
                 </button>
               ))}
             </div>
+            {stepError && <p className="text-xs mb-2" style={{ color: "#E53E3E" }}>{stepError}</p>}
             <div className="flex gap-3">
               <button onClick={() => setStep(3)} className="flex-1 py-2.5 rounded-lg border text-sm" style={{ borderColor: "var(--border)", color: "var(--text-secondary)", background: "transparent" }}>← Back</button>
-              <button onClick={() => setStep(5)} className="flex-1 py-2.5 rounded-lg text-white font-medium text-sm" style={{ background: "var(--saffron)" }}>
-                Complete registration →
+              <button onClick={handleComplete} disabled={submitting} className="flex-1 py-2.5 rounded-lg text-white font-medium text-sm" style={{ background: "var(--saffron)", opacity: submitting ? 0.7 : 1 }}>
+                {submitting ? "Saving…" : "Complete registration →"}
               </button>
             </div>
           </>
