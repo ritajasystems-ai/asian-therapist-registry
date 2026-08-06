@@ -1,8 +1,9 @@
 import { MetadataRoute } from "next";
 import { COUNTRIES } from "@/lib/countries";
+import { getAllNeighbourhoodParams } from "@/lib/neighbourhoods";
 import { getAdminSupabase } from "@/lib/admin-auth";
 
-const BASE = "https://asiantherapist.com";
+const BASE = "https://asiantherapist.app";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date();
@@ -33,6 +34,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }))
   );
 
+  // Neighbourhood pages
+  const neighbourhoodRoutes: MetadataRoute.Sitemap = getAllNeighbourhoodParams().map(n => ({
+    url: `${BASE}/therapists/${n.country}/${n.city}/${n.neighbourhood}`,
+    lastModified: now,
+    changeFrequency: "monthly" as const,
+    priority: 0.65,
+  }));
+
   // Clinician profiles
   let clinicianRoutes: MetadataRoute.Sitemap = [];
   try {
@@ -54,5 +63,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // Non-fatal — sitemap still works without DB clinicians
   }
 
-  return [...staticRoutes, ...countryRoutes, ...cityRoutes, ...clinicianRoutes];
+  return [...staticRoutes, ...countryRoutes, ...cityRoutes, ...neighbourhoodRoutes, ...clinicianRoutes];
 }

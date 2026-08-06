@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { COUNTRY_BY_SLUG } from "@/lib/countries";
+import { getNeighbourhoods } from "@/lib/neighbourhoods";
 import { getAdminSupabase } from "@/lib/admin-auth";
 import type { Metadata } from "next";
 
@@ -33,6 +34,7 @@ export default async function CityPage({ params }: PageProps) {
   if (!country) notFound();
 
   const cityName = unslug(citySlug);
+  const neighbourhoods = getNeighbourhoods(countrySlug, citySlug);
   const sb = getAdminSupabase();
 
   const { data: clinicians } = await sb
@@ -103,6 +105,23 @@ export default async function CityPage({ params }: PageProps) {
             <div style={{ fontSize: 13, color: "#718096", maxWidth: 400, margin: "0 auto" }}>
               We&apos;re actively recruiting clinicians in {cityName}. Join the waitlist below — we&apos;ll notify you when therapists are added.
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Neighbourhood links */}
+      {neighbourhoods.length > 0 && (
+        <div style={{ marginBottom: 40 }}>
+          <h2 style={{ fontFamily: "Georgia, serif", fontSize: 18, fontWeight: 400, color: "#2D3748", margin: "0 0 14px" }}>
+            Browse by area in {cityName}
+          </h2>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+            {neighbourhoods.map(nb => (
+              <Link key={nb.slug} href={`/therapists/${countrySlug}/${citySlug}/${nb.slug}`}
+                style={{ fontSize: 13, padding: "7px 14px", borderRadius: 20, background: "#fff", border: "1px solid #E2E8F0", color: "#2E7D8E", textDecoration: "none" }}>
+                {nb.name}
+              </Link>
+            ))}
           </div>
         </div>
       )}
