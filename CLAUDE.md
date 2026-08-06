@@ -11,7 +11,7 @@ A standalone directory/registry platform for Asian psychologists and psychiatris
 - Tailwind CSS
 - Supabase (Postgres + Auth + Storage) — single shared DB, not multi-tenant
 - Vercel (deployment)
-- Domain: asiantherapist.com via Porkbun → Vercel
+- Domain: asiantherapist.app → Vercel (ritajasystems@gmail.com account)
 
 ## Key decisions
 - Pricing: NPR-anchored (Free / NPR 999/mo / NPR 2499/mo), fees shown in local currency per clinician
@@ -34,3 +34,33 @@ No Prisma — using Supabase JS client directly (@supabase/supabase-js). Single 
 - Do NOT reference or import anything from C:\Dev\practice-management-app
 - Do NOT use multi-tenant DB patterns
 - Do NOT commit .env or .env.local
+
+## Deployment rules — READ BEFORE EVERY DEPLOY
+
+### How deploys work
+- Git repo: https://github.com/ritajasystems-ai/asian-therapist-registry
+- Vercel account: ritajasystems@gmail.com (NOT bhattafoundation-2340)
+- Deploy method: `git push origin main` — Vercel auto-deploys via GitHub integration. Never use `vercel deploy` or `npx vercel` directly; the CLI is logged into the wrong account locally.
+- Production domain: https://asiantherapist.app (www.asiantherapist.app)
+
+### Pre-deploy checklist (run every time, in order)
+1. `npx tsc --noEmit` — must pass with zero errors
+2. `npx next build` — must complete successfully; watch for prerender errors
+3. Check that `.env.local` is NOT staged: `git status` must not show `.env.local` or `.env`
+4. Confirm no imports from `C:\Dev\practice-management-app` crept in
+
+### After pushing
+- Verify deploy is live: `curl -sL -o /dev/null -w "%{http_code}" https://www.asiantherapist.app/therapists`
+- Expected: 200. A 308 means redirect to www — follow it, still fine. Anything else = check Vercel dashboard.
+
+### Env vars on Vercel (ritajasystems account)
+- `NEXT_PUBLIC_SUPABASE_URL` — Supabase project URL
+- `NEXT_PUBLIC_SUPABASE_ANON_KEY` — public anon key
+- `SUPABASE_SERVICE_ROLE_KEY` — server-only service role key
+- `RESEND_API_KEY` — for transactional emails (add when ready)
+- `CRON_SECRET` — for cron route auth (add when ready)
+
+### Common failure modes
+- **Prerender error on /search** — means env vars missing in Vercel; check they're set
+- **Resend "Missing API key" at build** — email.ts must use lazy init (`getResend()` not module-level `new Resend(...)`)
+- **Wrong Vercel account** — if `npx vercel whoami` shows `bhattafoundation-2340`, do NOT deploy via CLI; just push to git instead
