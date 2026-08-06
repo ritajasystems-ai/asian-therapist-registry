@@ -23,7 +23,7 @@ export async function sendEmail({
 }) {
   const transport = getTransport();
   await transport.sendMail({
-    from: `"AsianTherapist" <${process.env.GMAIL_USER}>`,
+    from: `"AsianTherapist" <hello@asiantherapist.app>`,
     to,
     subject,
     html,
