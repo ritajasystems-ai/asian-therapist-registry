@@ -1,6 +1,8 @@
 import { Resend } from "resend";
 
-const resend = new Resend(process.env.RESEND_API_KEY);
+function getResend() {
+  return new Resend(process.env.RESEND_API_KEY ?? "placeholder");
+}
 
 const FROM = "AsianTherapist <noreply@asiantherapist.app>";
 
@@ -13,7 +15,7 @@ export async function sendInquiryConfirmation({
   patientEmail: string;
   clinicianName: string;
 }) {
-  await resend.emails.send({
+  await getResend().emails.send({
     from: FROM,
     to: patientEmail,
     subject: `Your message to ${clinicianName} was sent`,
@@ -41,7 +43,7 @@ export async function sendReplyNotification({
   clinicianName: string;
   replySnippet: string;
 }) {
-  await resend.emails.send({
+  await getResend().emails.send({
     from: FROM,
     to: patientEmail,
     subject: `${clinicianName} replied to your inquiry`,
@@ -73,7 +75,7 @@ export async function sendReviewRequest({
   inquiryId: string;
 }) {
   const reviewUrl = `https://www.asiantherapist.app/review/${inquiryId}`;
-  await resend.emails.send({
+  await getResend().emails.send({
     from: FROM,
     to: patientEmail,
     subject: `How was your experience with ${clinicianName}?`,
@@ -109,7 +111,7 @@ export async function sendClinicianNudge({
   topic: string | null;
   inquiryDate: string;
 }) {
-  await resend.emails.send({
+  await getResend().emails.send({
     from: FROM,
     to: clinicianEmail,
     subject: `You have an unread inquiry from ${patientName}`,

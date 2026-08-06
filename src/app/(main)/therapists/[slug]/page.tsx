@@ -2,9 +2,24 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import InquiryForm from "@/components/InquiryForm";
 import { getAdminSupabase } from "@/lib/admin-auth";
+import { COUNTRY_BY_SLUG } from "@/lib/countries";
+import CountryPage from "./CountryPage";
+import type { Metadata } from "next";
 
 interface PageProps {
   params: Promise<{ slug: string }>;
+}
+
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const { slug } = await params;
+  const country = COUNTRY_BY_SLUG[slug];
+  if (country) {
+    return {
+      title: `Therapists & Psychologists in ${country.country} | AsianTherapist`,
+      description: country.description,
+    };
+  }
+  return { title: "Clinician Profile | AsianTherapist" };
 }
 
 function stars(n: number, total = 5) {
@@ -57,8 +72,24 @@ const BOOKING_LABELS: Record<string, string> = {
   phone: "Phone call",
 };
 
-export default async function ClinicianProfilePage({ params }: PageProps) {
+export default async function SlugPage({ params }: PageProps) {
   const { slug } = await params;
+
+  // ── Country page ─────────────────────────────────────────────────
+  const country = COUNTRY_BY_SLUG[slug];
+  if (country) {
+    const sb = getAdminSupabase();
+    const { data: clinicians } = await sb
+      .from("clinicians")
+      .select("id, slug, full_name, clinician_type, bio, city, country, languages, specialties, session_formats, fee_amount, fee_currency, accepting_patients, subscription_tier, verification_status, rating, review_count")
+      .eq("verification_status", "verified")
+      .ilike("country", country.country)
+      .order("subscription_tier", { ascending: false })
+      .limit(20);
+    return <CountryPage country={country} clinicians={clinicians ?? []} />;
+  }
+
+  // ── Clinician profile ─────────────────────────────────────────────
   const sb = getAdminSupabase();
 
   const { data: c } = await sb
@@ -91,6 +122,7 @@ export default async function ClinicianProfilePage({ params }: PageProps) {
   const reviewCount = c.review_count ?? publishedReviews.length;
   const ini = initials(c.full_name ?? "?");
   const isVerified = c.verification_status === "verified";
+  const isPremium = c.subscription_tier === "professional" || c.subscription_tier === "featured";
 
   const availStr = formatAvailability(
     c.availability_days ?? [],
@@ -287,7 +319,7 @@ export default async function ClinicianProfilePage({ params }: PageProps) {
                 {availStr && (
                   <DetailRow icon="📅" label="Availability">{availStr}</DetailRow>
                 )}
-                {(c.booking_methods ?? []).length > 0 && (
+                {isPremium && (c.booking_methods ?? []).length > 0 && (
                   <div style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
                     <span style={{ fontSize: 16, width: 24, flexShrink: 0, marginTop: 1 }}>📬</span>
                     <div>
@@ -429,34 +461,40 @@ export default async function ClinicianProfilePage({ params }: PageProps) {
                 </div>
               )}
 
-              {/* Booking methods */}
-              {(c.booking_methods ?? []).length > 0 && (
-                <div>
-                  <Label>How to book</Label>
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 8 }}>
-                    {(c.booking_methods ?? []).map((m: string) => (
-                      <span key={m} style={{ fontSize: 12, padding: "4px 10px", borderRadius: 20, background: "#EBF4F6", color: "#1B4F5C", border: "1px solid #B8D8DE" }}>
-                        {BOOKING_ICONS[m] ?? "•"} {BOOKING_LABELS[m] ?? m}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Contact details if direct */}
-              {(c.contact_email || c.contact_phone || c.contact_whatsapp) && (
-                <div style={{ fontSize: 13, color: "var(--text-secondary)", display: "flex", flexDirection: "column", gap: 5 }}>
-                  {c.contact_email && (
-                    <a href={`mailto:${c.contact_email}`} style={{ color: "#2E7D8E", textDecoration: "none" }}>
-                      ✉️ {c.contact_email}
-                    </a>
+              {/* Premium: direct booking methods + contact */}
+              {isPremium ? (
+                <>
+                  {(c.booking_methods ?? []).length > 0 && (
+                    <div>
+                      <Label>How to book</Label>
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 8 }}>
+                        {(c.booking_methods ?? []).map((m: string) => (
+                          <span key={m} style={{ fontSize: 12, padding: "4px 10px", borderRadius: 20, background: "#EBF4F6", color: "#1B4F5C", border: "1px solid #B8D8DE" }}>
+                            {BOOKING_ICONS[m] ?? "•"} {BOOKING_LABELS[m] ?? m}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
                   )}
-                  {c.contact_phone && <span>📞 {c.contact_phone}</span>}
-                  {c.contact_whatsapp && (
-                    <a href={`https://wa.me/${c.contact_whatsapp.replace(/\D/g, "")}`} target="_blank" rel="noopener noreferrer" style={{ color: "#2E7D8E", textDecoration: "none" }}>
-                      📱 WhatsApp {c.contact_whatsapp}
-                    </a>
+                  {(c.contact_email || c.contact_phone || c.contact_whatsapp) && (
+                    <div style={{ fontSize: 13, color: "var(--text-secondary)", display: "flex", flexDirection: "column", gap: 5 }}>
+                      {c.contact_email && (
+                        <a href={`mailto:${c.contact_email}`} style={{ color: "#2E7D8E", textDecoration: "none" }}>
+                          ✉️ {c.contact_email}
+                        </a>
+                      )}
+                      {c.contact_phone && <span>📞 {c.contact_phone}</span>}
+                      {c.contact_whatsapp && (
+                        <a href={`https://wa.me/${c.contact_whatsapp.replace(/\D/g, "")}`} target="_blank" rel="noopener noreferrer" style={{ color: "#2E7D8E", textDecoration: "none" }}>
+                          📱 WhatsApp {c.contact_whatsapp}
+                        </a>
+                      )}
+                    </div>
                   )}
+                </>
+              ) : (
+                <div style={{ fontSize: 12, color: "var(--text-muted)", background: "#F8F5F0", borderRadius: 10, padding: "10px 14px", lineHeight: 1.55 }}>
+                  💬 Contact this clinician via the inquiry form below. Direct booking and contact details are available for premium-listed clinicians.
                 </div>
               )}
 
