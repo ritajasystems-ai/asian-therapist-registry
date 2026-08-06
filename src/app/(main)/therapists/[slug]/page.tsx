@@ -4,6 +4,7 @@ import InquiryForm from "@/components/InquiryForm";
 import { getAdminSupabase } from "@/lib/admin-auth";
 import { COUNTRY_BY_SLUG } from "@/lib/countries";
 import CountryPage from "./CountryPage";
+import { getPlatformSettings, isFreePremiumActive } from "@/lib/platform-settings";
 import type { Metadata } from "next";
 
 interface PageProps {
@@ -138,7 +139,11 @@ export default async function SlugPage({ params }: PageProps) {
   const reviewCount = c.review_count ?? publishedReviews.length;
   const ini = initials(c.full_name ?? "?");
   const isVerified = c.verification_status === "verified";
-  const isPremium = c.subscription_tier === "professional" || c.subscription_tier === "featured";
+  const platformSettings = await getPlatformSettings();
+  const isPremium =
+    isFreePremiumActive(platformSettings) ||
+    c.subscription_tier === "professional" ||
+    c.subscription_tier === "featured";
 
   const availStr = formatAvailability(
     c.availability_days ?? [],

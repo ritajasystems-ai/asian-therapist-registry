@@ -29,6 +29,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       label: "Revenue",
       items: [
         { href: "/admin/billing", icon: "💳", label: "Billing & Tiers" },
+        { href: "/admin/promotions", icon: "🎁", label: "Promotions" },
       ],
     },
     {
