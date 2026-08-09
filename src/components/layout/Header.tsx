@@ -98,21 +98,6 @@ export default function Header() {
         </div>
       </div>
 
-      {/* Mobile search bar */}
-      <div className="md:hidden px-4 pb-3">
-        <div className="flex bg-white rounded-lg overflow-hidden">
-          <input
-            type="text"
-            placeholder="Search by specialty, name…"
-            className="flex-1 px-3 py-2.5 text-sm outline-none"
-            style={{ color: "#1A2530" }}
-          />
-          <button className="px-4 py-2.5 text-sm font-medium text-white shrink-0" style={{ background: "var(--saffron)" }}>
-            Search
-          </button>
-        </div>
-      </div>
-
       {/* Quick filter strip */}
       <div style={{ background: "var(--teal-900)" }} className="px-4 py-2 overflow-x-auto scrollbar-hide">
         <div className="flex items-center gap-2 min-w-max">

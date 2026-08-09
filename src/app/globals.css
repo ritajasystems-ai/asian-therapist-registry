@@ -65,9 +65,7 @@ body {
   .profile-right {
     position: static;
   }
-  /* Booking panel moves above left column on mobile */
   .profile-grid { display: flex; flex-direction: column; }
-  .profile-right { order: -1; }
   .two-col-grid {
     grid-template-columns: 1fr;
   }

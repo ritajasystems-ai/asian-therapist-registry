@@ -77,7 +77,7 @@ export default async function BlogPostPage({ params }: Props) {
       />
 
       {/* CTA */}
-      <div style={{ margin: "48px 0", background: "#F8F5F0", border: "1px solid #E2E8F0", borderRadius: 14, padding: "28px 32px" }}>
+      <div style={{ margin: "48px 0", background: "#F8F5F0", border: "1px solid #E2E8F0", borderRadius: 14, padding: "24px 20px" }}>
         <div style={{ fontSize: 18, fontFamily: "Georgia, serif", color: "#1B4F5C", marginBottom: 8 }}>
           Find a therapist who gets it
         </div>

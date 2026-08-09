@@ -78,7 +78,7 @@ export default async function HomePage() {
         </section>
 
         {/* FEATURED CLINICIANS */}
-        <section className="py-16 px-6" style={{ background: "var(--ground)" }}>
+        <section className="py-10 md:py-16 px-4 md:px-6" style={{ background: "var(--ground)" }}>
           <div className="max-w-screen-xl mx-auto">
             <div className="flex items-center justify-between mb-8">
               <div>
@@ -133,7 +133,7 @@ export default async function HomePage() {
         </section>
 
         {/* BROWSE BY ETHNICITY */}
-        <section className="py-16 px-6" style={{ background: "var(--surface)" }}>
+        <section className="py-10 md:py-16 px-4 md:px-6" style={{ background: "var(--surface)" }}>
           <div className="max-w-screen-xl mx-auto">
             <h2 className="font-serif text-2xl font-normal mb-2" style={{ color: "var(--text-primary)" }}>Browse by background</h2>
             <p className="text-sm mb-8" style={{ color: "var(--text-muted)" }}>Find a therapist who shares your cultural heritage</p>
@@ -149,7 +149,7 @@ export default async function HomePage() {
         </section>
 
         {/* BROWSE BY SPECIALTY */}
-        <section className="py-16 px-6" style={{ background: "var(--ground)" }}>
+        <section className="py-10 md:py-16 px-4 md:px-6" style={{ background: "var(--ground)" }}>
           <div className="max-w-screen-xl mx-auto">
             <h2 className="font-serif text-2xl font-normal mb-2" style={{ color: "var(--text-primary)" }}>Browse by specialty</h2>
             <p className="text-sm mb-8" style={{ color: "var(--text-muted)" }}>Whatever you&apos;re working through, find someone who specialises in it</p>
@@ -162,7 +162,7 @@ export default async function HomePage() {
         </section>
 
         {/* CLINICIAN CTA */}
-        <section className="py-16 px-6" style={{ background: "var(--teal-700)" }}>
+        <section className="py-10 md:py-16 px-4 md:px-6" style={{ background: "var(--teal-700)" }}>
           <div className="max-w-screen-xl mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
             <div>
               <h2 className="font-serif text-2xl font-normal text-white mb-2">Are you a psychologist or psychiatrist?</h2>
