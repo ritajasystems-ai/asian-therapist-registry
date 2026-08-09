@@ -1,4 +1,5 @@
-import { requireAdmin } from "@/lib/admin-auth";
+import { requireAdmin, getAdminSupabase } from "@/lib/admin-auth";
+import CloudflareToggle from "./CloudflareToggle";
 
 export const revalidate = 0;
 
@@ -18,8 +19,19 @@ const S = {
   value: { fontSize: 13, color: "#E8EDF3", fontFamily: "'SF Mono', 'Fira Code', monospace" } as React.CSSProperties,
 };
 
+async function getCloudflareEnabled(): Promise<boolean> {
+  const admin = getAdminSupabase();
+  const { data } = await admin
+    .from("platform_settings")
+    .select("value")
+    .eq("key", "cloudflare_enabled")
+    .maybeSingle();
+  return data?.value === "true";
+}
+
 export default async function SettingsPage() {
   await requireAdmin();
+  const cloudflareEnabled = await getCloudflareEnabled();
 
   const adminEmailsRaw = process.env.ADMIN_EMAILS ?? "bhattapsychotherapy@gmail.com,ritajasystems@gmail.com";
   const adminEmails = adminEmailsRaw.split(",").map((e) => e.trim());
@@ -37,6 +49,9 @@ export default async function SettingsPage() {
       </div>
 
       <div style={S.content}>
+        {/* Cloudflare / Bot Protection */}
+        <CloudflareToggle initial={cloudflareEnabled} />
+
         {/* Admin Access */}
         <div style={S.card}>
           <div style={S.cardHead}>

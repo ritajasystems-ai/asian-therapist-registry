@@ -1,8 +1,32 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAdminSupabase } from "@/lib/admin-auth";
+import { checkRateLimit } from "@/lib/rate-limit";
+import { isTurnstileEnabled, verifyTurnstile } from "@/lib/turnstile";
 
 export async function POST(req: NextRequest) {
-  const { name, email, password } = await req.json().catch(() => ({}));
+  // Rate limit: 5 signups per IP per hour
+  const ip = req.headers.get("x-forwarded-for")?.split(",")[0].trim() ?? "unknown";
+  const rl = checkRateLimit(`signup:patient:${ip}`, 5);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: "Too many signup attempts. Please try again later." },
+      { status: 429 }
+    );
+  }
+
+  const body = await req.json().catch(() => ({}));
+  const { name, email, password, turnstileToken } = body;
+
+  // Turnstile verification (if enabled via admin toggle)
+  if (await isTurnstileEnabled()) {
+    if (!turnstileToken) {
+      return NextResponse.json({ error: "Bot check required. Please complete the challenge." }, { status: 400 });
+    }
+    const valid = await verifyTurnstile(turnstileToken, ip);
+    if (!valid) {
+      return NextResponse.json({ error: "Bot check failed. Please try again." }, { status: 400 });
+    }
+  }
 
   if (!name?.trim() || !email?.trim() || !password) {
     return NextResponse.json({ error: "Name, email and password are required." }, { status: 400 });
@@ -13,7 +37,6 @@ export async function POST(req: NextRequest) {
 
   const admin = getAdminSupabase();
 
-  // createUser skips email confirmation entirely
   const { data, error } = await admin.auth.admin.createUser({
     email: email.trim(),
     password,

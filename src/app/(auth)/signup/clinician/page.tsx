@@ -1,5 +1,6 @@
 "use client";
-import { useState } from "react";
+import { useState, useCallback } from "react";
+import TurnstileWidget from "@/components/TurnstileWidget";
 import Link from "next/link";
 
 const ethnicities = ["Nepali","Indian","Sri Lankan","Pakistani","Bangladeshi","Chinese","Japanese","Korean","Filipino","Vietnamese","Thai","Indonesian","Malaysian","Singaporean","Other Asian"];
@@ -56,6 +57,8 @@ export default function ClinicianSignupPage() {
   const [youtubeUrl, setYoutubeUrl] = useState("");
   const [tiktokUrl, setTiktokUrl] = useState("");
   const [plan, setPlan] = useState("professional");
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const onTurnstileToken = useCallback((t: string) => setTurnstileToken(t), []);
 
   const toggle = (arr: string[], set: (v: string[]) => void, val: string) =>
     arr.includes(val) ? set(arr.filter((x) => x !== val)) : set([...arr, val]);
@@ -70,7 +73,7 @@ export default function ClinicianSignupPage() {
     const res = await fetch("/api/signup/patient", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name: `${firstName.trim()} ${lastName.trim()}`, email: email.trim(), password }),
+      body: JSON.stringify({ name: `${firstName.trim()} ${lastName.trim()}`, email: email.trim(), password, turnstileToken }),
     });
     const json = await res.json();
     if (!res.ok) { setSubmitting(false); setStepError(json.error ?? "Signup failed."); return; }
@@ -185,6 +188,7 @@ export default function ClinicianSignupPage() {
                 <label className="block text-xs font-medium uppercase tracking-wider mb-1.5" style={{ color: "var(--text-secondary)" }}>Password</label>
                 <input type="password" placeholder="Min 8 characters" value={password} onChange={e => setPassword(e.target.value)} required minLength={8} className="w-full border rounded-lg px-4 py-2.5 text-sm outline-none" style={{ borderColor: "var(--border)", background: "var(--ground)", color: "var(--text-primary)" }} />
               </div>
+              <TurnstileWidget onToken={onTurnstileToken} onExpire={() => setTurnstileToken("")} />
               {stepError && step === 1 && <p className="text-xs" style={{ color: "#E53E3E" }}>{stepError}</p>}
               <button type="submit" disabled={submitting} className="w-full py-3 rounded-lg text-white font-medium text-sm mt-1" style={{ background: "var(--teal-700)", opacity: submitting ? 0.7 : 1 }}>
                 {submitting ? "Creating account…" : "Continue →"}

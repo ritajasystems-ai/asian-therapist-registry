@@ -1,7 +1,8 @@
 "use client";
-import { useState } from "react";
+import { useState, useCallback } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
+import TurnstileWidget from "@/components/TurnstileWidget";
 
 const issues = ["Anxiety","Family stress","Depression","Trauma","Identity","Relationship","Work stress","Immigration","Grief","ADHD","Sleep","Eating"];
 
@@ -15,6 +16,8 @@ export default function PatientSignupPage() {
   const [selIssues, setSelIssues] = useState<string[]>([]);
   const [ethPref, setEthPref] = useState("any-asian");
   const [format, setFormat] = useState("online");
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const onTurnstileToken = useCallback((t: string) => setTurnstileToken(t), []);
 
   const toggleIssue = (i: string) =>
     selIssues.includes(i) ? setSelIssues(selIssues.filter((x) => x !== i)) : setSelIssues([...selIssues, i]);
@@ -28,7 +31,7 @@ export default function PatientSignupPage() {
     const res = await fetch("/api/signup/patient", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name: name.trim(), email: email.trim(), password }),
+      body: JSON.stringify({ name: name.trim(), email: email.trim(), password, turnstileToken }),
     });
     const json = await res.json();
     if (!res.ok) { setLoading(false); setError(json.error ?? "Signup failed."); return; }
@@ -81,6 +84,7 @@ export default function PatientSignupPage() {
                 <label className="block text-xs font-medium uppercase tracking-wider mb-1.5" style={{ color: "var(--text-secondary)" }}>Password</label>
                 <input type="password" placeholder="Min 8 characters" value={password} onChange={e => setPassword(e.target.value)} className="w-full border rounded-lg px-4 py-2.5 text-sm outline-none" style={{ borderColor: "var(--border)", background: "var(--ground)", color: "var(--text-primary)" }} />
               </div>
+              <TurnstileWidget onToken={onTurnstileToken} onExpire={() => setTurnstileToken("")} />
               {error && <p className="text-xs" style={{ color: "#E53E3E" }}>{error}</p>}
               <button onClick={handleSignup} disabled={loading} className="w-full py-3 rounded-lg text-white font-medium text-sm mt-1" style={{ background: "var(--teal-700)", opacity: loading ? 0.7 : 1 }}>
                 {loading ? "Creating account…" : "Create account →"}

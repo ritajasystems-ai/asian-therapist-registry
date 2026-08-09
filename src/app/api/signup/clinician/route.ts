@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getAdminSupabase } from "@/lib/admin-auth";
+import { checkRateLimit } from "@/lib/rate-limit";
 
 function slugify(name: string): string {
   return name
@@ -22,6 +23,16 @@ async function uniqueSlug(base: string, admin: ReturnType<typeof getAdminSupabas
 }
 
 export async function POST(req: NextRequest) {
+  // Rate limit: 3 clinician profile creations per IP per hour
+  const ip = req.headers.get("x-forwarded-for")?.split(",")[0].trim() ?? "unknown";
+  const rl = checkRateLimit(`signup:clinician:${ip}`, 3);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: "Too many signup attempts. Please try again later." },
+      { status: 429 }
+    );
+  }
+
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user?.email) {
