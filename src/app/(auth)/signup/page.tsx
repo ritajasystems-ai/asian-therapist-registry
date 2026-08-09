@@ -25,14 +25,18 @@ export default function PatientSignupPage() {
     if (!email.trim()) { setError("Please enter your email."); return; }
     if (password.length < 8) { setError("Password must be at least 8 characters."); return; }
     setLoading(true);
-    const sb = createClient();
-    const { error: err } = await sb.auth.signUp({
-      email: email.trim(),
-      password,
-      options: { data: { full_name: name.trim(), account_type: "patient" } },
+    const res = await fetch("/api/signup/patient", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: name.trim(), email: email.trim(), password }),
     });
+    const json = await res.json();
+    if (!res.ok) { setLoading(false); setError(json.error ?? "Signup failed."); return; }
+    // Sign in immediately — user is already confirmed
+    const sb = createClient();
+    const { error: signInErr } = await sb.auth.signInWithPassword({ email: email.trim(), password });
     setLoading(false);
-    if (err) { setError(err.message); return; }
+    if (signInErr) { setError(signInErr.message); return; }
     setStep(2);
   }
 

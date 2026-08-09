@@ -66,14 +66,23 @@ export default function ClinicianSignupPage() {
     if (!email.trim()) { setStepError("Email is required."); return; }
     if (password.length < 8) { setStepError("Password must be at least 8 characters."); return; }
     setSubmitting(true);
+    // Use admin API route to skip email confirmation rate limits
+    const res = await fetch("/api/signup/patient", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: `${firstName.trim()} ${lastName.trim()}`, email: email.trim(), password }),
+    });
+    const json = await res.json();
+    if (!res.ok) { setSubmitting(false); setStepError(json.error ?? "Signup failed."); return; }
+    // Sign in immediately
     const { createBrowserClient } = await import("@supabase/ssr");
     const sb = createBrowserClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
     );
-    const { error } = await sb.auth.signUp({ email: email.trim(), password });
+    const { error: signInErr } = await sb.auth.signInWithPassword({ email: email.trim(), password });
     setSubmitting(false);
-    if (error) { setStepError(error.message); return; }
+    if (signInErr) { setStepError(signInErr.message); return; }
     setStep(2);
   }
 

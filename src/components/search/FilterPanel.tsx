@@ -3,12 +3,11 @@ import { useState } from "react";
 
 const ethnicities = ["South Asian","East Asian","Southeast Asian","Central Asian","Diaspora","Mixed"];
 const languages = [
-  { label: "Nepali", count: 34 }, { label: "Hindi", count: 91 }, { label: "Mandarin", count: 67 },
-  { label: "Bengali", count: 28 }, { label: "Tagalog", count: 19 }, { label: "Tamil", count: 22 }, { label: "Urdu", count: 31 },
+  "Nepali", "Hindi", "Mandarin", "Bengali", "Tagalog", "Tamil", "Urdu",
 ];
 const specialties = [
-  { label: "Anxiety & stress", count: 112 }, { label: "Depression", count: 98 }, { label: "Trauma & PTSD", count: 56 },
-  { label: "Family & couples", count: 44 }, { label: "ADHD", count: 38 }, { label: "Immigration stress", count: 29 }, { label: "Cultural identity", count: 51 },
+  "Anxiety & stress", "Depression", "Trauma & PTSD",
+  "Family & couples", "ADHD", "Immigration stress", "Cultural identity",
 ];
 const feeRanges = ["Under 1,000","1,000 – 2,500","2,500 – 5,000","5,000+"];
 
@@ -50,10 +49,9 @@ export default function FilterPanel() {
         <div className="text-xs font-medium uppercase tracking-wider mb-3" style={{ color: "var(--text-secondary)" }}>Language</div>
         <div className="flex flex-col gap-2">
           {languages.map((l) => (
-            <label key={l.label} className="flex items-center gap-2 text-xs cursor-pointer" style={{ color: selLangs.includes(l.label) ? "var(--teal-700)" : "var(--text-secondary)" }}>
-              <input type="checkbox" checked={selLangs.includes(l.label)} onChange={() => toggleArr(selLangs, setSelLangs, l.label)} className="w-3.5 h-3.5" style={{ accentColor: "var(--teal-500)" }} />
-              <span className={selLangs.includes(l.label) ? "font-medium" : ""}>{l.label}</span>
-              <span className="ml-auto tabular-nums" style={{ color: "var(--text-muted)" }}>{l.count}</span>
+            <label key={l} className="flex items-center gap-2 text-xs cursor-pointer" style={{ color: selLangs.includes(l) ? "var(--teal-700)" : "var(--text-secondary)" }}>
+              <input type="checkbox" checked={selLangs.includes(l)} onChange={() => toggleArr(selLangs, setSelLangs, l)} className="w-3.5 h-3.5" style={{ accentColor: "var(--teal-500)" }} />
+              <span className={selLangs.includes(l) ? "font-medium" : ""}>{l}</span>
             </label>
           ))}
         </div>
@@ -64,10 +62,9 @@ export default function FilterPanel() {
         <div className="text-xs font-medium uppercase tracking-wider mb-3" style={{ color: "var(--text-secondary)" }}>Specialty</div>
         <div className="flex flex-col gap-2">
           {specialties.map((s) => (
-            <label key={s.label} className="flex items-center gap-2 text-xs cursor-pointer" style={{ color: selSpecs.includes(s.label) ? "var(--teal-700)" : "var(--text-secondary)" }}>
-              <input type="checkbox" checked={selSpecs.includes(s.label)} onChange={() => toggleArr(selSpecs, setSelSpecs, s.label)} className="w-3.5 h-3.5" style={{ accentColor: "var(--teal-500)" }} />
-              <span className={selSpecs.includes(s.label) ? "font-medium" : ""}>{s.label}</span>
-              <span className="ml-auto tabular-nums" style={{ color: "var(--text-muted)" }}>{s.count}</span>
+            <label key={s} className="flex items-center gap-2 text-xs cursor-pointer" style={{ color: selSpecs.includes(s) ? "var(--teal-700)" : "var(--text-secondary)" }}>
+              <input type="checkbox" checked={selSpecs.includes(s)} onChange={() => toggleArr(selSpecs, setSelSpecs, s)} className="w-3.5 h-3.5" style={{ accentColor: "var(--teal-500)" }} />
+              <span className={selSpecs.includes(s) ? "font-medium" : ""}>{s}</span>
             </label>
           ))}
         </div>
