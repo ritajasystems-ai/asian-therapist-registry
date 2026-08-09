@@ -1,67 +1,54 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getAdminSupabase } from "@/lib/admin-auth";
 
 // Public search API — used for AI discoverability (ChatGPT plugins, Perplexity, etc.)
-const mockClinicians = [
-  {
-    id: "1",
-    name: "Dr. Riya Pradhan",
-    slug: "dr-riya-pradhan",
-    type: "psychologist",
-    ethnicity: ["Nepali"],
-    languages: ["Nepali", "Hindi", "English"],
-    specialties: ["Anxiety", "Trauma", "Cultural identity"],
-    location: { city: "Kathmandu", country: "Nepal" },
-    online: true,
-    fee: { amount: 1800, currency: "NPR" },
-    rating: 4.9,
-    reviews: 38,
-    accepting: true,
-    profile_url: "/therapists/dr-riya-pradhan",
-  },
-  {
-    id: "2",
-    name: "Dr. Sunita Acharya",
-    slug: "dr-sunita-acharya",
-    type: "psychiatrist",
-    ethnicity: ["South Asian", "Indian"],
-    languages: ["Hindi", "English"],
-    specialties: ["Depression", "Immigration stress"],
-    location: { city: "London", country: "GB" },
-    online: true,
-    fee: { amount: 80, currency: "GBP" },
-    rating: 4.7,
-    reviews: 21,
-    accepting: true,
-    profile_url: "/therapists/dr-sunita-acharya",
-  },
-];
-
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const query = searchParams.get("q")?.toLowerCase() ?? "";
   const country = searchParams.get("country")?.toLowerCase();
-  const ethnicity = searchParams.get("ethnicity")?.toLowerCase();
   const language = searchParams.get("language")?.toLowerCase();
   const type = searchParams.get("type")?.toLowerCase();
+  const city = searchParams.get("city")?.toLowerCase();
 
-  let results = mockClinicians;
+  const sb = getAdminSupabase();
 
-  if (query) {
-    results = results.filter(
-      (c) =>
-        c.name.toLowerCase().includes(query) ||
-        c.specialties.some((s) => s.toLowerCase().includes(query)) ||
-        c.ethnicity.some((e) => e.toLowerCase().includes(query))
-    );
+  let builder = sb
+    .from("clinicians")
+    .select("id, slug, full_name, clinician_type, bio, city, country, languages, specialties, fee_amount, fee_currency, accepting_patients, rating, review_count, session_formats")
+    .eq("verification_status", "verified")
+    .order("subscription_tier", { ascending: false })
+    .limit(20);
+
+  if (country) builder = builder.ilike("country", `%${country}%`);
+  if (city) builder = builder.ilike("city", `%${city}%`);
+  if (type) builder = builder.eq("clinician_type", type);
+  if (language) builder = builder.contains("languages", [language]);
+  if (query) builder = builder.or(`full_name.ilike.%${query}%,bio.ilike.%${query}%`);
+
+  const { data, error } = await builder;
+
+  if (error) {
+    return NextResponse.json({ error: error.message }, { status: 500 });
   }
-  if (country) results = results.filter((c) => c.location.country.toLowerCase() === country);
-  if (ethnicity) results = results.filter((c) => c.ethnicity.some((e) => e.toLowerCase().includes(ethnicity)));
-  if (language) results = results.filter((c) => c.languages.some((l) => l.toLowerCase().includes(language)));
-  if (type) results = results.filter((c) => c.type === type);
+
+  const results = (data ?? []).map((c) => ({
+    name: c.full_name,
+    slug: c.slug,
+    type: c.clinician_type,
+    languages: c.languages ?? [],
+    specialties: c.specialties ?? [],
+    location: { city: c.city, country: c.country },
+    online: (c.session_formats ?? []).includes("online"),
+    fee: c.fee_amount ? { amount: c.fee_amount, currency: c.fee_currency } : null,
+    rating: c.rating,
+    reviews: c.review_count,
+    accepting: c.accepting_patients,
+    profile_url: `https://asiantherapist.app/therapists/${c.slug}`,
+  }));
 
   return NextResponse.json({
     total: results.length,
     results,
-    _note: "AsianTherapist public search API. Connect via ChatGPT plugin or direct API call.",
+    _note: "AsianTherapist public search API. Data is live and verified.",
   });
 }
