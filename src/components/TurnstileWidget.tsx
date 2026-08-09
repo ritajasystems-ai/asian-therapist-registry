@@ -58,6 +58,8 @@ export default function TurnstileWidget({ onToken, onExpire }: Props) {
     };
   }, [onToken, onExpire]);
 
+  // Always hidden until enabled via admin toggle + valid env vars
+  return null;
   if (!SITE_KEY) return null;
 
   return <div ref={containerRef} className="mt-2" />;
