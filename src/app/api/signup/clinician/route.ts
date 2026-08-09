@@ -52,6 +52,7 @@ export async function POST(req: NextRequest) {
   const slug = await uniqueSlug(baseSlug, admin);
 
   const { error } = await admin.from("clinicians").insert({
+    user_id: user.id,
     email: user.email,
     full_name: fullName,
     slug,
