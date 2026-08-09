@@ -137,7 +137,7 @@ export default async function HomePage() {
           <div className="max-w-screen-xl mx-auto">
             <h2 className="font-serif text-2xl font-normal mb-2" style={{ color: "var(--text-primary)" }}>Browse by background</h2>
             <p className="text-sm mb-8" style={{ color: "var(--text-muted)" }}>Find a therapist who shares your cultural heritage</p>
-            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-3">
               {ethnicities.map((e) => (
                 <Link key={e} href={`/search?ethnicity=${e}`} className="rounded-xl border p-4 text-center no-underline transition-colors hover:shadow-md" style={{ borderColor: "var(--border)", color: "var(--text-secondary)", background: "var(--ground)" }}>
                   <div className="text-2xl mb-2">🌏</div>
