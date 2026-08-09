@@ -119,7 +119,7 @@ export default async function SlugPage({ params }: PageProps) {
     .select(`
       id, full_name, slug, clinician_type, degree, bio, email,
       ethnicity, languages, specialties, therapy_types, session_formats,
-      fee_amount, fee_currency, accepting_patients,
+      fee_amount, fee_currency, session_fees, accepting_patients,
       verification_status, subscription_tier,
       affiliation, countries_served, serve_global,
       availability_days, availability_from, availability_to,
@@ -164,9 +164,17 @@ export default async function SlugPage({ params }: PageProps) {
     c.clinician_type
       ? c.clinician_type.charAt(0).toUpperCase() + c.clinician_type.slice(1)
       : null,
-    c.years_experience ? `${c.years_experience} yrs exp.` : null,
+    c.years_experience ? `${c.years_experience} yrs experience` : null,
     isVerified && c.license_number ? `Lic. ${c.license_number}` : null,
   ].filter(Boolean);
+
+  // Normalise session fees — fall back to flat fee_amount if no session_fees set
+  interface SessionFee { type: string; fee: number; currency: string; duration_min: number }
+  const sessionFees: SessionFee[] = Array.isArray(c.session_fees) && c.session_fees.length > 0
+    ? c.session_fees
+    : c.fee_amount
+      ? [{ type: "Session", fee: c.fee_amount, currency: c.fee_currency ?? "NPR", duration_min: 60 }]
+      : [];
 
   const feeStr = c.fee_amount
     ? `${c.fee_currency ?? "NPR"} ${c.fee_amount.toLocaleString()}`
@@ -350,7 +358,7 @@ export default async function SlugPage({ params }: PageProps) {
               <SectionHeading>Practice details</SectionHeading>
               <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
                 {c.affiliation && (
-                  <DetailRow icon="🏥" label="Affiliation">{c.affiliation}</DetailRow>
+                  <DetailRow icon="🏥" label="Practice">{c.affiliation}</DetailRow>
                 )}
                 {countriesDisplay.length > 0 && (
                   <DetailRow icon="🌐" label="Serves">
@@ -470,11 +478,26 @@ export default async function SlugPage({ params }: PageProps) {
           <div style={{ borderRadius: 16, border: "1px solid var(--border)", overflow: "hidden", background: "var(--surface)" }}>
             {/* Fee header */}
             <div style={{ background: "#1B4F5C", padding: "20px 24px" }}>
-              {feeStr ? (
-                <>
-                  <div style={{ fontSize: 26, fontWeight: 700, color: "#fff", lineHeight: 1 }}>{feeStr}</div>
-                  <div style={{ fontSize: 12, color: "rgba(255,255,255,0.65)", marginTop: 4 }}>per session</div>
-                </>
+              {sessionFees.length > 0 ? (
+                <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                  {sessionFees.map((sf, i) => (
+                    <div key={i} style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between" }}>
+                      <div>
+                        <span style={{ fontSize: i === 0 ? 22 : 18, fontWeight: 700, color: "#fff" }}>
+                          {sf.currency} {sf.fee.toLocaleString()}
+                        </span>
+                        {sf.duration_min && (
+                          <span style={{ fontSize: 11, color: "rgba(255,255,255,0.55)", marginLeft: 6 }}>
+                            {sf.duration_min} min
+                          </span>
+                        )}
+                      </div>
+                      <span style={{ fontSize: 12, color: "rgba(255,255,255,0.7)", marginLeft: 12, textAlign: "right" }}>
+                        {sf.type}
+                      </span>
+                    </div>
+                  ))}
+                </div>
               ) : (
                 <div style={{ fontSize: 15, fontWeight: 600, color: "#fff" }}>Contact for fees</div>
               )}

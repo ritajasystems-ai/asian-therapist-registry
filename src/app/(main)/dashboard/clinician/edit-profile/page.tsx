@@ -10,6 +10,17 @@ const asianCountries = ["Nepal","India","Sri Lanka","Pakistan","Bangladesh","Chi
 const weekDays = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
 const hours = ["06:00","07:00","08:00","09:00","10:00","11:00","12:00","13:00","14:00","15:00","16:00","17:00","18:00","19:00","20:00","21:00","22:00"];
 
+const PSYCHOLOGIST_SESSION_TYPES = ["Individual", "Couple", "Family", "Child & adolescent", "Group"];
+const PSYCHIATRIST_SESSION_TYPES = ["Initial consultation", "Follow-up consultation", "Medication review"];
+const DURATION_OPTIONS = [30, 45, 50, 60, 75, 90, 120];
+
+interface SessionFee {
+  type: string;
+  fee: string;
+  currency: string;
+  duration_min: number;
+}
+
 const inputStyle: React.CSSProperties = {
   width: "100%",
   padding: "10px 14px",
@@ -45,25 +56,60 @@ function ChipGroup({ options, selected, onToggle, max }: { options: string[]; se
         const active = selected.includes(o);
         const disabled = !active && max !== undefined && selected.length >= max;
         return (
-          <button
-            key={o}
-            type="button"
-            onClick={() => !disabled && onToggle(o)}
-            style={{
-              padding: "6px 14px",
-              borderRadius: 20,
-              fontSize: 13,
-              border: active ? "1.5px solid var(--teal-700)" : "1.5px solid var(--border)",
-              background: active ? "var(--teal-700)" : "var(--surface)",
-              color: active ? "#fff" : disabled ? "var(--text-muted)" : "var(--text-primary)",
-              cursor: disabled ? "not-allowed" : "pointer",
-              opacity: disabled ? 0.5 : 1,
-            }}
-          >
-            {o}
-          </button>
+          <button key={o} type="button" onClick={() => !disabled && onToggle(o)} style={{
+            padding: "6px 14px", borderRadius: 20, fontSize: 13,
+            border: active ? "1.5px solid var(--teal-700)" : "1.5px solid var(--border)",
+            background: active ? "var(--teal-700)" : "var(--surface)",
+            color: active ? "#fff" : disabled ? "var(--text-muted)" : "var(--text-primary)",
+            cursor: disabled ? "not-allowed" : "pointer", opacity: disabled ? 0.5 : 1,
+          }}>{o}</button>
         );
       })}
+    </div>
+  );
+}
+
+function SessionFeeRow({
+  row, index, currency, onUpdate, onRemove,
+}: {
+  row: SessionFee; index: number; currency: string;
+  onUpdate: (i: number, field: keyof SessionFee, val: string | number) => void;
+  onRemove: (i: number) => void;
+}) {
+  return (
+    <div style={{ display: "grid", gridTemplateColumns: "1fr 110px 90px 32px", gap: 8, alignItems: "end" }}>
+      <div>
+        {index === 0 && <label style={labelStyle}>Session type</label>}
+        <input
+          value={row.type}
+          onChange={e => onUpdate(index, "type", e.target.value)}
+          placeholder="e.g. Individual"
+          style={inputStyle}
+        />
+      </div>
+      <div>
+        {index === 0 && <label style={labelStyle}>Fee ({currency})</label>}
+        <input
+          type="number"
+          value={row.fee}
+          onChange={e => onUpdate(index, "fee", e.target.value)}
+          placeholder="0"
+          style={inputStyle}
+        />
+      </div>
+      <div>
+        {index === 0 && <label style={labelStyle}>Duration</label>}
+        <select value={row.duration_min} onChange={e => onUpdate(index, "duration_min", Number(e.target.value))} style={inputStyle}>
+          {DURATION_OPTIONS.map(d => <option key={d} value={d}>{d} min</option>)}
+        </select>
+      </div>
+      <div style={{ display: "flex", alignItems: "flex-end", paddingBottom: 1 }}>
+        <button
+          type="button"
+          onClick={() => onRemove(index)}
+          style={{ background: "none", border: "1px solid var(--border)", borderRadius: 8, width: 32, height: 40, cursor: "pointer", color: "var(--text-muted)", fontSize: 16 }}
+        >×</button>
+      </div>
     </div>
   );
 }
@@ -74,8 +120,10 @@ export default function EditProfilePage() {
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState("");
 
+  const [clinicianType, setClinicianType] = useState<string>("");
   const [bio, setBio] = useState("");
   const [affiliation, setAffiliation] = useState("");
+  const [yearsExp, setYearsExp] = useState("");
   const [selEth, setSelEth] = useState<string[]>([]);
   const [selSpecs, setSelSpecs] = useState<string[]>([]);
   const [selTherapy, setSelTherapy] = useState<string[]>([]);
@@ -83,7 +131,7 @@ export default function EditProfilePage() {
   const [countries, setCountries] = useState<string[]>([]);
   const [serveGlobal, setServeGlobal] = useState(false);
   const [currency, setCurrency] = useState("NPR");
-  const [feeAmount, setFeeAmount] = useState("");
+  const [sessionFees, setSessionFees] = useState<SessionFee[]>([]);
   const [selDays, setSelDays] = useState<string[]>([]);
   const [availFrom, setAvailFrom] = useState("09:00");
   const [availTo, setAvailTo] = useState("17:00");
@@ -99,14 +147,31 @@ export default function EditProfilePage() {
   const toggle = (arr: string[], set: (v: string[]) => void, val: string) =>
     arr.includes(val) ? set(arr.filter(x => x !== val)) : set([...arr, val]);
 
+  const isPsychiatrist = clinicianType === "psychiatrist";
+  const suggestedTypes = isPsychiatrist ? PSYCHIATRIST_SESSION_TYPES : PSYCHOLOGIST_SESSION_TYPES;
+
+  function addSessionFee(type = "") {
+    setSessionFees(prev => [...prev, { type, fee: "", currency, duration_min: isPsychiatrist ? 30 : 60 }]);
+  }
+
+  function updateSessionFee(i: number, field: keyof SessionFee, val: string | number) {
+    setSessionFees(prev => prev.map((r, idx) => idx === i ? { ...r, [field]: val } : r));
+  }
+
+  function removeSessionFee(i: number) {
+    setSessionFees(prev => prev.filter((_, idx) => idx !== i));
+  }
+
   useEffect(() => {
     async function load() {
       const res = await fetch("/api/clinician/profile");
       if (!res.ok) { setLoading(false); return; }
       const { clinician: c } = await res.json();
       if (!c) { setLoading(false); return; }
+      setClinicianType(c.clinician_type ?? "");
       setBio(c.bio ?? "");
       setAffiliation(c.affiliation ?? "");
+      setYearsExp(c.years_experience ? String(c.years_experience) : "");
       setSelEth(c.ethnicity ?? []);
       setSelSpecs(c.specialties ?? []);
       setSelTherapy(c.therapy_types ?? []);
@@ -114,7 +179,17 @@ export default function EditProfilePage() {
       setCountries(c.countries_served ?? []);
       setServeGlobal(c.serve_global ?? false);
       setCurrency(c.fee_currency ?? "NPR");
-      setFeeAmount(c.fee_amount ? String(c.fee_amount) : "");
+      const fees: SessionFee[] = Array.isArray(c.session_fees) && c.session_fees.length > 0
+        ? c.session_fees.map((f: { type: string; fee: number; currency: string; duration_min: number }) => ({
+            type: f.type ?? "",
+            fee: f.fee ? String(f.fee) : "",
+            currency: f.currency ?? c.fee_currency ?? "NPR",
+            duration_min: f.duration_min ?? 60,
+          }))
+        : c.fee_amount
+          ? [{ type: "Individual", fee: String(c.fee_amount), currency: c.fee_currency ?? "NPR", duration_min: 60 }]
+          : [];
+      setSessionFees(fees);
       setSelDays(c.availability_days ?? []);
       setAvailFrom(c.availability_from ?? "09:00");
       setAvailTo(c.availability_to ?? "17:00");
@@ -144,11 +219,25 @@ export default function EditProfilePage() {
     const { data: { session } } = await sb.auth.getSession();
     const token = session?.access_token;
 
+    // Normalise session fees — strip empty rows, coerce types
+    const feesPayload = sessionFees
+      .filter(f => f.type.trim() && f.fee !== "")
+      .map(f => ({
+        type: f.type.trim(),
+        fee: Number(f.fee),
+        currency,
+        duration_min: f.duration_min,
+      }));
+
+    // Keep fee_amount/fee_currency as the first row for backwards-compat display
+    const firstFee = feesPayload[0];
+
     const res = await fetch("/api/clinician/profile", {
       method: "PATCH",
       headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
       body: JSON.stringify({
         bio, affiliation,
+        years_experience: yearsExp ? Number(yearsExp) : null,
         ethnicity: selEth,
         specialties: selSpecs,
         therapy_types: selTherapy,
@@ -156,7 +245,8 @@ export default function EditProfilePage() {
         countries_served: countries,
         serve_global: serveGlobal,
         fee_currency: currency,
-        fee_amount: feeAmount ? Number(feeAmount) : null,
+        fee_amount: firstFee ? firstFee.fee : null,
+        session_fees: feesPayload,
         availability_days: selDays,
         availability_from: availFrom,
         availability_to: availTo,
@@ -182,11 +272,7 @@ export default function EditProfilePage() {
   }
 
   if (loading) {
-    return (
-      <div style={{ padding: "60px 24px", textAlign: "center", color: "var(--text-muted)" }}>
-        Loading your profile…
-      </div>
-    );
+    return <div style={{ padding: "60px 24px", textAlign: "center", color: "var(--text-muted)" }}>Loading your profile…</div>;
   }
 
   return (
@@ -210,12 +296,13 @@ export default function EditProfilePage() {
       )}
 
       <form onSubmit={handleSave}>
+
         {/* Photo & social */}
         <Section title="Photo & social links">
           <div>
             <label style={labelStyle}>Professional photo URL</label>
             <input value={photoUrl} onChange={e => setPhotoUrl(e.target.value)} placeholder="https://..." style={inputStyle} />
-            <p style={{ fontSize: 12, color: "var(--text-muted)", margin: "6px 0 0" }}>Upload your photo to any image host (e.g. Google Drive, Cloudinary) and paste the public link here. Shown on Professional and Featured plans.</p>
+            <p style={{ fontSize: 12, color: "var(--text-muted)", margin: "6px 0 0" }}>Upload to any image host (Google Drive, Cloudinary) and paste the public link. Shown on Professional and Featured plans.</p>
           </div>
           <div>
             <label style={labelStyle}>LinkedIn URL</label>
@@ -231,7 +318,7 @@ export default function EditProfilePage() {
           </div>
         </Section>
 
-        {/* Bio */}
+        {/* About */}
         <Section title="About you">
           <div>
             <label style={labelStyle}>Bio</label>
@@ -243,13 +330,27 @@ export default function EditProfilePage() {
               style={{ ...inputStyle, resize: "vertical" }}
             />
           </div>
-          <div>
-            <label style={labelStyle}>Affiliation / organisation</label>
-            <input value={affiliation} onChange={e => setAffiliation(e.target.value)} placeholder="Hospital, clinic, or private practice name" style={inputStyle} />
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 140px", gap: 12 }}>
+            <div>
+              <label style={labelStyle}>Practice / organisation name</label>
+              <input value={affiliation} onChange={e => setAffiliation(e.target.value)} placeholder="Hospital, clinic, or private practice name" style={inputStyle} />
+            </div>
+            <div>
+              <label style={labelStyle}>Years of experience</label>
+              <input
+                type="number"
+                min={0}
+                max={60}
+                value={yearsExp}
+                onChange={e => setYearsExp(e.target.value)}
+                placeholder="e.g. 8"
+                style={inputStyle}
+              />
+            </div>
           </div>
         </Section>
 
-        {/* Ethnicity */}
+        {/* Background */}
         <Section title="Background">
           <div>
             <label style={labelStyle}>Ethnicity / cultural background (select all that apply)</label>
@@ -273,8 +374,74 @@ export default function EditProfilePage() {
           </div>
         </Section>
 
-        {/* Practice */}
-        <Section title="Practice & fees">
+        {/* Fees */}
+        <Section title="Fees & session types">
+          <div>
+            <label style={labelStyle}>Currency</label>
+            <select value={currency} onChange={e => { setCurrency(e.target.value); setSessionFees(prev => prev.map(f => ({ ...f, currency: e.target.value }))); }} style={{ ...inputStyle, width: 140 }}>
+              {currencies.map(c => <option key={c}>{c}</option>)}
+            </select>
+          </div>
+
+          <div>
+            <label style={labelStyle}>Session fees</label>
+            {sessionFees.length === 0 && (
+              <p style={{ fontSize: 13, color: "var(--text-muted)", margin: "0 0 12px" }}>
+                Add your session types and fees below. Each row is shown on your public profile.
+              </p>
+            )}
+            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+              {sessionFees.map((row, i) => (
+                <SessionFeeRow
+                  key={i}
+                  row={row}
+                  index={i}
+                  currency={currency}
+                  onUpdate={updateSessionFee}
+                  onRemove={removeSessionFee}
+                />
+              ))}
+            </div>
+
+            {/* Quick-add suggested types */}
+            <div style={{ marginTop: 12, display: "flex", flexWrap: "wrap", gap: 8 }}>
+              {suggestedTypes
+                .filter(t => !sessionFees.some(f => f.type.toLowerCase() === t.toLowerCase()))
+                .map(t => (
+                  <button
+                    key={t}
+                    type="button"
+                    onClick={() => addSessionFee(t)}
+                    style={{
+                      padding: "5px 12px", borderRadius: 20, fontSize: 12,
+                      border: "1.5px dashed var(--border)",
+                      background: "var(--ground)",
+                      color: "var(--text-muted)",
+                      cursor: "pointer",
+                    }}
+                  >
+                    + {t}
+                  </button>
+                ))}
+              <button
+                type="button"
+                onClick={() => addSessionFee("")}
+                style={{
+                  padding: "5px 12px", borderRadius: 20, fontSize: 12,
+                  border: "1.5px dashed var(--teal-200)",
+                  background: "var(--teal-50)",
+                  color: "var(--teal-700)",
+                  cursor: "pointer",
+                }}
+              >
+                + Custom type
+              </button>
+            </div>
+          </div>
+        </Section>
+
+        {/* Practice coverage */}
+        <Section title="Practice coverage">
           <div>
             <label style={labelStyle}>Countries served</label>
             <ChipGroup options={asianCountries} selected={countries} onToggle={v => toggle(countries, setCountries, v)} />
@@ -282,18 +449,6 @@ export default function EditProfilePage() {
               <input type="checkbox" checked={serveGlobal} onChange={e => setServeGlobal(e.target.checked)} />
               I serve clients globally (online)
             </label>
-          </div>
-          <div style={{ display: "grid", gridTemplateColumns: "140px 1fr", gap: 12 }}>
-            <div>
-              <label style={labelStyle}>Currency</label>
-              <select value={currency} onChange={e => setCurrency(e.target.value)} style={inputStyle}>
-                {currencies.map(c => <option key={c}>{c}</option>)}
-              </select>
-            </div>
-            <div>
-              <label style={labelStyle}>Fee per session</label>
-              <input type="number" value={feeAmount} onChange={e => setFeeAmount(e.target.value)} placeholder="e.g. 3000" style={inputStyle} />
-            </div>
           </div>
         </Section>
 
@@ -345,12 +500,8 @@ export default function EditProfilePage() {
             disabled={saving}
             style={{
               background: saving ? "var(--border)" : "var(--teal-700)",
-              color: "#fff",
-              border: "none",
-              borderRadius: 12,
-              padding: "13px 32px",
-              fontSize: 15,
-              fontWeight: 600,
+              color: "#fff", border: "none", borderRadius: 12,
+              padding: "13px 32px", fontSize: 15, fontWeight: 600,
               cursor: saving ? "not-allowed" : "pointer",
             }}
           >
