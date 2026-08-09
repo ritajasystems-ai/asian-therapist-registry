@@ -1,39 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireAdmin } from "@/lib/admin-auth";
-import { getAdminSupabase } from "@/lib/admin-auth";
-
-// Platform-level feature flags stored in the `platform_settings` table.
-// Table DDL (run once in Supabase SQL Editor):
-//   create table if not exists platform_settings (
-//     key text primary key,
-//     value text not null,
-//     updated_at timestamptz default now()
-//   );
+import { requireAdmin, getAdminSupabase } from "@/lib/admin-auth";
 
 const ALLOWED_KEYS = ["cloudflare_enabled"] as const;
 type AllowedKey = (typeof ALLOWED_KEYS)[number];
-
-async function getSetting(key: AllowedKey): Promise<string | null> {
-  const admin = getAdminSupabase();
-  const { data } = await admin
-    .from("platform_settings")
-    .select("value")
-    .eq("key", key)
-    .maybeSingle();
-  return data?.value ?? null;
-}
 
 export async function GET() {
   await requireAdmin();
   const admin = getAdminSupabase();
   const { data } = await admin
     .from("platform_settings")
-    .select("key, value")
-    .in("key", ALLOWED_KEYS as unknown as string[]);
+    .select("setting_key, value")
+    .in("setting_key", ALLOWED_KEYS as unknown as string[]);
 
   const settings: Record<string, string> = {};
-  for (const row of data ?? []) settings[row.key] = row.value;
-  // Fill defaults
+  for (const row of data ?? []) settings[row.setting_key] = row.value;
   if (!("cloudflare_enabled" in settings)) settings["cloudflare_enabled"] = "false";
   return NextResponse.json({ settings });
 }
@@ -49,8 +29,8 @@ export async function POST(req: NextRequest) {
 
   const admin = getAdminSupabase();
   const { error } = await admin.from("platform_settings").upsert(
-    { key, value: String(value), updated_at: new Date().toISOString() },
-    { onConflict: "key" }
+    { setting_key: key, value: String(value), updated_at: new Date().toISOString() },
+    { onConflict: "setting_key" }
   );
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });

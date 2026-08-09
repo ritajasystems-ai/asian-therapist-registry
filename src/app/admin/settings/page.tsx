@@ -24,7 +24,7 @@ async function getCloudflareEnabled(): Promise<boolean> {
   const { data } = await admin
     .from("platform_settings")
     .select("value")
-    .eq("key", "cloudflare_enabled")
+    .eq("setting_key", "cloudflare_enabled")
     .maybeSingle();
   return data?.value === "true";
 }
