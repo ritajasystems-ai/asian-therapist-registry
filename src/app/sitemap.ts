@@ -2,6 +2,7 @@ import { MetadataRoute } from "next";
 import { COUNTRIES } from "@/lib/countries";
 import { getAllNeighbourhoodParams } from "@/lib/neighbourhoods";
 import { getAdminSupabase } from "@/lib/admin-auth";
+import { ALL_POSTS } from "@/app/(main)/blog/posts";
 
 const BASE = "https://asiantherapist.app";
 
@@ -14,6 +15,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${BASE}/blog`, lastModified: now, changeFrequency: "weekly", priority: 0.7 },
     { url: `${BASE}/about`, lastModified: now, changeFrequency: "monthly", priority: 0.5 },
     { url: `${BASE}/for-clinicians`, lastModified: now, changeFrequency: "monthly", priority: 0.6 },
+    ...ALL_POSTS.map(p => ({
+      url: `${BASE}/blog/${p.slug}`,
+      lastModified: now,
+      changeFrequency: "monthly" as const,
+      priority: 0.75,
+    })),
   ];
 
   // Country pages

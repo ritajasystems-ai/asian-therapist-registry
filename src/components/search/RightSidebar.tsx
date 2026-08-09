@@ -27,7 +27,6 @@ export default async function RightSidebar() {
   const [stats, featured] = await Promise.all([getStats(), getFeatured()]);
 
   const statCards = [
-    { num: stats.clinicians > 0 ? stats.clinicians.toLocaleString() : "—", label: "Verified clinicians" },
     { num: "48", label: "Countries" },
     { num: "32", label: "Languages" },
   ];

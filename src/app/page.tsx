@@ -24,10 +24,10 @@ export default async function HomePage() {
   ]);
   const featured = featuredClinicians ?? [];
   const stats = [
-    { num: clinicianCount ? `${clinicianCount}` : "Growing", label: "Verified clinicians" },
     { num: "48", label: "Countries covered" },
     { num: "32", label: "Languages" },
     { num: "Free", label: "For patients" },
+    { num: clinicianCount ? `${clinicianCount}` : "Growing", label: "Clinicians listed" },
   ];
   return (
     <>

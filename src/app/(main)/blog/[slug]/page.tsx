@@ -53,6 +53,23 @@ export default async function BlogPostPage({ params }: Props) {
       {/* Divider */}
       <div style={{ borderTop: "2px solid #1B4F5C", width: 40, marginBottom: 32, opacity: 0.4 }} />
 
+      {/* JSON-LD BlogPosting */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "BlogPosting",
+            headline: post.title,
+            description: post.excerpt,
+            datePublished: post.date,
+            author: { "@type": "Organization", name: "AsianTherapist Editorial" },
+            publisher: { "@type": "Organization", name: "AsianTherapist", url: "https://asiantherapist.app" },
+            url: `https://asiantherapist.app/blog/${post.slug}`,
+          }),
+        }}
+      />
+
       {/* Content */}
       <div
         style={{ fontSize: 16, lineHeight: 1.8, color: "#2D3748" }}

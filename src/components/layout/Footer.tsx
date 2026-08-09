@@ -3,7 +3,6 @@ import Link from "next/link";
 const patientLinks: [string, string][] = [
   ["Find a therapist", "/therapists"],
   ["How it works", "/about"],
-  ["Patient reviews", "/search"],
   ["Crisis resources", "/blog/mental-health-crisis-resources-asia"],
   ["FAQ", "/about#faq"],
 ];
@@ -76,7 +75,6 @@ export default function Footer() {
         <div className="flex gap-5">
           <Link href="/privacy" className="hover:text-white transition-colors no-underline" style={{ color: "rgba(255,255,255,0.45)" }}>Privacy policy</Link>
           <Link href="/terms" className="hover:text-white transition-colors no-underline" style={{ color: "rgba(255,255,255,0.45)" }}>Terms of use</Link>
-          <Link href="/about" className="hover:text-white transition-colors no-underline" style={{ color: "rgba(255,255,255,0.45)" }}>Cookie settings</Link>
         </div>
       </div>
     </footer>
