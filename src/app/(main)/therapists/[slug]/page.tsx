@@ -65,6 +65,12 @@ function initials(name: string): string {
     .join("");
 }
 
+function avatarUrl(photoUrl: string | null, name: string | null): string {
+  if (photoUrl) return photoUrl;
+  const n = encodeURIComponent((name ?? "?").replace(/^Dr\.?\s*/i, "").trim());
+  return `https://ui-avatars.com/api/?name=${n}&background=1B4F5C&color=ffffff&size=200&bold=true&font-size=0.4&rounded=true&format=png`;
+}
+
 const FORMAT_ICONS: Record<string, string> = {
   online: "🎥",
   in_person: "🏢",
@@ -208,26 +214,11 @@ export default async function SlugPage({ params }: PageProps) {
             <div style={{ padding: "0 28px 28px" }}>
               {/* Avatar */}
               <div style={{ marginTop: -40, marginBottom: 14 }}>
-                {c.photo_url ? (
-                  <img
-                    src={c.photo_url}
-                    alt={c.full_name}
-                    style={{ width: 80, height: 80, borderRadius: "50%", objectFit: "cover", border: "4px solid var(--surface)", display: "block" }}
-                  />
-                ) : (
-                  <div
-                    style={{
-                      width: 80, height: 80, borderRadius: "50%",
-                      background: "#B8D8DE", color: "#1B4F5C",
-                      border: "4px solid var(--surface)",
-                      display: "flex", alignItems: "center", justifyContent: "center",
-                      fontFamily: "Georgia, serif", fontSize: 28, fontWeight: 600,
-                      lineHeight: 1,
-                    }}
-                  >
-                    {ini}
-                  </div>
-                )}
+                <img
+                  src={avatarUrl(c.photo_url, c.full_name)}
+                  alt={c.full_name ?? "Clinician"}
+                  style={{ width: 80, height: 80, borderRadius: "50%", objectFit: "cover", border: "4px solid var(--surface)", display: "block" }}
+                />
               </div>
 
               {/* Name */}

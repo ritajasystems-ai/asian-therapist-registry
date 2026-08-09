@@ -12,7 +12,7 @@ async function getClinicians() {
   );
   const { data, error } = await supabase
     .from("clinicians")
-    .select("id, slug, full_name, clinician_type, bio, city, country, ethnicity, languages, specialties, session_formats, fee_amount, fee_currency, accepting_patients, subscription_tier, verification_status, rating, review_count, years_experience")
+    .select("id, slug, full_name, photo_url, clinician_type, bio, city, country, ethnicity, languages, specialties, session_formats, fee_amount, fee_currency, accepting_patients, subscription_tier, verification_status, rating, review_count, years_experience")
     .eq("verification_status", "verified")
     .order("subscription_tier", { ascending: false })
     .limit(50);

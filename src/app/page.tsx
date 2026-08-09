@@ -6,8 +6,10 @@ import { getAdminSupabase } from "@/lib/admin-auth";
 const ethnicities = ["South Asian","East Asian","Southeast Asian","Central Asian","South Indian","Filipino","Vietnamese","Pakistani","Bangladeshi","Sri Lankan","Nepali","Diaspora"];
 const specialties = ["Anxiety & stress","Depression","Trauma & PTSD","Cultural identity","Family conflict","Immigration stress","ADHD","Couples therapy","Grief & loss","Academic pressure"];
 
-function initials(name: string) {
-  return (name ?? "?").split(/\s+/).filter(Boolean).slice(0, 2).map((w: string) => w[0].toUpperCase()).join("");
+function avatarUrl(photoUrl: string | null, name: string | null): string {
+  if (photoUrl) return photoUrl;
+  const n = encodeURIComponent((name ?? "?").replace(/^Dr\.?\s*/i, "").trim());
+  return `https://ui-avatars.com/api/?name=${n}&background=1B4F5C&color=ffffff&size=200&bold=true&font-size=0.4&rounded=true&format=png`;
 }
 
 export default async function HomePage() {
@@ -82,18 +84,13 @@ export default async function HomePage() {
                 const feeStr = c.fee_amount ? `${c.fee_currency ?? "NPR"} ${c.fee_amount.toLocaleString()}` : null;
                 const location = [c.city, c.country].filter(Boolean).join(", ");
                 const rating = c.rating ?? 0;
-                const ini = initials(c.full_name ?? "?");
                 return (
                   <Link key={c.id} href={`/therapists/${c.slug}`}
                     className="no-underline block rounded-2xl border p-5 transition-shadow hover:shadow-lg"
                     style={{ background: "var(--surface)", borderColor: "var(--border)", color: "inherit" }}>
                     <div className="flex items-start gap-3 mb-3">
                       <div className="relative shrink-0">
-                        {c.photo_url ? (
-                          <img src={c.photo_url} alt={c.full_name ?? ""} className="w-14 h-14 rounded-full object-cover" />
-                        ) : (
-                          <div className="w-14 h-14 rounded-full flex items-center justify-center font-serif text-xl" style={{ background: "var(--teal-200)", color: "var(--teal-700)" }}>{ini}</div>
-                        )}
+                        <img src={avatarUrl(c.photo_url, c.full_name)} alt={c.full_name ?? ""} className="w-14 h-14 rounded-full object-cover" />
                         <div className="absolute bottom-0 right-0 w-4 h-4 rounded-full border-2 flex items-center justify-center text-xs text-white" style={{ background: "var(--teal-500)", borderColor: "var(--surface)", fontSize: 9 }}>✓</div>
                       </div>
                       <div>

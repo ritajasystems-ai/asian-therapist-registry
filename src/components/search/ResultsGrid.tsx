@@ -4,6 +4,7 @@ type DbClinician = {
   id: string;
   slug: string;
   full_name: string | null;
+  photo_url: string | null;
   clinician_type: string;
   bio: string | null;
   city: string | null;
@@ -29,9 +30,10 @@ const MOCK = [
   { initials: "NR", name: "Nadia Rahman, MPhil", title: "Clinical Counsellor · Dhaka, Bangladesh & Online", ethnicity: "South Asian", langs: ["Bengali","English"], specs: ["Family therapy","Women's issues"], fee: "BDT 1,500", rating: 4.5, reviews: 12, accepting: true, next: "Fri 2pm", featured: false, verified: false, slug: "nadia-rahman-mphil" },
 ];
 
-function initials(name: string | null, slug: string) {
-  if (name) return name.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join("");
-  return slug.split("-").filter(p => /^[a-z]/i.test(p)).slice(0, 2).map(p => p[0].toUpperCase()).join("");
+function avatarUrl(photoUrl: string | null | undefined, name: string | null, slug: string) {
+  if (photoUrl) return photoUrl;
+  const n = encodeURIComponent((name ?? slug).replace(/^Dr\.?\s*/i, "").trim());
+  return `https://ui-avatars.com/api/?name=${n}&background=1B4F5C&color=ffffff&size=200&bold=true&font-size=0.4&rounded=true&format=png`;
 }
 
 function feeLabel(c: DbClinician) {
@@ -70,9 +72,8 @@ export default function ResultsGrid({ dbClinicians }: { dbClinicians: DbClinicia
               }}>
               <div className="p-5 grid gap-4" style={{ gridTemplateColumns: "72px 1fr auto" }}>
                 <div className="relative">
-                  <div className="w-16 h-16 rounded-full flex items-center justify-center font-serif text-2xl" style={{ background: "var(--teal-200)", color: "var(--teal-700)" }}>
-                    {initials(c.full_name, c.slug)}
-                  </div>
+                  <img src={avatarUrl(c.photo_url, c.full_name, c.slug)} alt={c.full_name ?? c.slug}
+                    className="w-16 h-16 rounded-full object-cover" />
                   {c.verification_status === "verified" && (
                     <div className="absolute bottom-0 right-0 w-5 h-5 rounded-full border-2 flex items-center justify-center text-white" style={{ background: "var(--teal-500)", borderColor: "var(--surface)", fontSize: 10 }}>✓</div>
                   )}
