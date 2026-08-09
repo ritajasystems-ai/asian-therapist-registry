@@ -9,36 +9,33 @@ const quickFilters = [
   { label: "Counsellor", value: "counsellor" },
   { label: "Online only", value: "online" },
   { label: "In-person", value: "in_person" },
-  { label: "Accepting patients", value: "accepting" },
+  { label: "Accepting", value: "accepting" },
 ];
 
 export default function Header() {
   const [activeFilter, setActiveFilter] = useState("all");
   const [query, setQuery] = useState("");
   const [location, setLocation] = useState("");
+  const [menuOpen, setMenuOpen] = useState(false);
 
   return (
     <header style={{ background: "var(--teal-700)" }} className="sticky top-0 z-50 shadow-lg">
       {/* Top bar */}
-      <div className="max-w-screen-xl mx-auto px-6 py-3 flex items-center gap-4">
+      <div className="max-w-screen-xl mx-auto px-4 py-3 flex items-center gap-3">
         {/* Logo */}
         <Link href="/" className="flex items-center gap-2 shrink-0 no-underline">
-          <div
-            className="w-9 h-9 rounded-full flex items-center justify-center text-lg"
-            style={{ background: "var(--saffron)" }}
-          >
+          <div className="w-9 h-9 rounded-full flex items-center justify-center text-lg" style={{ background: "var(--saffron)" }}>
             🌏
           </div>
-          <div className="leading-tight">
+          <div className="leading-tight hidden sm:block">
             <div className="text-white font-serif text-lg leading-none">AsianTherapist</div>
-            <div className="text-xs tracking-widest uppercase" style={{ color: "var(--teal-200)" }}>
-              Find your cultural match
-            </div>
+            <div className="text-xs tracking-widest uppercase" style={{ color: "var(--teal-200)" }}>Find your cultural match</div>
           </div>
+          <div className="text-white font-serif text-base leading-none sm:hidden">AsianTherapist</div>
         </Link>
 
-        {/* Search bar */}
-        <div className="flex flex-1 max-w-xl bg-white rounded-lg overflow-hidden">
+        {/* Search bar — hidden on mobile, shown md+ */}
+        <div className="hidden md:flex flex-1 max-w-xl bg-white rounded-lg overflow-hidden">
           <input
             type="text"
             value={query}
@@ -53,18 +50,15 @@ export default function Header() {
             onChange={(e) => setLocation(e.target.value)}
             placeholder="Country or city"
             className="px-3 py-2.5 text-sm outline-none border-l"
-            style={{ borderColor: "#DDE3E8", color: "#1A2530", width: 140 }}
+            style={{ borderColor: "#DDE3E8", color: "#1A2530", width: 130 }}
           />
-          <button
-            className="px-4 py-2.5 text-sm font-medium text-white shrink-0"
-            style={{ background: "var(--saffron)" }}
-          >
+          <button className="px-4 py-2.5 text-sm font-medium text-white shrink-0" style={{ background: "var(--saffron)" }}>
             Search
           </button>
         </div>
 
-        {/* Nav */}
-        <nav className="flex items-center gap-1 ml-auto shrink-0">
+        {/* Nav — desktop */}
+        <nav className="hidden md:flex items-center gap-1 ml-auto shrink-0">
           <Link href="/for-clinicians" className="text-sm px-3 py-1.5 rounded text-white/80 hover:bg-white/10 transition-colors">
             For clinicians
           </Link>
@@ -74,27 +68,62 @@ export default function Header() {
           <Link href="/login" className="text-sm px-3 py-1.5 rounded text-white/80 hover:bg-white/10 transition-colors">
             Log in
           </Link>
-          <Link
-            href="/signup"
-            className="text-sm px-4 py-1.5 rounded font-medium text-white ml-1 transition-opacity hover:opacity-90"
-            style={{ background: "var(--saffron)" }}
-          >
+          <Link href="/signup" className="text-sm px-4 py-1.5 rounded font-medium text-white ml-1 transition-opacity hover:opacity-90" style={{ background: "var(--saffron)" }}>
             Join free
           </Link>
         </nav>
+
+        {/* Mobile right side — search icon + hamburger */}
+        <div className="flex items-center gap-2 ml-auto md:hidden">
+          <Link href="/search" className="w-9 h-9 rounded-full flex items-center justify-center text-white/80 hover:bg-white/10 transition-colors">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+            </svg>
+          </Link>
+          <button
+            onClick={() => setMenuOpen(!menuOpen)}
+            className="w-9 h-9 rounded-full flex items-center justify-center text-white/80 hover:bg-white/10 transition-colors"
+            aria-label="Menu"
+          >
+            {menuOpen ? (
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                <path d="M18 6 6 18M6 6l12 12"/>
+              </svg>
+            ) : (
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
+              </svg>
+            )}
+          </button>
+        </div>
+      </div>
+
+      {/* Mobile search bar */}
+      <div className="md:hidden px-4 pb-3">
+        <div className="flex bg-white rounded-lg overflow-hidden">
+          <input
+            type="text"
+            placeholder="Search by specialty, name…"
+            className="flex-1 px-3 py-2.5 text-sm outline-none"
+            style={{ color: "#1A2530" }}
+          />
+          <button className="px-4 py-2.5 text-sm font-medium text-white shrink-0" style={{ background: "var(--saffron)" }}>
+            Search
+          </button>
+        </div>
       </div>
 
       {/* Quick filter strip */}
-      <div style={{ background: "var(--teal-900)" }} className="px-6 py-2">
-        <div className="max-w-screen-xl mx-auto flex items-center gap-2">
-          <span className="text-xs tracking-wide mr-1" style={{ color: "rgba(255,255,255,0.4)" }}>
+      <div style={{ background: "var(--teal-900)" }} className="px-4 py-2 overflow-x-auto scrollbar-hide">
+        <div className="flex items-center gap-2 min-w-max">
+          <span className="text-xs tracking-wide mr-1 shrink-0" style={{ color: "rgba(255,255,255,0.4)" }}>
             Filter:
           </span>
           {quickFilters.map((f) => (
             <button
               key={f.value}
               onClick={() => setActiveFilter(f.value)}
-              className="text-xs px-3 py-1 rounded-full border transition-colors whitespace-nowrap"
+              className="text-xs px-3 py-1 rounded-full border transition-colors whitespace-nowrap shrink-0"
               style={
                 activeFilter === f.value
                   ? { background: "var(--saffron)", borderColor: "var(--saffron)", color: "white" }
@@ -106,6 +135,32 @@ export default function Header() {
           ))}
         </div>
       </div>
+
+      {/* Mobile menu drawer */}
+      {menuOpen && (
+        <div style={{ background: "var(--teal-800)" }} className="md:hidden px-4 pb-4 flex flex-col gap-1 border-t" onClick={() => setMenuOpen(false)}>
+          <Link href="/therapists" className="text-sm py-3 text-white/80 border-b no-underline" style={{ borderColor: "rgba(255,255,255,0.1)" }}>
+            Find a therapist
+          </Link>
+          <Link href="/for-clinicians" className="text-sm py-3 text-white/80 border-b no-underline" style={{ borderColor: "rgba(255,255,255,0.1)" }}>
+            For clinicians
+          </Link>
+          <Link href="/about" className="text-sm py-3 text-white/80 border-b no-underline" style={{ borderColor: "rgba(255,255,255,0.1)" }}>
+            About
+          </Link>
+          <Link href="/blog" className="text-sm py-3 text-white/80 border-b no-underline" style={{ borderColor: "rgba(255,255,255,0.1)" }}>
+            Blog
+          </Link>
+          <div className="flex gap-3 pt-3">
+            <Link href="/login" className="flex-1 text-center text-sm py-2.5 rounded-lg border text-white/80 no-underline" style={{ borderColor: "rgba(255,255,255,0.3)" }}>
+              Log in
+            </Link>
+            <Link href="/signup" className="flex-1 text-center text-sm py-2.5 rounded-lg font-medium text-white no-underline" style={{ background: "var(--saffron)" }}>
+              Join free
+            </Link>
+          </div>
+        </div>
+      )}
     </header>
   );
 }

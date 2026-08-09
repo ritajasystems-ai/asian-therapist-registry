@@ -6,7 +6,7 @@ import { getAdminSupabase } from "@/lib/admin-auth";
 import type { Metadata } from "next";
 
 interface PageProps {
-  params: Promise<{ country: string; city: string; neighbourhood: string }>;
+  params: Promise<{ slug: string; city: string; neighbourhood: string }>;
 }
 
 function unslug(s: string) {
@@ -22,7 +22,7 @@ export async function generateStaticParams() {
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-  const { country, city, neighbourhood } = await params;
+  const { slug: country, city, neighbourhood } = await params;
   const key = `${country}::${city}::${neighbourhood}`;
   const n = NEIGHBOURHOOD_BY_SLUG[key];
   const countryData = COUNTRY_BY_SLUG[country];
@@ -36,7 +36,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 }
 
 export default async function NeighbourhoodPage({ params }: PageProps) {
-  const { country: countrySlug, city: citySlug, neighbourhood: neighbourhoodSlug } = await params;
+  const { slug: countrySlug, city: citySlug, neighbourhood: neighbourhoodSlug } = await params;
 
   const key = `${countrySlug}::${citySlug}::${neighbourhoodSlug}`;
   const n = NEIGHBOURHOOD_BY_SLUG[key];

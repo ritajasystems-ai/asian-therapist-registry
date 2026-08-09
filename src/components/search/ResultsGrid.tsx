@@ -1,4 +1,6 @@
+"use client";
 import Link from "next/link";
+import { useState } from "react";
 
 type DbClinician = {
   id: string;
@@ -48,134 +50,212 @@ function locationLabel(c: DbClinician) {
   return `${typeLabel} · ${loc} ${online}`.trim();
 }
 
-export default function ResultsGrid({ dbClinicians }: { dbClinicians: DbClinician[] | null }) {
+function FilterSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const ethnicities = ["South Asian","East Asian","Southeast Asian","Central Asian","Diaspora"];
+  const languages = ["Nepali","Hindi","Mandarin","Bengali","Tagalog","Tamil","Urdu"];
+  const specialties = ["Anxiety & stress","Depression","Trauma & PTSD","Family & couples","ADHD","Immigration stress","Cultural identity"];
+
+  if (!open) return null;
+  return (
+    <>
+      {/* Backdrop */}
+      <div className="fixed inset-0 z-40 bg-black/50" onClick={onClose} />
+      {/* Sheet */}
+      <div className="fixed bottom-0 left-0 right-0 z-50 rounded-t-2xl overflow-y-auto" style={{ background: "var(--surface)", maxHeight: "85vh" }}>
+        <div className="sticky top-0 flex items-center justify-between px-5 py-4 border-b" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
+          <span className="font-medium text-sm" style={{ color: "var(--text-primary)" }}>Filter results</span>
+          <button onClick={onClose} className="text-xl font-light" style={{ color: "var(--text-muted)" }}>✕</button>
+        </div>
+
+        <div className="px-5 py-4 border-b" style={{ borderColor: "var(--border)" }}>
+          <div className="text-xs font-medium uppercase tracking-wider mb-3" style={{ color: "var(--text-secondary)" }}>Clinician ethnicity</div>
+          <div className="flex flex-wrap gap-2">
+            {ethnicities.map((e) => (
+              <button key={e} className="text-xs px-3 py-1.5 rounded-full border" style={{ background: "var(--teal-50)", borderColor: "var(--border)", color: "var(--teal-700)" }}>{e}</button>
+            ))}
+          </div>
+        </div>
+
+        <div className="px-5 py-4 border-b" style={{ borderColor: "var(--border)" }}>
+          <div className="text-xs font-medium uppercase tracking-wider mb-3" style={{ color: "var(--text-secondary)" }}>Language</div>
+          <div className="flex flex-wrap gap-2">
+            {languages.map((l) => (
+              <button key={l} className="text-xs px-3 py-1.5 rounded-full border" style={{ background: "var(--teal-50)", borderColor: "var(--border)", color: "var(--teal-700)" }}>{l}</button>
+            ))}
+          </div>
+        </div>
+
+        <div className="px-5 py-4 border-b" style={{ borderColor: "var(--border)" }}>
+          <div className="text-xs font-medium uppercase tracking-wider mb-3" style={{ color: "var(--text-secondary)" }}>Specialty</div>
+          <div className="flex flex-wrap gap-2">
+            {specialties.map((s) => (
+              <button key={s} className="text-xs px-3 py-1.5 rounded-full border" style={{ background: "var(--teal-50)", borderColor: "var(--border)", color: "var(--teal-700)" }}>{s}</button>
+            ))}
+          </div>
+        </div>
+
+        <div className="px-5 py-4">
+          <div className="text-xs font-medium uppercase tracking-wider mb-3" style={{ color: "var(--text-secondary)" }}>Session type</div>
+          <div className="flex gap-3">
+            {["Online video","In-person","Phone"].map((t) => (
+              <label key={t} className="flex items-center gap-2 text-sm cursor-pointer" style={{ color: "var(--text-secondary)" }}>
+                <input type="checkbox" className="w-4 h-4" style={{ accentColor: "var(--teal-500)" }} />
+                {t}
+              </label>
+            ))}
+          </div>
+        </div>
+
+        <div className="px-5 pb-8 pt-2">
+          <button onClick={onClose} className="w-full py-3 rounded-xl text-white font-medium text-sm" style={{ background: "var(--teal-700)" }}>
+            Show results
+          </button>
+        </div>
+      </div>
+    </>
+  );
+}
+
+export default function ResultsGrid({ dbClinicians, mobile }: { dbClinicians: DbClinician[] | null; mobile?: boolean }) {
+  const [filterOpen, setFilterOpen] = useState(false);
+
+  const header = (count: number | string) => (
+    <div className="flex items-center justify-between mb-4 gap-3">
+      <p className="text-sm" style={{ color: "var(--text-secondary)" }}>
+        <strong style={{ color: "var(--text-primary)" }}>{count}</strong> therapists found
+      </p>
+      <div className="flex items-center gap-2">
+        {mobile && (
+          <button
+            onClick={() => setFilterOpen(true)}
+            className="flex items-center gap-1.5 text-sm px-3 py-1.5 rounded-lg border"
+            style={{ borderColor: "var(--border)", color: "var(--teal-700)", background: "var(--surface)" }}
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <line x1="4" y1="6" x2="20" y2="6"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="11" y1="18" x2="13" y2="18"/>
+            </svg>
+            Filter
+          </button>
+        )}
+        <select className="border rounded-lg px-3 py-1.5 text-sm outline-none" style={{ borderColor: "var(--border)", background: "var(--surface)", color: "var(--text-secondary)" }}>
+          <option>Best match</option>
+          <option>Highest rated</option>
+          <option>Fee: low to high</option>
+        </select>
+      </div>
+    </div>
+  );
+
   if (dbClinicians && dbClinicians.length > 0) {
     return (
       <div>
-        <div className="flex items-center justify-between mb-4">
-          <p className="text-sm" style={{ color: "var(--text-secondary)" }}>
-            <strong style={{ color: "var(--text-primary)" }}>{dbClinicians.length}</strong> therapists found
-          </p>
-          <select className="border rounded-lg px-3 py-1.5 text-sm outline-none" style={{ borderColor: "var(--border)", background: "var(--surface)", color: "var(--text-secondary)" }}>
-            <option>Best match</option>
-            <option>Highest rated</option>
-            <option>Fee: low to high</option>
-          </select>
-        </div>
-        <div className="flex flex-col gap-4">
+        {mobile && <FilterSheet open={filterOpen} onClose={() => setFilterOpen(false)} />}
+        {header(dbClinicians.length)}
+        <div className="flex flex-col gap-3">
           {dbClinicians.map((c) => (
-            <div key={c.id} className="rounded-2xl border transition-shadow hover:shadow-md"
-              style={{
-                background: "var(--surface)",
-                borderColor: c.subscription_tier === "featured" ? "var(--saffron)" : "var(--border)",
-                borderLeft: c.subscription_tier === "featured" ? "4px solid var(--saffron)" : undefined,
-              }}>
-              <div className="p-5 grid gap-4" style={{ gridTemplateColumns: "72px 1fr auto" }}>
-                <div className="relative">
-                  <img src={avatarUrl(c.photo_url, c.full_name, c.slug)} alt={c.full_name ?? c.slug}
-                    className="w-16 h-16 rounded-full object-cover" />
-                  {c.verification_status === "verified" && (
-                    <div className="absolute bottom-0 right-0 w-5 h-5 rounded-full border-2 flex items-center justify-center text-white" style={{ background: "var(--teal-500)", borderColor: "var(--surface)", fontSize: 10 }}>✓</div>
-                  )}
-                </div>
-                <div>
-                  {c.subscription_tier === "featured" && <div className="text-xs font-medium tracking-wider uppercase mb-1" style={{ color: "var(--saffron)" }}>⭐ Featured</div>}
-                  <div className="font-serif text-lg mb-0.5" style={{ color: "var(--text-primary)" }}>{c.full_name ?? c.slug.split("-").map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(" ")}</div>
-                  <div className="text-xs mb-2" style={{ color: "var(--text-muted)" }}>{locationLabel(c)}</div>
-                  <div className="flex flex-wrap gap-1 mb-2">
-                    {c.ethnicity?.slice(0,2).map((e) => <span key={e} className="text-xs px-2 py-0.5 rounded-full" style={{ background: "var(--saffron-light)", color: "#7A4F0A" }}>{e}</span>)}
-                    {c.languages?.slice(0,3).map((l) => <span key={l} className="text-xs px-2 py-0.5 rounded-full" style={{ background: "#EEF2FF", color: "#3730A3" }}>{l}</span>)}
-                    {c.specialties?.slice(0,3).map((s) => <span key={s} className="text-xs px-2 py-0.5 rounded-full" style={{ background: "var(--teal-50)", color: "var(--teal-700)" }}>{s}</span>)}
-                  </div>
-                  <div className="flex items-center gap-4 text-xs" style={{ color: "var(--text-muted)" }}>
-                    <span className="flex items-center gap-1">
-                      <span className="w-1.5 h-1.5 rounded-full" style={{ background: c.accepting_patients ? "#48BB78" : "#FC8181", display: "inline-block" }}></span>
-                      {c.accepting_patients ? "Accepting patients" : "Limited availability"}
-                    </span>
-                    <span>{feeLabel(c)}</span>
-                    {c.rating && c.rating > 0 && (
-                      <span><span style={{ color: "var(--saffron)" }}>{"★".repeat(Math.round(c.rating))}</span> {c.rating} ({c.review_count ?? 0})</span>
+            <Link key={c.id} href={`/therapists/${c.slug}`} className="no-underline block">
+              <div className="rounded-2xl border transition-shadow hover:shadow-md"
+                style={{
+                  background: "var(--surface)",
+                  borderColor: c.subscription_tier === "featured" ? "var(--saffron)" : "var(--border)",
+                  borderLeft: c.subscription_tier === "featured" ? "4px solid var(--saffron)" : undefined,
+                }}>
+                <div className="p-4 flex gap-3">
+                  {/* Avatar */}
+                  <div className="relative shrink-0">
+                    <img src={avatarUrl(c.photo_url, c.full_name, c.slug)} alt={c.full_name ?? c.slug}
+                      className="w-14 h-14 rounded-full object-cover" />
+                    {c.verification_status === "verified" && (
+                      <div className="absolute bottom-0 right-0 w-5 h-5 rounded-full border-2 flex items-center justify-center text-white" style={{ background: "var(--teal-500)", borderColor: "var(--surface)", fontSize: 10 }}>✓</div>
                     )}
                   </div>
-                </div>
-                <div className="flex flex-col gap-2 items-end min-w-28">
-                  <Link href={`/therapists/${c.slug}`}
-                    className="w-full text-center text-sm font-medium text-white px-4 py-2 rounded-lg no-underline" style={{ background: "var(--teal-700)" }}>
-                    View profile
-                  </Link>
-                  <button className="w-full text-center text-sm px-4 py-2 rounded-lg border" style={{ color: "var(--teal-700)", borderColor: "var(--teal-200)", background: "transparent" }}>
-                    Message
-                  </button>
+                  {/* Info */}
+                  <div className="flex-1 min-w-0">
+                    {c.subscription_tier === "featured" && <div className="text-xs font-medium tracking-wider uppercase mb-0.5" style={{ color: "var(--saffron)" }}>⭐ Featured</div>}
+                    <div className="font-serif text-base mb-0.5 truncate" style={{ color: "var(--text-primary)" }}>
+                      {c.full_name ?? c.slug.split("-").map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(" ")}
+                    </div>
+                    <div className="text-xs mb-2 truncate" style={{ color: "var(--text-muted)" }}>{locationLabel(c)}</div>
+                    <div className="flex flex-wrap gap-1 mb-2">
+                      {c.ethnicity?.slice(0,1).map((e) => <span key={e} className="text-xs px-2 py-0.5 rounded-full" style={{ background: "var(--saffron-light)", color: "#7A4F0A" }}>{e}</span>)}
+                      {c.languages?.slice(0,2).map((l) => <span key={l} className="text-xs px-2 py-0.5 rounded-full" style={{ background: "#EEF2FF", color: "#3730A3" }}>{l}</span>)}
+                      {c.specialties?.slice(0,2).map((s) => <span key={s} className="text-xs px-2 py-0.5 rounded-full" style={{ background: "var(--teal-50)", color: "var(--teal-700)" }}>{s}</span>)}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs" style={{ color: "var(--text-muted)" }}>
+                      <span className="flex items-center gap-1">
+                        <span className="w-1.5 h-1.5 rounded-full" style={{ background: c.accepting_patients ? "#48BB78" : "#FC8181", display: "inline-block" }} />
+                        {c.accepting_patients ? "Accepting" : "Limited"}
+                      </span>
+                      <span>{feeLabel(c)}</span>
+                      {c.rating && c.rating > 0 && (
+                        <span><span style={{ color: "var(--saffron)" }}>★</span> {c.rating}</span>
+                      )}
+                    </div>
+                  </div>
+                  {/* CTA — desktop shows button, mobile handled by wrapping Link */}
+                  <div className="hidden sm:flex flex-col gap-2 items-end justify-start shrink-0">
+                    <span className="text-sm font-medium text-white px-4 py-2 rounded-lg" style={{ background: "var(--teal-700)" }}>
+                      View profile
+                    </span>
+                  </div>
                 </div>
               </div>
-            </div>
+            </Link>
           ))}
         </div>
       </div>
     );
   }
 
-  // Fallback to mock data
+  // Fallback mock
   return (
     <div>
-      <div className="flex items-center justify-between mb-4">
-        <p className="text-sm" style={{ color: "var(--text-secondary)" }}>
-          <strong style={{ color: "var(--text-primary)" }}>247</strong> therapists match your search
-        </p>
-        <select className="border rounded-lg px-3 py-1.5 text-sm outline-none" style={{ borderColor: "var(--border)", background: "var(--surface)", color: "var(--text-secondary)" }}>
-          <option>Best match</option>
-          <option>Highest rated</option>
-          <option>Soonest available</option>
-          <option>Fee: low to high</option>
-        </select>
-      </div>
-      <div className="flex flex-col gap-4">
+      {mobile && <FilterSheet open={filterOpen} onClose={() => setFilterOpen(false)} />}
+      {header("4")}
+      <div className="flex flex-col gap-3">
         {MOCK.map((c) => (
-          <div key={c.name} className="rounded-2xl border transition-shadow hover:shadow-md"
-            style={{
-              background: "var(--surface)",
-              borderColor: c.featured ? "var(--saffron)" : "var(--border)",
-              borderLeft: c.featured ? "4px solid var(--saffron)" : undefined,
-            }}>
-            <div className="p-5 grid gap-4" style={{ gridTemplateColumns: "72px 1fr auto" }}>
-              <div className="relative">
-                <div className="w-16 h-16 rounded-full flex items-center justify-center font-serif text-2xl" style={{ background: "var(--teal-200)", color: "var(--teal-700)" }}>
-                  {c.initials}
+          <Link key={c.name} href={`/therapists/${c.slug}`} className="no-underline block">
+            <div className="rounded-2xl border transition-shadow hover:shadow-md"
+              style={{
+                background: "var(--surface)",
+                borderColor: c.featured ? "var(--saffron)" : "var(--border)",
+                borderLeft: c.featured ? "4px solid var(--saffron)" : undefined,
+              }}>
+              <div className="p-4 flex gap-3">
+                <div className="relative shrink-0">
+                  <div className="w-14 h-14 rounded-full flex items-center justify-center font-serif text-xl" style={{ background: "var(--teal-200)", color: "var(--teal-700)" }}>
+                    {c.initials}
+                  </div>
+                  {c.verified && (
+                    <div className="absolute bottom-0 right-0 w-5 h-5 rounded-full border-2 flex items-center justify-center text-white" style={{ background: "var(--teal-500)", borderColor: "var(--surface)", fontSize: 10 }}>✓</div>
+                  )}
                 </div>
-                {c.verified && (
-                  <div className="absolute bottom-0 right-0 w-5 h-5 rounded-full border-2 flex items-center justify-center text-white" style={{ background: "var(--teal-500)", borderColor: "var(--surface)", fontSize: 10 }}>✓</div>
-                )}
-              </div>
-              <div>
-                {c.featured && <div className="text-xs font-medium tracking-wider uppercase mb-1" style={{ color: "var(--saffron)" }}>⭐ Featured</div>}
-                <div className="font-serif text-lg mb-0.5" style={{ color: "var(--text-primary)" }}>{c.name}</div>
-                <div className="text-xs mb-2" style={{ color: "var(--text-muted)" }}>{c.title}</div>
-                <div className="flex flex-wrap gap-1 mb-2">
-                  <span className="text-xs px-2 py-0.5 rounded-full" style={{ background: "var(--saffron-light)", color: "#7A4F0A" }}>{c.ethnicity}</span>
-                  {c.langs.map((l) => <span key={l} className="text-xs px-2 py-0.5 rounded-full" style={{ background: "#EEF2FF", color: "#3730A3" }}>{l}</span>)}
-                  {c.specs.map((s) => <span key={s} className="text-xs px-2 py-0.5 rounded-full" style={{ background: "var(--teal-50)", color: "var(--teal-700)" }}>{s}</span>)}
+                <div className="flex-1 min-w-0">
+                  {c.featured && <div className="text-xs font-medium tracking-wider uppercase mb-0.5" style={{ color: "var(--saffron)" }}>⭐ Featured</div>}
+                  <div className="font-serif text-base mb-0.5 truncate" style={{ color: "var(--text-primary)" }}>{c.name}</div>
+                  <div className="text-xs mb-2 truncate" style={{ color: "var(--text-muted)" }}>{c.title}</div>
+                  <div className="flex flex-wrap gap-1 mb-2">
+                    <span className="text-xs px-2 py-0.5 rounded-full" style={{ background: "var(--saffron-light)", color: "#7A4F0A" }}>{c.ethnicity}</span>
+                    {c.langs.slice(0,2).map((l) => <span key={l} className="text-xs px-2 py-0.5 rounded-full" style={{ background: "#EEF2FF", color: "#3730A3" }}>{l}</span>)}
+                    {c.specs.slice(0,2).map((s) => <span key={s} className="text-xs px-2 py-0.5 rounded-full" style={{ background: "var(--teal-50)", color: "var(--teal-700)" }}>{s}</span>)}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs" style={{ color: "var(--text-muted)" }}>
+                    <span className="flex items-center gap-1">
+                      <span className="w-1.5 h-1.5 rounded-full" style={{ background: c.accepting ? "#48BB78" : "#FC8181", display: "inline-block" }} />
+                      {c.accepting ? "Accepting" : "Limited"}
+                    </span>
+                    <span>{c.fee} / session</span>
+                    <span><span style={{ color: "var(--saffron)" }}>★</span> {c.rating} ({c.reviews})</span>
+                  </div>
                 </div>
-                <div className="flex items-center gap-4 text-xs" style={{ color: "var(--text-muted)" }}>
-                  <span className="flex items-center gap-1">
-                    <span className="w-1.5 h-1.5 rounded-full" style={{ background: c.accepting ? "#48BB78" : "#FC8181", display: "inline-block" }}></span>
-                    {c.accepting ? "Accepting patients" : "Limited availability"}
+                <div className="hidden sm:flex flex-col gap-2 items-end justify-start shrink-0">
+                  <span className="text-sm font-medium text-white px-4 py-2 rounded-lg" style={{ background: "var(--teal-700)" }}>
+                    View profile
                   </span>
-                  <span>{c.fee} / session</span>
-                  <span><span style={{ color: "var(--saffron)" }}>{"★".repeat(Math.round(c.rating))}</span> {c.rating} ({c.reviews})</span>
                 </div>
-              </div>
-              <div className="flex flex-col gap-2 items-end min-w-28">
-                <Link href={`/therapists/${c.slug}`}
-                  className="w-full text-center text-sm font-medium text-white px-4 py-2 rounded-lg no-underline" style={{ background: "var(--teal-700)" }}>
-                  View profile
-                </Link>
-                <button className="w-full text-center text-sm px-4 py-2 rounded-lg border" style={{ color: "var(--teal-700)", borderColor: "var(--teal-200)", background: "transparent" }}>
-                  Message
-                </button>
-                <span className="text-xs" style={{ color: "var(--text-muted)" }}>Next: {c.next}</span>
               </div>
             </div>
-          </div>
+          </Link>
         ))}
       </div>
     </div>

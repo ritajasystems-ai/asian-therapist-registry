@@ -197,15 +197,12 @@ export default async function SlugPage({ params }: PageProps) {
         style={{
           maxWidth: 1160,
           margin: "0 auto",
-          padding: "32px 24px 64px",
-          display: "grid",
-          gridTemplateColumns: "1fr 320px",
-          gap: 24,
-          alignItems: "start",
+          padding: "24px 16px 64px",
         }}
+        className="profile-grid"
       >
         {/* ── LEFT COLUMN ── */}
-        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+        <div className="profile-left" style={{ display: "flex", flexDirection: "column", gap: 16 }}>
 
           {/* 1. HERO */}
           <div style={{ borderRadius: 16, border: "1px solid var(--border)", overflow: "hidden", background: "var(--surface)" }}>
@@ -295,7 +292,7 @@ export default async function SlugPage({ params }: PageProps) {
 
           {/* 3. SPECIALTIES + APPROACHES (2-col grid) */}
           {((c.specialties ?? []).length > 0 || (c.therapy_types ?? []).length > 0) && (
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+            <div className="two-col-grid">
               {(c.specialties ?? []).length > 0 && (
                 <div style={{ borderRadius: 16, border: "1px solid var(--border)", background: "var(--surface)", padding: "24px 28px" }}>
                   <SectionHeading>Specialties</SectionHeading>
@@ -321,7 +318,7 @@ export default async function SlugPage({ params }: PageProps) {
 
           {/* 4. LANGUAGES + SESSION FORMATS (2-col grid) */}
           {((c.languages ?? []).length > 0 || (c.session_formats ?? []).length > 0) && (
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+            <div className="two-col-grid">
               {(c.languages ?? []).length > 0 && (
                 <div style={{ borderRadius: 16, border: "1px solid var(--border)", background: "var(--surface)", padding: "24px 28px" }}>
                   <SectionHeading>Languages</SectionHeading>
@@ -467,7 +464,7 @@ export default async function SlugPage({ params }: PageProps) {
         </div>
 
         {/* ── RIGHT COLUMN — sticky ── */}
-        <div style={{ position: "sticky", top: 88, display: "flex", flexDirection: "column", gap: 16 }}>
+        <div className="profile-right" style={{ display: "flex", flexDirection: "column", gap: 16 }}>
 
           {/* Booking panel */}
           <div style={{ borderRadius: 16, border: "1px solid var(--border)", overflow: "hidden", background: "var(--surface)" }}>

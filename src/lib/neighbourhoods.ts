@@ -74,7 +74,7 @@ export function getNeighbourhoods(countrySlug: string, citySlug: string): Neighb
 
 export function getAllNeighbourhoodParams() {
   return NEIGHBOURHOODS.map(n => ({
-    country: n.countrySlug,
+    slug: n.countrySlug,
     city: n.citySlug,
     neighbourhood: n.slug,
   }));

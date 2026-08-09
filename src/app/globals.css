@@ -36,3 +36,39 @@ body {
   color: var(--text-primary);
   font-family: system-ui, -apple-system, sans-serif;
 }
+
+/* Hide scrollbar for filter strip */
+.scrollbar-hide::-webkit-scrollbar { display: none; }
+.scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+
+/* Clinician profile — responsive grid */
+.profile-grid {
+  display: grid;
+  grid-template-columns: 1fr 320px;
+  gap: 24px;
+  align-items: start;
+}
+.profile-right {
+  position: sticky;
+  top: 88px;
+}
+.two-col-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+@media (max-width: 767px) {
+  .profile-grid {
+    grid-template-columns: 1fr;
+  }
+  .profile-right {
+    position: static;
+  }
+  /* Booking panel moves above left column on mobile */
+  .profile-grid { display: flex; flex-direction: column; }
+  .profile-right { order: -1; }
+  .two-col-grid {
+    grid-template-columns: 1fr;
+  }
+}

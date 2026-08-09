@@ -43,7 +43,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   // Neighbourhood pages
   const neighbourhoodRoutes: MetadataRoute.Sitemap = getAllNeighbourhoodParams().map(n => ({
-    url: `${BASE}/therapists/${n.country}/${n.city}/${n.neighbourhood}`,
+    url: `${BASE}/therapists/${n.slug}/${n.city}/${n.neighbourhood}`,
     lastModified: now,
     changeFrequency: "monthly" as const,
     priority: 0.65,

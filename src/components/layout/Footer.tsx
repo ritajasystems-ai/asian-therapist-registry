@@ -25,7 +25,7 @@ const companyLinks: [string, string][] = [
 export default function Footer() {
   return (
     <footer style={{ background: "var(--teal-900)", color: "rgba(255,255,255,0.65)" }} className="mt-auto">
-      <div className="max-w-screen-xl mx-auto px-6 py-12 grid grid-cols-4 gap-10">
+      <div className="max-w-screen-xl mx-auto px-6 py-10 grid grid-cols-2 sm:grid-cols-4 gap-8">
         {/* Brand */}
         <div>
           <div className="flex items-center gap-2 mb-4">
@@ -70,7 +70,7 @@ export default function Footer() {
         </div>
       </div>
 
-      <div className="border-t px-6 py-5 max-w-screen-xl mx-auto flex justify-between items-center text-xs" style={{ borderColor: "rgba(255,255,255,0.08)" }}>
+      <div className="border-t px-6 py-5 max-w-screen-xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-3 text-xs" style={{ borderColor: "rgba(255,255,255,0.08)" }}>
         <span>© 2026 AsianTherapist · Built with care for the Asian community</span>
         <div className="flex gap-5">
           <Link href="/privacy" className="hover:text-white transition-colors no-underline" style={{ color: "rgba(255,255,255,0.45)" }}>Privacy policy</Link>

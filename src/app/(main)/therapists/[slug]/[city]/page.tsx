@@ -6,7 +6,7 @@ import { getAdminSupabase } from "@/lib/admin-auth";
 import type { Metadata } from "next";
 
 interface PageProps {
-  params: Promise<{ country: string; city: string }>;
+  params: Promise<{ slug: string; city: string }>;
 }
 
 function initials(name: string) {
@@ -18,7 +18,7 @@ function unslug(s: string) {
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-  const { country, city } = await params;
+  const { slug: country, city } = await params;
   const countryData = COUNTRY_BY_SLUG[country];
   const cityName = unslug(city);
   if (!countryData) return { title: "AsianTherapist" };
@@ -29,7 +29,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 }
 
 export default async function CityPage({ params }: PageProps) {
-  const { country: countrySlug, city: citySlug } = await params;
+  const { slug: countrySlug, city: citySlug } = await params;
   const country = COUNTRY_BY_SLUG[countrySlug];
   if (!country) notFound();
 

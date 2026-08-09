@@ -25,10 +25,19 @@ export default async function SearchPage() {
   const dbClinicians = await getClinicians();
 
   return (
-    <div className="max-w-screen-xl mx-auto px-6 py-6 grid gap-6" style={{ gridTemplateColumns: "260px 1fr 280px", alignItems: "start" }}>
-      <FilterPanel />
-      <ResultsGrid dbClinicians={dbClinicians} />
-      <RightSidebar />
+    <div className="max-w-screen-xl mx-auto px-4 py-4 md:py-6">
+      {/* Mobile: results only (filter via header quick-filters) */}
+      {/* Desktop: sidebar | results | right-sidebar */}
+      <div className="hidden md:grid gap-6" style={{ gridTemplateColumns: "260px 1fr 280px", alignItems: "start" }}>
+        <FilterPanel />
+        <ResultsGrid dbClinicians={dbClinicians} />
+        <RightSidebar />
+      </div>
+
+      {/* Mobile layout: results + filter drawer trigger */}
+      <div className="md:hidden">
+        <ResultsGrid dbClinicians={dbClinicians} mobile />
+      </div>
     </div>
   );
 }

@@ -34,15 +34,23 @@ export default async function HomePage() {
       <Header />
       <main>
         {/* HERO */}
-        <section style={{ background: "var(--teal-700)" }} className="py-20 px-6">
+        <section style={{ background: "var(--teal-700)" }} className="py-12 md:py-20 px-4 md:px-6">
           <div className="max-w-screen-xl mx-auto text-center">
-            <h1 className="font-serif text-5xl text-white font-normal mb-5 leading-tight">
-              Mental health care that understands<br />your culture
+            <h1 className="font-serif text-3xl md:text-5xl text-white font-normal mb-4 md:mb-5 leading-tight">
+              Mental health care that understands your culture
             </h1>
-            <p className="text-lg mb-10 max-w-2xl mx-auto leading-relaxed" style={{ color: "rgba(255,255,255,0.75)" }}>
-              Find verified Asian psychologists and psychiatrists who speak your language — literally and culturally. Serving the global Asian community in 48 countries.
+            <p className="text-base md:text-lg mb-8 md:mb-10 max-w-2xl mx-auto leading-relaxed" style={{ color: "rgba(255,255,255,0.75)" }}>
+              Find verified Asian psychologists and psychiatrists who speak your language — literally and culturally.
             </p>
-            <div className="flex max-w-2xl mx-auto bg-white rounded-xl overflow-hidden shadow-xl">
+            {/* Mobile: single search input */}
+            <div className="md:hidden flex bg-white rounded-xl overflow-hidden shadow-xl mb-4">
+              <input type="text" placeholder="Specialty, name, or location…" className="flex-1 px-4 py-3.5 text-sm outline-none" style={{ color: "#1A2530" }} />
+              <Link href="/search" className="px-5 py-3.5 text-sm font-medium text-white shrink-0 no-underline flex items-center" style={{ background: "var(--saffron)" }}>
+                Search
+              </Link>
+            </div>
+            {/* Desktop: two-field search */}
+            <div className="hidden md:flex max-w-2xl mx-auto bg-white rounded-xl overflow-hidden shadow-xl mb-4">
               <input type="text" placeholder="Anxiety, depression, trauma…" className="flex-1 px-5 py-4 text-sm outline-none" style={{ color: "#1A2530" }} />
               <input type="text" placeholder="London, Nepal, Online…" className="px-4 py-4 text-sm outline-none border-l" style={{ borderColor: "#DDE3E8", color: "#1A2530", width: 180 }} />
               <Link href="/search" className="px-6 py-4 text-sm font-medium text-white shrink-0 no-underline flex items-center" style={{ background: "var(--saffron)" }}>
@@ -59,7 +67,7 @@ export default async function HomePage() {
 
         {/* STATS */}
         <section style={{ background: "var(--teal-900)" }} className="py-8 px-6">
-          <div className="max-w-screen-xl mx-auto grid grid-cols-4 gap-6 text-center">
+          <div className="max-w-screen-xl mx-auto grid grid-cols-2 sm:grid-cols-4 gap-4 text-center">
             {stats.map((s) => (
               <div key={s.label}>
                 <div className="font-serif text-3xl text-white">{s.num}</div>
@@ -79,7 +87,7 @@ export default async function HomePage() {
               </div>
               <Link href="/search" className="text-sm no-underline font-medium" style={{ color: "var(--teal-500)" }}>View all →</Link>
             </div>
-            <div className="grid grid-cols-3 gap-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {featured.map((c) => {
                 const feeStr = c.fee_amount ? `${c.fee_currency ?? "NPR"} ${c.fee_amount.toLocaleString()}` : null;
                 const location = [c.city, c.country].filter(Boolean).join(", ");
@@ -129,7 +137,7 @@ export default async function HomePage() {
           <div className="max-w-screen-xl mx-auto">
             <h2 className="font-serif text-2xl font-normal mb-2" style={{ color: "var(--text-primary)" }}>Browse by background</h2>
             <p className="text-sm mb-8" style={{ color: "var(--text-muted)" }}>Find a therapist who shares your cultural heritage</p>
-            <div className="grid grid-cols-6 gap-3">
+            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3">
               {ethnicities.map((e) => (
                 <Link key={e} href={`/search?ethnicity=${e}`} className="rounded-xl border p-4 text-center no-underline transition-colors hover:shadow-md" style={{ borderColor: "var(--border)", color: "var(--text-secondary)", background: "var(--ground)" }}>
                   <div className="text-2xl mb-2">🌏</div>
@@ -155,14 +163,14 @@ export default async function HomePage() {
 
         {/* CLINICIAN CTA */}
         <section className="py-16 px-6" style={{ background: "var(--teal-700)" }}>
-          <div className="max-w-screen-xl mx-auto flex items-center justify-between">
+          <div className="max-w-screen-xl mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
             <div>
               <h2 className="font-serif text-2xl font-normal text-white mb-2">Are you a psychologist or psychiatrist?</h2>
               <p className="text-sm max-w-lg leading-relaxed" style={{ color: "rgba(255,255,255,0.7)" }}>
                 Join Asia&apos;s most trusted cultural mental health directory. Free basic listing, upgrade when you&apos;re ready. Reach patients across 48 countries who are actively looking for someone like you.
               </p>
             </div>
-            <Link href="/signup/clinician" className="shrink-0 px-6 py-3 rounded-lg text-white font-medium text-sm no-underline ml-12" style={{ background: "var(--saffron)" }}>
+            <Link href="/signup/clinician" className="shrink-0 px-6 py-3 rounded-lg text-white font-medium text-sm no-underline" style={{ background: "var(--saffron)" }}>
               List your practice →
             </Link>
           </div>
