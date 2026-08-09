@@ -3,6 +3,7 @@ import Link from "next/link";
 type DbClinician = {
   id: string;
   slug: string;
+  full_name: string | null;
   clinician_type: string;
   bio: string | null;
   city: string | null;
@@ -16,6 +17,8 @@ type DbClinician = {
   accepting_patients: boolean;
   subscription_tier: string;
   verification_status: string;
+  rating: number | null;
+  review_count: number | null;
   years_experience: number | null;
 };
 
@@ -26,7 +29,8 @@ const MOCK = [
   { initials: "NR", name: "Nadia Rahman, MPhil", title: "Clinical Counsellor · Dhaka, Bangladesh & Online", ethnicity: "South Asian", langs: ["Bengali","English"], specs: ["Family therapy","Women's issues"], fee: "BDT 1,500", rating: 4.5, reviews: 12, accepting: true, next: "Fri 2pm", featured: false, verified: false, slug: "nadia-rahman-mphil" },
 ];
 
-function initials(slug: string) {
+function initials(name: string | null, slug: string) {
+  if (name) return name.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join("");
   return slug.split("-").filter(p => /^[a-z]/i.test(p)).slice(0, 2).map(p => p[0].toUpperCase()).join("");
 }
 
@@ -67,7 +71,7 @@ export default function ResultsGrid({ dbClinicians }: { dbClinicians: DbClinicia
               <div className="p-5 grid gap-4" style={{ gridTemplateColumns: "72px 1fr auto" }}>
                 <div className="relative">
                   <div className="w-16 h-16 rounded-full flex items-center justify-center font-serif text-2xl" style={{ background: "var(--teal-200)", color: "var(--teal-700)" }}>
-                    {initials(c.slug)}
+                    {initials(c.full_name, c.slug)}
                   </div>
                   {c.verification_status === "verified" && (
                     <div className="absolute bottom-0 right-0 w-5 h-5 rounded-full border-2 flex items-center justify-center text-white" style={{ background: "var(--teal-500)", borderColor: "var(--surface)", fontSize: 10 }}>✓</div>
@@ -75,7 +79,7 @@ export default function ResultsGrid({ dbClinicians }: { dbClinicians: DbClinicia
                 </div>
                 <div>
                   {c.subscription_tier === "featured" && <div className="text-xs font-medium tracking-wider uppercase mb-1" style={{ color: "var(--saffron)" }}>⭐ Featured</div>}
-                  <div className="font-serif text-lg mb-0.5" style={{ color: "var(--text-primary)" }}>{c.slug.split("-").map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(" ")}</div>
+                  <div className="font-serif text-lg mb-0.5" style={{ color: "var(--text-primary)" }}>{c.full_name ?? c.slug.split("-").map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(" ")}</div>
                   <div className="text-xs mb-2" style={{ color: "var(--text-muted)" }}>{locationLabel(c)}</div>
                   <div className="flex flex-wrap gap-1 mb-2">
                     {c.ethnicity?.slice(0,2).map((e) => <span key={e} className="text-xs px-2 py-0.5 rounded-full" style={{ background: "var(--saffron-light)", color: "#7A4F0A" }}>{e}</span>)}
@@ -88,6 +92,9 @@ export default function ResultsGrid({ dbClinicians }: { dbClinicians: DbClinicia
                       {c.accepting_patients ? "Accepting patients" : "Limited availability"}
                     </span>
                     <span>{feeLabel(c)}</span>
+                    {c.rating && c.rating > 0 && (
+                      <span><span style={{ color: "var(--saffron)" }}>{"★".repeat(Math.round(c.rating))}</span> {c.rating} ({c.review_count ?? 0})</span>
+                    )}
                   </div>
                 </div>
                 <div className="flex flex-col gap-2 items-end min-w-28">
@@ -153,7 +160,7 @@ export default function ResultsGrid({ dbClinicians }: { dbClinicians: DbClinicia
                     {c.accepting ? "Accepting patients" : "Limited availability"}
                   </span>
                   <span>{c.fee} / session</span>
-                  <span><span style={{ color: "var(--saffron)" }}>{"★".repeat(Math.floor(c.rating))}</span> {c.rating} ({c.reviews})</span>
+                  <span><span style={{ color: "var(--saffron)" }}>{"★".repeat(Math.round(c.rating))}</span> {c.rating} ({c.reviews})</span>
                 </div>
               </div>
               <div className="flex flex-col gap-2 items-end min-w-28">

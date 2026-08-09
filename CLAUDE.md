@@ -57,10 +57,11 @@ No Prisma — using Supabase JS client directly (@supabase/supabase-js). Single 
 - `NEXT_PUBLIC_SUPABASE_URL` — Supabase project URL
 - `NEXT_PUBLIC_SUPABASE_ANON_KEY` — public anon key
 - `SUPABASE_SERVICE_ROLE_KEY` — server-only service role key
-- `RESEND_API_KEY` — for transactional emails (add when ready)
-- `CRON_SECRET` — for cron route auth (add when ready)
+- `GMAIL_USER` — Gmail address used for SMTP send (transactional emails now go via nodemailer/Gmail SMTP, not Resend)
+- `GMAIL_APP_PASSWORD` — Gmail app password for SMTP auth
+- `CRON_SECRET` — for cron route auth
 
 ### Common failure modes
 - **Prerender error on /search** — means env vars missing in Vercel; check they're set
-- **Resend "Missing API key" at build** — email.ts must use lazy init (`getResend()` not module-level `new Resend(...)`)
+- **Email send fails silently** — check `GMAIL_USER`/`GMAIL_APP_PASSWORD` are set in Vercel; see `src/lib/email.ts` (nodemailer transport, sends from `hello@asiantherapist.app`)
 - **Wrong Vercel account** — if `npx vercel whoami` shows `bhattafoundation-2340`, do NOT deploy via CLI; just push to git instead

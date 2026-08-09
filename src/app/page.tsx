@@ -1,22 +1,32 @@
 import Link from "next/link";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
+import { getAdminSupabase } from "@/lib/admin-auth";
 
 const ethnicities = ["South Asian","East Asian","Southeast Asian","Central Asian","South Indian","Filipino","Vietnamese","Pakistani","Bangladeshi","Sri Lankan","Nepali","Diaspora"];
 const specialties = ["Anxiety & stress","Depression","Trauma & PTSD","Cultural identity","Family conflict","Immigration stress","ADHD","Couples therapy","Grief & loss","Academic pressure"];
-const stats = [
-  { num: "1,240+", label: "Verified clinicians" },
-  { num: "48", label: "Countries covered" },
-  { num: "32", label: "Languages" },
-  { num: "8,900+", label: "Patients helped" },
-];
-const featured = [
-  { initials: "RP", name: "Dr. Riya Pradhan", title: "Clinical Psychologist", location: "Kathmandu, Nepal & Online", ethnicity: "Nepali", langs: ["नेपाली","English"], specs: ["Anxiety","Trauma","Cultural identity"], fee: "NPR 1,800", rating: 4.9, reviews: 38, accepting: true },
-  { initials: "SA", name: "Dr. Sunita Acharya", title: "Psychiatrist", location: "London, UK & Online", ethnicity: "South Asian", langs: ["Hindi","English"], specs: ["Depression","Immigration stress"], fee: "GBP 80", rating: 4.7, reviews: 21, accepting: true },
-  { initials: "KL", name: "Kevin Lim, MSc", title: "Counselling Psychologist", location: "Sydney, AU & Online", ethnicity: "East Asian", langs: ["Mandarin","English"], specs: ["ADHD","Anxiety","Couples"], fee: "AUD 130", rating: 4.8, reviews: 55, accepting: false },
-];
 
-export default function HomePage() {
+function initials(name: string) {
+  return (name ?? "?").split(/\s+/).filter(Boolean).slice(0, 2).map((w: string) => w[0].toUpperCase()).join("");
+}
+
+export default async function HomePage() {
+  const sb = getAdminSupabase();
+  const [{ count: clinicianCount }, { data: featuredClinicians }] = await Promise.all([
+    sb.from("clinicians").select("id", { count: "exact", head: true }).eq("verification_status", "verified"),
+    sb.from("clinicians").select("id, slug, full_name, clinician_type, city, country, languages, specialties, fee_amount, fee_currency, accepting_patients, rating, review_count, photo_url, ethnicity")
+      .eq("verification_status", "verified")
+      .in("subscription_tier", ["featured", "professional"])
+      .order("subscription_tier", { ascending: false })
+      .limit(3),
+  ]);
+  const featured = featuredClinicians ?? [];
+  const stats = [
+    { num: clinicianCount ? `${clinicianCount}` : "Growing", label: "Verified clinicians" },
+    { num: "48", label: "Countries covered" },
+    { num: "32", label: "Languages" },
+    { num: "Free", label: "For patients" },
+  ];
   return (
     <>
       <Header />
@@ -68,36 +78,51 @@ export default function HomePage() {
               <Link href="/search" className="text-sm no-underline font-medium" style={{ color: "var(--teal-500)" }}>View all →</Link>
             </div>
             <div className="grid grid-cols-3 gap-5">
-              {featured.map((c) => (
-                <Link key={c.name} href={`/therapists/${c.name.toLowerCase().replace(/[\s,\.]+/g,"-").replace(/[^a-z0-9-]/g,"")}`}
-                  className="no-underline block rounded-2xl border p-5 transition-shadow hover:shadow-lg"
-                  style={{ background: "var(--surface)", borderColor: "var(--border)", color: "inherit" }}>
-                  <div className="flex items-start gap-3 mb-3">
-                    <div className="relative shrink-0">
-                      <div className="w-14 h-14 rounded-full flex items-center justify-center font-serif text-xl" style={{ background: "var(--teal-200)", color: "var(--teal-700)" }}>{c.initials}</div>
-                      <div className="absolute bottom-0 right-0 w-4 h-4 rounded-full border-2 flex items-center justify-center text-xs text-white" style={{ background: "var(--teal-500)", borderColor: "var(--surface)", fontSize: 9 }}>✓</div>
+              {featured.map((c) => {
+                const feeStr = c.fee_amount ? `${c.fee_currency ?? "NPR"} ${c.fee_amount.toLocaleString()}` : null;
+                const location = [c.city, c.country].filter(Boolean).join(", ");
+                const rating = c.rating ?? 0;
+                const ini = initials(c.full_name ?? "?");
+                return (
+                  <Link key={c.id} href={`/therapists/${c.slug}`}
+                    className="no-underline block rounded-2xl border p-5 transition-shadow hover:shadow-lg"
+                    style={{ background: "var(--surface)", borderColor: "var(--border)", color: "inherit" }}>
+                    <div className="flex items-start gap-3 mb-3">
+                      <div className="relative shrink-0">
+                        {c.photo_url ? (
+                          <img src={c.photo_url} alt={c.full_name ?? ""} className="w-14 h-14 rounded-full object-cover" />
+                        ) : (
+                          <div className="w-14 h-14 rounded-full flex items-center justify-center font-serif text-xl" style={{ background: "var(--teal-200)", color: "var(--teal-700)" }}>{ini}</div>
+                        )}
+                        <div className="absolute bottom-0 right-0 w-4 h-4 rounded-full border-2 flex items-center justify-center text-xs text-white" style={{ background: "var(--teal-500)", borderColor: "var(--surface)", fontSize: 9 }}>✓</div>
+                      </div>
+                      <div>
+                        <div className="font-serif text-base" style={{ color: "var(--text-primary)" }}>{c.full_name}</div>
+                        <div className="text-xs mt-0.5 capitalize" style={{ color: "var(--text-muted)" }}>{c.clinician_type}</div>
+                        {location && <div className="text-xs mt-0.5" style={{ color: "var(--text-muted)" }}>📍 {location}</div>}
+                      </div>
                     </div>
-                    <div>
-                      <div className="font-serif text-base" style={{ color: "var(--text-primary)" }}>{c.name}</div>
-                      <div className="text-xs mt-0.5" style={{ color: "var(--text-muted)" }}>{c.title}</div>
-                      <div className="text-xs mt-0.5" style={{ color: "var(--text-muted)" }}>📍 {c.location}</div>
+                    <div className="flex flex-wrap gap-1 mb-3">
+                      {(c.ethnicity ?? []).slice(0,1).map((e: string) => <span key={e} className="text-xs px-2 py-0.5 rounded-full" style={{ background: "var(--saffron-light)", color: "#7A4F0A" }}>{e}</span>)}
+                      {(c.languages ?? []).slice(0,2).map((l: string) => <span key={l} className="text-xs px-2 py-0.5 rounded-full" style={{ background: "#EEF2FF", color: "#3730A3" }}>{l}</span>)}
+                      {(c.specialties ?? []).slice(0,2).map((s: string) => <span key={s} className="text-xs px-2 py-0.5 rounded-full" style={{ background: "var(--teal-50)", color: "var(--teal-700)" }}>{s}</span>)}
                     </div>
-                  </div>
-                  <div className="flex flex-wrap gap-1 mb-3">
-                    <span className="text-xs px-2 py-0.5 rounded-full" style={{ background: "var(--saffron-light)", color: "#7A4F0A" }}>{c.ethnicity}</span>
-                    {c.langs.map((l) => <span key={l} className="text-xs px-2 py-0.5 rounded-full" style={{ background: "#EEF2FF", color: "#3730A3" }}>{l}</span>)}
-                    {c.specs.slice(0,2).map((s) => <span key={s} className="text-xs px-2 py-0.5 rounded-full" style={{ background: "var(--teal-50)", color: "var(--teal-700)" }}>{s}</span>)}
-                  </div>
-                  <div className="flex items-center justify-between text-xs" style={{ color: "var(--text-muted)" }}>
-                    <span><span style={{ color: "var(--saffron)" }}>{"★".repeat(Math.floor(c.rating))}</span> {c.rating} ({c.reviews})</span>
-                    <span>{c.fee} / session</span>
-                    <span className="flex items-center gap-1">
-                      <span className="w-1.5 h-1.5 rounded-full inline-block" style={{ background: c.accepting ? "#48BB78" : "#FC8181" }}></span>
-                      {c.accepting ? "Accepting" : "Limited"}
-                    </span>
-                  </div>
-                </Link>
-              ))}
+                    <div className="flex items-center justify-between text-xs" style={{ color: "var(--text-muted)" }}>
+                      {rating > 0 ? <span><span style={{ color: "var(--saffron)" }}>{"★".repeat(Math.round(rating))}</span> {rating} ({c.review_count ?? 0})</span> : <span>New</span>}
+                      {feeStr && <span>{feeStr} / session</span>}
+                      <span className="flex items-center gap-1">
+                        <span className="w-1.5 h-1.5 rounded-full inline-block" style={{ background: c.accepting_patients ? "#48BB78" : "#FC8181" }}></span>
+                        {c.accepting_patients ? "Accepting" : "Limited"}
+                      </span>
+                    </div>
+                  </Link>
+                );
+              })}
+              {featured.length === 0 && (
+                <div className="col-span-3 text-center py-8 text-sm" style={{ color: "var(--text-muted)" }}>
+                  Verified clinicians coming soon. <Link href="/signup/clinician" style={{ color: "var(--teal-500)" }}>Join as a clinician →</Link>
+                </div>
+              )}
             </div>
           </div>
         </section>

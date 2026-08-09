@@ -1,17 +1,40 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
+import { createClient } from "@/lib/supabase/client";
 
 const issues = ["Anxiety","Family stress","Depression","Trauma","Identity","Relationship","Work stress","Immigration","Grief","ADHD","Sleep","Eating"];
 
 export default function PatientSignupPage() {
   const [step, setStep] = useState(1);
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
   const [selIssues, setSelIssues] = useState<string[]>([]);
   const [ethPref, setEthPref] = useState("any-asian");
   const [format, setFormat] = useState("online");
 
   const toggleIssue = (i: string) =>
     selIssues.includes(i) ? setSelIssues(selIssues.filter((x) => x !== i)) : setSelIssues([...selIssues, i]);
+
+  async function handleSignup() {
+    setError("");
+    if (!name.trim()) { setError("Please enter your name."); return; }
+    if (!email.trim()) { setError("Please enter your email."); return; }
+    if (password.length < 8) { setError("Password must be at least 8 characters."); return; }
+    setLoading(true);
+    const sb = createClient();
+    const { error: err } = await sb.auth.signUp({
+      email: email.trim(),
+      password,
+      options: { data: { full_name: name.trim(), account_type: "patient" } },
+    });
+    setLoading(false);
+    if (err) { setError(err.message); return; }
+    setStep(2);
+  }
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center px-4 py-12" style={{ background: "var(--ground)" }}>
@@ -44,18 +67,19 @@ export default function PatientSignupPage() {
             <div className="flex flex-col gap-4">
               <div>
                 <label className="block text-xs font-medium uppercase tracking-wider mb-1.5" style={{ color: "var(--text-secondary)" }}>Full name</label>
-                <input type="text" placeholder="Your name" className="w-full border rounded-lg px-4 py-2.5 text-sm outline-none" style={{ borderColor: "var(--border)", background: "var(--ground)", color: "var(--text-primary)" }} />
+                <input type="text" placeholder="Your name" value={name} onChange={e => setName(e.target.value)} className="w-full border rounded-lg px-4 py-2.5 text-sm outline-none" style={{ borderColor: "var(--border)", background: "var(--ground)", color: "var(--text-primary)" }} />
               </div>
               <div>
                 <label className="block text-xs font-medium uppercase tracking-wider mb-1.5" style={{ color: "var(--text-secondary)" }}>Email address</label>
-                <input type="email" placeholder="you@email.com" className="w-full border rounded-lg px-4 py-2.5 text-sm outline-none" style={{ borderColor: "var(--border)", background: "var(--ground)", color: "var(--text-primary)" }} />
+                <input type="email" placeholder="you@email.com" value={email} onChange={e => setEmail(e.target.value)} className="w-full border rounded-lg px-4 py-2.5 text-sm outline-none" style={{ borderColor: "var(--border)", background: "var(--ground)", color: "var(--text-primary)" }} />
               </div>
               <div>
                 <label className="block text-xs font-medium uppercase tracking-wider mb-1.5" style={{ color: "var(--text-secondary)" }}>Password</label>
-                <input type="password" placeholder="Min 8 characters" className="w-full border rounded-lg px-4 py-2.5 text-sm outline-none" style={{ borderColor: "var(--border)", background: "var(--ground)", color: "var(--text-primary)" }} />
+                <input type="password" placeholder="Min 8 characters" value={password} onChange={e => setPassword(e.target.value)} className="w-full border rounded-lg px-4 py-2.5 text-sm outline-none" style={{ borderColor: "var(--border)", background: "var(--ground)", color: "var(--text-primary)" }} />
               </div>
-              <button onClick={() => setStep(2)} className="w-full py-3 rounded-lg text-white font-medium text-sm mt-1" style={{ background: "var(--teal-700)" }}>
-                Create account →
+              {error && <p className="text-xs" style={{ color: "#E53E3E" }}>{error}</p>}
+              <button onClick={handleSignup} disabled={loading} className="w-full py-3 rounded-lg text-white font-medium text-sm mt-1" style={{ background: "var(--teal-700)", opacity: loading ? 0.7 : 1 }}>
+                {loading ? "Creating account…" : "Create account →"}
               </button>
               <div className="flex items-center gap-3">
                 <div className="flex-1 h-px" style={{ background: "var(--border)" }} />
