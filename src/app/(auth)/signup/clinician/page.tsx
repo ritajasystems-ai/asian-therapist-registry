@@ -168,7 +168,26 @@ export default function ClinicianSignupPage() {
         {/* STEP 1 — Account */}
         {step === 1 && (
           <>
-            <h2 className="font-serif text-xl font-normal mb-1" style={{ color: "var(--text-primary)" }}>Create your clinician account</h2>
+            {/* Patient redirect banner */}
+            <div className="flex items-center justify-between rounded-xl px-4 py-3 mb-6" style={{ background: "rgba(27,79,92,0.08)", border: "1px solid rgba(27,79,92,0.2)" }}>
+              <div>
+                <div className="text-xs font-semibold" style={{ color: "var(--teal-700)" }}>Looking for a therapist?</div>
+                <div className="text-xs mt-0.5" style={{ color: "var(--text-muted)" }}>This page is for clinicians only.</div>
+              </div>
+              <Link href="/signup" className="text-xs font-semibold px-3 py-1.5 rounded-lg no-underline shrink-0 ml-3" style={{ background: "var(--teal-700)", color: "#fff" }}>
+                Patient signup →
+              </Link>
+            </div>
+
+            <div className="flex items-center gap-3 mb-5 p-3 rounded-xl" style={{ background: "rgba(232,160,74,0.08)", border: "1px solid rgba(232,160,74,0.25)" }}>
+              <div className="text-2xl">🩺</div>
+              <div>
+                <div className="text-sm font-semibold" style={{ color: "var(--text-primary)" }}>Clinician / Practice account</div>
+                <div className="text-xs" style={{ color: "var(--text-muted)" }}>List your practice, receive inquiries, get verified — free to start.</div>
+              </div>
+            </div>
+
+            <h2 className="font-serif text-xl font-normal mb-1" style={{ color: "var(--text-primary)" }}>Register your practice</h2>
             <p className="text-sm mb-6" style={{ color: "var(--text-muted)" }}>Start with a free listing — upgrade anytime.</p>
             <form onSubmit={(e) => { e.preventDefault(); handleStep1(); }} className="flex flex-col gap-4">
               <div className="grid grid-cols-2 gap-4">

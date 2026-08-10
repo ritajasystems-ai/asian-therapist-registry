@@ -4,6 +4,10 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "AsianTherapist — Find your cultural match",
   description: "Global directory of verified Asian psychologists and psychiatrists. Search by ethnicity, language, location and specialty.",
+  metadataBase: new URL("https://www.asiantherapist.app"),
+  alternates: {
+    canonical: "https://www.asiantherapist.app",
+  },
   verification: {
     google: "6ZiIR1o7wC9Fn1awsHG73dODRqjPRVocxpLF69iz-v4z",
   },

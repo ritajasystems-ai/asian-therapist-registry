@@ -70,8 +70,27 @@ export default function PatientSignupPage() {
       <div className="w-full max-w-md rounded-2xl border p-8" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
         {step === 1 && (
           <>
-            <h2 className="font-serif text-xl font-normal mb-1" style={{ color: "var(--text-primary)" }}>Create your account</h2>
-            <p className="text-sm mb-6" style={{ color: "var(--text-muted)" }}>Free forever for patients. No credit card needed.</p>
+            {/* Clinician redirect banner */}
+            <div className="flex items-center justify-between rounded-xl px-4 py-3 mb-6" style={{ background: "rgba(232,160,74,0.12)", border: "1px solid rgba(232,160,74,0.35)" }}>
+              <div>
+                <div className="text-xs font-semibold" style={{ color: "#E8A04A" }}>Are you a therapist or psychiatrist?</div>
+                <div className="text-xs mt-0.5" style={{ color: "var(--text-muted)" }}>This page is for patients only.</div>
+              </div>
+              <Link href="/signup/clinician" className="text-xs font-semibold px-3 py-1.5 rounded-lg no-underline shrink-0 ml-3" style={{ background: "#E8A04A", color: "#fff" }}>
+                Register practice →
+              </Link>
+            </div>
+
+            <div className="flex items-center gap-3 mb-5 p-3 rounded-xl" style={{ background: "rgba(27,79,92,0.08)", border: "1px solid rgba(27,79,92,0.15)" }}>
+              <div className="text-2xl">🧑‍💼</div>
+              <div>
+                <div className="text-sm font-semibold" style={{ color: "var(--text-primary)" }}>Patient account</div>
+                <div className="text-xs" style={{ color: "var(--text-muted)" }}>Search therapists, save profiles, send inquiries — free forever.</div>
+              </div>
+            </div>
+
+            <h2 className="font-serif text-xl font-normal mb-1" style={{ color: "var(--text-primary)" }}>Create your patient account</h2>
+            <p className="text-sm mb-6" style={{ color: "var(--text-muted)" }}>Free forever. No credit card needed.</p>
             <div className="flex flex-col gap-4">
               <div>
                 <label className="block text-xs font-medium uppercase tracking-wider mb-1.5" style={{ color: "var(--text-secondary)" }}>Full name</label>

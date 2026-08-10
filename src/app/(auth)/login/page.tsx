@@ -131,7 +131,9 @@ function LoginForm() {
 
         <p className="text-center text-xs mt-6" style={{ color: "var(--text-muted)" }}>
           Don&apos;t have an account?{" "}
-          <Link href="/signup" className="no-underline font-medium" style={{ color: "var(--teal-500)" }}>Sign up free</Link>
+          <Link href={tab === "clinician" ? "/signup/clinician" : "/signup"} className="no-underline font-medium" style={{ color: "var(--teal-500)" }}>
+            {tab === "clinician" ? "Register your practice" : "Sign up free"}
+          </Link>
         </p>
       </div>
     </div>
