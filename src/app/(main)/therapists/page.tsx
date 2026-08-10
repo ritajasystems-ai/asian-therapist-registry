@@ -11,34 +11,34 @@ export default function TherapistsIndexPage() {
   return (
     <div style={{ maxWidth: 1100, margin: "0 auto", padding: "40px 24px 80px" }}>
       <div style={{ marginBottom: 40 }}>
-        <h1 style={{ fontFamily: "Georgia, serif", fontSize: 32, fontWeight: 400, color: "#1B4F5C", margin: "0 0 12px", lineHeight: 1.2 }}>
+        <h1 style={{ fontFamily: "Georgia, serif", fontSize: 32, fontWeight: 400, color: "var(--text-primary, #1B4F5C)", margin: "0 0 12px", lineHeight: 1.2 }}>
           Find a therapist across Asia
         </h1>
-        <p style={{ fontSize: 15, color: "#4A5568", maxWidth: 640, lineHeight: 1.7, margin: 0 }}>
+        <p style={{ fontSize: 15, color: "var(--text-secondary, #4A5568)", maxWidth: 640, lineHeight: 1.7, margin: 0 }}>
           Browse {COUNTRIES.length} countries. Every listed clinician is manually verified. Filter by language, ethnicity, speciality, and session format.
         </p>
       </div>
 
       {SUB_REGIONS.map(region => (
         <div key={region} style={{ marginBottom: 48 }}>
-          <h2 style={{ fontFamily: "Georgia, serif", fontSize: 19, fontWeight: 400, color: "#2D3748", margin: "0 0 16px", paddingBottom: 10, borderBottom: "1px solid #E2E8F0" }}>
+          <h2 style={{ fontFamily: "Georgia, serif", fontSize: 19, fontWeight: 400, color: "var(--text-primary, #2D3748)", margin: "0 0 16px", paddingBottom: 10, borderBottom: "1px solid var(--border, #E2E8F0)" }}>
             {region}
           </h2>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))", gap: 12 }}>
-            {(COUNTRIES_BY_REGION[region] ?? []).map(c => (
+            {(COUNTRIES_BY_REGION[region] ?? []).slice().sort((a, b) => a.country.localeCompare(b.country)).map(c => (
               <Link
                 key={c.slug}
                 href={`/therapists/${c.slug}`}
                 style={{ textDecoration: "none" }}
               >
                 <div style={{
-                  background: "#fff", border: "1px solid #E2E8F0", borderRadius: 12,
+                  background: "var(--surface, #fff)", border: "1px solid var(--border, #E2E8F0)", borderRadius: 12,
                   padding: "16px 18px", transition: "border-color 0.15s",
                   cursor: "pointer",
                 }}>
                   <div style={{ fontSize: 24, marginBottom: 6 }}>{c.flag}</div>
-                  <div style={{ fontSize: 14, fontWeight: 600, color: "#1B4F5C", marginBottom: 4 }}>{c.country}</div>
-                  <div style={{ fontSize: 12, color: "#718096" }}>{c.primary_languages.slice(0, 2).join(", ")}</div>
+                  <div style={{ fontSize: 14, fontWeight: 600, color: "var(--text-primary, #1B4F5C)", marginBottom: 4 }}>{c.country}</div>
+                  <div style={{ fontSize: 12, color: "var(--text-muted, #718096)" }}>{c.primary_languages.slice(0, 2).join(", ")}</div>
                   <div style={{ marginTop: 8, display: "flex", gap: 4, flexWrap: "wrap" }}>
                     {c.private_mental_health_practice === "yes" && (
                       <span style={{ fontSize: 10, padding: "2px 7px", borderRadius: 10, background: "#F0FFF4", color: "#276749", border: "1px solid #C6F6D5" }}>Active</span>
