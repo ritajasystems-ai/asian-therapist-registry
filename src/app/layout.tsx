@@ -10,6 +10,7 @@ export const metadata: Metadata = {
   },
   verification: {
     google: "6ZiIR1o7wC9Fn1awsHG73dODRqjPRVocxpLF69iz-v4z",
+    other: { "msvalidate.01": "9FE1CFF2432CB99AA2283846424694D9" },
   },
 };
 
