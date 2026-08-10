@@ -93,6 +93,45 @@ export async function sendReviewRequest({
   });
 }
 
+export async function sendPromoExpiryReminder({
+  clinicianName,
+  clinicianEmail,
+  expiresAt,
+}: {
+  clinicianName: string;
+  clinicianEmail: string;
+  expiresAt: string;
+}) {
+  const date = new Date(expiresAt).toLocaleDateString("en-GB", { dateStyle: "long" });
+  await sendEmail({
+    to: clinicianEmail,
+    subject: `Your free Featured listing ends in 7 days`,
+    html: `<p>Hi ${clinicianName},</p>
+<p>Your promotional Featured listing on AsianTherapist ends on <strong>${date}</strong>. After that, your profile will automatically move to the Free plan unless you upgrade.</p>
+<p>Featured keeps your profile at the top of search results, unlocks your professional photo and social links, and shows your direct contact details to patients.</p>
+<p><a href="https://asiantherapist.app/dashboard/clinician" style="background:#E8A04A;color:#fff;padding:10px 20px;border-radius:6px;text-decoration:none;display:inline-block;margin-top:8px">Upgrade to keep Featured</a></p>
+<p>— The AsianTherapist Team</p>`,
+  });
+}
+
+export async function sendPromoExpiredNotice({
+  clinicianName,
+  clinicianEmail,
+}: {
+  clinicianName: string;
+  clinicianEmail: string;
+}) {
+  await sendEmail({
+    to: clinicianEmail,
+    subject: `Your free Featured listing has ended`,
+    html: `<p>Hi ${clinicianName},</p>
+<p>Your promotional Featured period on AsianTherapist has ended, and your profile has moved to the Free plan. Your listing is still live and searchable.</p>
+<p>You can upgrade back to Featured or Professional anytime from your dashboard.</p>
+<p><a href="https://asiantherapist.app/dashboard/clinician" style="background:#1B4F5C;color:#fff;padding:10px 20px;border-radius:6px;text-decoration:none;display:inline-block;margin-top:8px">View my dashboard</a></p>
+<p>— The AsianTherapist Team</p>`,
+  });
+}
+
 export async function sendClinicianNudge({
   clinicianName,
   clinicianEmail,

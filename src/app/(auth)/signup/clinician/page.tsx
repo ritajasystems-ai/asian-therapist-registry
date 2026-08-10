@@ -58,6 +58,7 @@ export default function ClinicianSignupPage() {
   const [youtubeUrl, setYoutubeUrl] = useState("");
   const [tiktokUrl, setTiktokUrl] = useState("");
   const [plan, setPlan] = useState("professional");
+  const [promoCode, setPromoCode] = useState("");
   const [turnstileToken, setTurnstileToken] = useState("");
   const onTurnstileToken = useCallback((t: string) => setTurnstileToken(t), []);
 
@@ -123,6 +124,7 @@ export default function ClinicianSignupPage() {
         youtube_url: youtubeUrl,
         tiktok_url: tiktokUrl,
         plan,
+        promo_code: promoCode.trim() || undefined,
       }),
     });
     setSubmitting(false);
@@ -548,6 +550,15 @@ export default function ClinicianSignupPage() {
           <>
             <h2 className="font-serif text-xl font-normal mb-1" style={{ color: "var(--text-primary)" }}>Choose your plan</h2>
             <p className="text-sm mb-6" style={{ color: "var(--text-muted)" }}>Start free, upgrade when you&apos;re ready. Cancel anytime.</p>
+
+            <div className="mb-6">
+              <label className="block text-xs font-medium uppercase tracking-wider mb-1.5" style={{ color: "var(--text-secondary)" }}>Promo code <span style={{ color: "var(--text-muted)", textTransform: "none", fontWeight: 400 }}>(optional)</span></label>
+              <input type="text" placeholder="Have a code? Enter it here"
+                value={promoCode} onChange={e => setPromoCode(e.target.value)}
+                className="w-full border rounded-lg px-4 py-2.5 text-sm outline-none uppercase"
+                style={{ borderColor: "var(--border)", background: "var(--ground)", color: "var(--text-primary)" }} />
+            </div>
+
             <div className="flex flex-col gap-3 mb-6">
               {planOptions.map((p) => (
                 <button key={p.value} onClick={() => setPlan(p.value)}

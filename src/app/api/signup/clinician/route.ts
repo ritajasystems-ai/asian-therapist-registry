@@ -50,7 +50,7 @@ export async function POST(req: NextRequest) {
     availability_days, availability_from, availability_to,
     booking_methods, contact_email, contact_phone, contact_whatsapp,
     photo_url, linkedin_url, youtube_url, tiktok_url,
-    plan,
+    plan, promo_code,
   } = body;
 
   const fullName = [first_name, last_name].filter(Boolean).join(" ").trim();
@@ -62,9 +62,39 @@ export async function POST(req: NextRequest) {
   const baseSlug = slugify(fullName);
   const slug = await uniqueSlug(baseSlug, admin);
 
-  const { error } = await admin.from("clinicians").insert({
+  // Validate promo code (if provided) before creating the profile
+  let appliedPromo: { id: string; grants_tier: string; grant_days: number } | null = null;
+  const normalizedCode = typeof promo_code === "string" ? promo_code.trim().toUpperCase() : "";
+  if (normalizedCode) {
+    const { data: promo } = await admin
+      .from("promo_codes")
+      .select("id, grants_tier, grant_days, active, max_redemptions, redemption_count, expires_at")
+      .eq("code", normalizedCode)
+      .maybeSingle();
+    if (!promo) {
+      return NextResponse.json({ error: "Invalid promo code." }, { status: 400 });
+    }
+    if (!promo.active) {
+      return NextResponse.json({ error: "This promo code is no longer active." }, { status: 400 });
+    }
+    if (promo.expires_at && new Date(promo.expires_at) < new Date()) {
+      return NextResponse.json({ error: "This promo code has expired." }, { status: 400 });
+    }
+    if (promo.max_redemptions != null && promo.redemption_count >= promo.max_redemptions) {
+      return NextResponse.json({ error: "This promo code has reached its redemption limit." }, { status: 400 });
+    }
+    appliedPromo = { id: promo.id, grants_tier: promo.grants_tier, grant_days: promo.grant_days };
+  }
+
+  const promoUntil = appliedPromo
+    ? new Date(Date.now() + appliedPromo.grant_days * 24 * 60 * 60 * 1000).toISOString()
+    : null;
+
+  const { data: inserted, error } = await admin.from("clinicians").insert({
     user_id: user.id,
     slug,
+    full_name: fullName,
+    email: user.email,
     clinician_type: clinician_type ?? "psychologist",
     degree: degree ?? null,
     ethnicity: ethnicity ?? [],
@@ -89,10 +119,14 @@ export async function POST(req: NextRequest) {
     youtube_url: youtube_url ?? null,
     tiktok_url: tiktok_url ?? null,
     country: serve_global ? "Global" : (countries_served?.[0] ?? "Other"),
-    subscription_tier: plan === "featured" ? "featured" : plan === "professional" ? "professional" : "free",
+    subscription_tier: appliedPromo
+      ? appliedPromo.grants_tier
+      : plan === "featured" ? "featured" : plan === "professional" ? "professional" : "free",
+    promo_granted_until: promoUntil,
+    promo_code_used: appliedPromo ? normalizedCode : null,
     verification_status: "pending",
     accepting_patients: true,
-  });
+  }).select("id").single();
 
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });
@@ -100,6 +134,16 @@ export async function POST(req: NextRequest) {
 
   // Update profile account_type to clinician (step 1 creates it as 'patient')
   await admin.from("profiles").update({ account_type: "clinician", full_name: fullName }).eq("id", user.id);
+
+  if (appliedPromo && inserted?.id) {
+    await admin.from("promo_code_redemptions").insert({
+      promo_code_id: appliedPromo.id,
+      clinician_id: inserted.id,
+      granted_tier: appliedPromo.grants_tier,
+      granted_until: promoUntil,
+    });
+    await admin.rpc("increment_promo_redemption_count", { p_promo_id: appliedPromo.id });
+  }
 
   return NextResponse.json({ ok: true, slug });
 }
