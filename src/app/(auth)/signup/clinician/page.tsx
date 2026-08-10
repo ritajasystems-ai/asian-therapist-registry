@@ -231,8 +231,8 @@ export default function ClinicianSignupPage() {
               <div className="grid grid-cols-2 gap-3">
                 {clinicianTypes.map((ct) => (
                   <button key={ct.value} onClick={() => { setClinType(ct.value); setSelectedDegree(""); setCustomDegree(""); }}
-                    className="border rounded-xl p-4 text-left transition-colors"
-                    style={clinType === ct.value ? { borderColor: "var(--teal-700)", background: "var(--teal-50)" } : { borderColor: "var(--border)", background: "transparent" }}>
+                    className="border rounded-xl p-4 text-left transition-all"
+                    style={clinType === ct.value ? { borderColor: "#1B4F5C", borderWidth: 2, background: "rgba(27,79,92,0.15)", boxShadow: "0 0 0 2px rgba(27,79,92,0.3)" } : { borderColor: "var(--border)", borderWidth: 1, background: "transparent" }}>
                     <div className="text-2xl mb-1">{ct.icon}</div>
                     <div className="text-sm font-medium" style={{ color: "var(--text-primary)" }}>{ct.label}</div>
                   </button>
@@ -551,8 +551,8 @@ export default function ClinicianSignupPage() {
             <div className="flex flex-col gap-3 mb-6">
               {planOptions.map((p) => (
                 <button key={p.value} onClick={() => setPlan(p.value)}
-                  className="border rounded-xl p-4 text-left transition-colors w-full"
-                  style={plan === p.value ? { borderColor: "var(--teal-700)", background: "var(--teal-50)" } : { borderColor: "var(--border)", background: "transparent" }}>
+                  className="border rounded-xl p-4 text-left transition-all w-full"
+                  style={plan === p.value ? { borderColor: "#1B4F5C", borderWidth: 2, background: "rgba(27,79,92,0.15)", boxShadow: "0 0 0 2px rgba(27,79,92,0.3)" } : { borderColor: "var(--border)", borderWidth: 1, background: "transparent" }}>
                   <div className="flex items-start justify-between mb-2">
                     <div>
                       <span className="text-sm font-medium" style={{ color: "var(--text-primary)" }}>{p.label}</span>
