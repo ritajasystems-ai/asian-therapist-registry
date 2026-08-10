@@ -37,8 +37,20 @@ export default function TherapistsIndexPage() {
                   cursor: "pointer",
                 }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
-                    <span style={{ fontSize: 22 }}>{c.flag}</span>
-                    <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.08em", color: "var(--teal-500, #2E8B9A)", background: "var(--teal-50, #EBF4F6)", border: "1px solid var(--teal-200, #B8D8DE)", borderRadius: 4, padding: "2px 6px" }}>{[...c.flag].map(ch => String.fromCharCode(ch.codePointAt(0)! - 127397)).join("")}</span>
+                    {(() => {
+                      const iso = [...c.flag].map(ch => String.fromCharCode(ch.codePointAt(0)! - 127397)).join("").toLowerCase();
+                      const codepoints = [...c.flag].map(ch => ch.codePointAt(0)!.toString(16)).join("-");
+                      return (
+                        <>
+                          <img
+                            src={`https://cdn.jsdelivr.net/gh/twitter/twemoji@14/assets/svg/${codepoints}.svg`}
+                            width={24} height={24} alt={c.country}
+                            style={{ borderRadius: 2 }}
+                          />
+                          <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.08em", color: "var(--teal-500, #2E8B9A)", background: "var(--teal-50, #EBF4F6)", border: "1px solid var(--teal-200, #B8D8DE)", borderRadius: 4, padding: "2px 6px" }}>{iso.toUpperCase()}</span>
+                        </>
+                      );
+                    })()}
                   </div>
                   <div style={{ fontSize: 14, fontWeight: 600, color: "var(--text-primary, #1B4F5C)", marginBottom: 4 }}>{c.country}</div>
                   <div style={{ fontSize: 12, color: "var(--text-muted, #718096)" }}>{c.primary_languages.slice(0, 2).join(", ")}</div>
