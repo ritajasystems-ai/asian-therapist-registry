@@ -1,6 +1,7 @@
 "use client";
 import { useState, useCallback } from "react";
 import TurnstileWidget from "@/components/TurnstileWidget";
+import PasswordInput from "@/components/PasswordInput";
 import Link from "next/link";
 
 const ethnicities = ["Nepali","Indian","Sri Lankan","Pakistani","Bangladeshi","Chinese","Japanese","Korean","Filipino","Vietnamese","Thai","Indonesian","Malaysian","Singaporean","Other Asian"];
@@ -186,7 +187,7 @@ export default function ClinicianSignupPage() {
               </div>
               <div>
                 <label className="block text-xs font-medium uppercase tracking-wider mb-1.5" style={{ color: "var(--text-secondary)" }}>Password</label>
-                <input type="password" placeholder="Min 8 characters" value={password} onChange={e => setPassword(e.target.value)} required minLength={8} className="w-full border rounded-lg px-4 py-2.5 text-sm outline-none" style={{ borderColor: "var(--border)", background: "var(--ground)", color: "var(--text-primary)" }} />
+                <PasswordInput placeholder="Min 8 characters" value={password} onChange={e => setPassword(e.target.value)} required minLength={8} />
               </div>
               <TurnstileWidget onToken={onTurnstileToken} onExpire={() => setTurnstileToken("")} />
               {stepError && step === 1 && <p className="text-xs" style={{ color: "#E53E3E" }}>{stepError}</p>}

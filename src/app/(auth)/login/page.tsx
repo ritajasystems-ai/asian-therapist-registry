@@ -3,6 +3,7 @@ import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import PasswordInput from "@/components/PasswordInput";
 
 function LoginForm() {
   const [tab, setTab] = useState<"patient" | "clinician">("patient");
@@ -99,11 +100,9 @@ function LoginForm() {
               <label className="text-xs font-medium uppercase tracking-wider" style={{ color: "var(--text-secondary)" }}>Password</label>
               <Link href="/forgot-password" className="text-xs no-underline" style={{ color: "var(--teal-500)" }}>Forgot password?</Link>
             </div>
-            <input
-              type="password" required placeholder="••••••••"
+            <PasswordInput
+              required placeholder="••••••••"
               value={password} onChange={(e) => setPassword(e.target.value)}
-              className="w-full border rounded-lg px-4 py-2.5 text-sm outline-none"
-              style={{ borderColor: "var(--border)", background: "var(--ground)", color: "var(--text-primary)" }}
             />
           </div>
           <button

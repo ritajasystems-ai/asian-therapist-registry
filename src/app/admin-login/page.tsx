@@ -2,6 +2,7 @@
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import PasswordInput from "@/components/PasswordInput";
 
 function AdminLoginForm() {
   const [email, setEmail] = useState("");
@@ -64,10 +65,10 @@ function AdminLoginForm() {
               <label style={{ display: "block", fontSize: 10, fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase", color: "#526070", marginBottom: 6 }}>
                 Password
               </label>
-              <input
-                type="password" required placeholder="••••••••••"
+              <PasswordInput
+                required placeholder="••••••••••"
                 value={password} onChange={(e) => setPassword(e.target.value)}
-                style={{ width: "100%", background: "#0F1623", border: "1px solid #2E4055", borderRadius: 8, padding: "10px 14px", fontSize: 13, color: "#E8EDF3", outline: "none", boxSizing: "border-box" }}
+                style={{ background: "#0F1623", border: "1px solid #2E4055", fontSize: 13, color: "#E8EDF3" }}
               />
             </div>
             <button

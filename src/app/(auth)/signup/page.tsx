@@ -3,6 +3,7 @@ import { useState, useCallback } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import TurnstileWidget from "@/components/TurnstileWidget";
+import PasswordInput from "@/components/PasswordInput";
 
 const issues = ["Anxiety","Family stress","Depression","Trauma","Identity","Relationship","Work stress","Immigration","Grief","ADHD","Sleep","Eating"];
 
@@ -82,7 +83,7 @@ export default function PatientSignupPage() {
               </div>
               <div>
                 <label className="block text-xs font-medium uppercase tracking-wider mb-1.5" style={{ color: "var(--text-secondary)" }}>Password</label>
-                <input type="password" placeholder="Min 8 characters" value={password} onChange={e => setPassword(e.target.value)} className="w-full border rounded-lg px-4 py-2.5 text-sm outline-none" style={{ borderColor: "var(--border)", background: "var(--ground)", color: "var(--text-primary)" }} />
+                <PasswordInput placeholder="Min 8 characters" value={password} onChange={e => setPassword(e.target.value)} />
               </div>
               <TurnstileWidget onToken={onTurnstileToken} onExpire={() => setTurnstileToken("")} />
               {error && <p className="text-xs" style={{ color: "#E53E3E" }}>{error}</p>}
