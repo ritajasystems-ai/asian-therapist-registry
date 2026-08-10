@@ -90,6 +90,7 @@ export async function POST(req: NextRequest) {
     linkedin_url: linkedin_url ?? null,
     youtube_url: youtube_url ?? null,
     tiktok_url: tiktok_url ?? null,
+    country: serve_global ? "Global" : (countries_served?.[0] ?? "Other"),
     subscription_tier: plan === "featured" ? "featured" : plan === "professional" ? "professional" : "free",
     verification_status: "pending",
     accepting_patients: true,
