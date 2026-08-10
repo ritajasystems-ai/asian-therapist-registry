@@ -64,8 +64,6 @@ export async function POST(req: NextRequest) {
 
   const { error } = await admin.from("clinicians").insert({
     user_id: user.id,
-    email: user.email,
-    full_name: fullName,
     slug,
     clinician_type: clinician_type ?? "psychologist",
     degree: degree ?? null,
@@ -99,6 +97,9 @@ export async function POST(req: NextRequest) {
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
+
+  // Update profile account_type to clinician (step 1 creates it as 'patient')
+  await admin.from("profiles").update({ account_type: "clinician", full_name: fullName }).eq("id", user.id);
 
   return NextResponse.json({ ok: true, slug });
 }
