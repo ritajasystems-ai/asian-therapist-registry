@@ -36,7 +36,10 @@ export default function TherapistsIndexPage() {
                   padding: "16px 18px", transition: "border-color 0.15s",
                   cursor: "pointer",
                 }}>
-                  <div style={{ fontSize: 24, marginBottom: 6 }}>{c.flag}</div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
+                    <span style={{ fontSize: 22 }}>{c.flag}</span>
+                    <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.08em", color: "var(--teal-500, #2E8B9A)", background: "var(--teal-50, #EBF4F6)", border: "1px solid var(--teal-200, #B8D8DE)", borderRadius: 4, padding: "2px 6px" }}>{[...c.flag].map(ch => String.fromCharCode(ch.codePointAt(0)! - 127397)).join("")}</span>
+                  </div>
                   <div style={{ fontSize: 14, fontWeight: 600, color: "var(--text-primary, #1B4F5C)", marginBottom: 4 }}>{c.country}</div>
                   <div style={{ fontSize: 12, color: "var(--text-muted, #718096)" }}>{c.primary_languages.slice(0, 2).join(", ")}</div>
                   <div style={{ marginTop: 8, display: "flex", gap: 4, flexWrap: "wrap" }}>
