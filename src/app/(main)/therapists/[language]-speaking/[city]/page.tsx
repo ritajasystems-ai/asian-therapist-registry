@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import type { Metadata } from "next";
-import { getAdminSupabase } from "@/lib/admin-auth";
+import { tryGetAdminSupabase } from "@/lib/admin-auth";
 
 // language slug → display label
 const LANGUAGE_MAP: Record<string, string> = {
@@ -74,7 +74,8 @@ export default async function LanguageCityPage({
   if (!lang || !loc) notFound();
 
   // Fetch clinicians who list this language and serve this country/city
-  const admin = getAdminSupabase();
+  const admin = tryGetAdminSupabase();
+  if (!admin) return <div style={{ padding: 40, textAlign: "center" }}>Loading...</div>;
   const { data: clinicians } = await admin
     .from("clinicians")
     .select("full_name, slug, clinician_type, specialties, session_formats, fee_amount, fee_currency, bio, photo_url, subscription_tier, verification_status, languages_spoken, countries_served, city")

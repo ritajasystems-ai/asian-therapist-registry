@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { COUNTRY_BY_SLUG } from "@/lib/countries";
 import { getNeighbourhoods } from "@/lib/neighbourhoods";
-import { getAdminSupabase } from "@/lib/admin-auth";
+import { tryGetAdminSupabase } from "@/lib/admin-auth";
 import type { Metadata } from "next";
 
 interface PageProps {
@@ -35,7 +35,12 @@ export default async function CityPage({ params }: PageProps) {
 
   const cityName = unslug(citySlug);
   const neighbourhoods = getNeighbourhoods(countrySlug, citySlug);
-  const sb = getAdminSupabase();
+  const sb = tryGetAdminSupabase();
+  if (!sb) return (
+    <div style={{ maxWidth: 1100, margin: "0 auto", padding: "40px 24px 80px" }}>
+      <p>Loading...</p>
+    </div>
+  );
 
   const { data: clinicians } = await sb
     .from("clinicians")

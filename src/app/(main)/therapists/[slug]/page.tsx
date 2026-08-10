@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import InquiryForm from "@/components/InquiryForm";
-import { getAdminSupabase } from "@/lib/admin-auth";
+import { tryGetAdminSupabase } from "@/lib/admin-auth";
 import { COUNTRY_BY_SLUG } from "@/lib/countries";
 import CountryPage from "./CountryPage";
 import { getPlatformSettings, isFreePremiumActive } from "@/lib/platform-settings";
@@ -21,7 +21,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     };
   }
   // clinician profile — fetch just the fields needed for title
-  const sb = getAdminSupabase();
+  const sb = tryGetAdminSupabase();
+  if (!sb) return { title: "AsianTherapist" };
   const { data: c } = await sb
     .from("clinicians")
     .select("full_name, clinician_type, city, country")
@@ -100,7 +101,8 @@ export default async function SlugPage({ params }: PageProps) {
   // ── Country page ─────────────────────────────────────────────────
   const country = COUNTRY_BY_SLUG[slug];
   if (country) {
-    const sb = getAdminSupabase();
+    const sb = tryGetAdminSupabase();
+    if (!sb) return <CountryPage country={country} clinicians={[]} />;
     const { data: clinicians } = await sb
       .from("clinicians")
       .select("id, slug, full_name, clinician_type, bio, city, country, languages, specialties, session_formats, fee_amount, fee_currency, accepting_patients, subscription_tier, verification_status, rating, review_count")
@@ -112,7 +114,8 @@ export default async function SlugPage({ params }: PageProps) {
   }
 
   // ── Clinician profile ─────────────────────────────────────────────
-  const sb = getAdminSupabase();
+  const sb = tryGetAdminSupabase();
+  if (!sb) notFound();
 
   const { data: c } = await sb
     .from("clinicians")

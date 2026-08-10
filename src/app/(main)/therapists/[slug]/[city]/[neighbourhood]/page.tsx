@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { COUNTRY_BY_SLUG } from "@/lib/countries";
 import { NEIGHBOURHOOD_BY_SLUG, getNeighbourhoods, getAllNeighbourhoodParams } from "@/lib/neighbourhoods";
-import { getAdminSupabase } from "@/lib/admin-auth";
+import { tryGetAdminSupabase } from "@/lib/admin-auth";
 import type { Metadata } from "next";
 
 interface PageProps {
@@ -44,17 +44,17 @@ export default async function NeighbourhoodPage({ params }: PageProps) {
   if (!n || !country) notFound();
 
   const cityName = unslug(citySlug);
-  const sb = getAdminSupabase();
+  const sb = tryGetAdminSupabase();
 
   // Query clinicians in this city — neighbourhood-level filtering on DB is unreliable
   // so we pull city-level results and show them with neighbourhood context
-  const { data: clinicians } = await sb
+  const { data: clinicians } = sb ? await sb
     .from("clinicians")
     .select("id, slug, full_name, clinician_type, bio, city, country, languages, specialties, session_formats, fee_amount, fee_currency, accepting_patients, subscription_tier, verification_status, rating, review_count")
     .eq("verification_status", "verified")
     .ilike("city", cityName)
     .order("subscription_tier", { ascending: false })
-    .limit(20);
+    .limit(20) : { data: null };
 
   const list = clinicians ?? [];
 

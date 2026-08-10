@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
-import { getAdminSupabase } from "@/lib/admin-auth";
+import { tryGetAdminSupabase } from "@/lib/admin-auth";
 
 const ethnicities = ["South Asian","East Asian","Southeast Asian","Central Asian","South Indian","Filipino","Vietnamese","Pakistani","Bangladeshi","Sri Lankan","Nepali","Diaspora"];
 const specialties = ["Anxiety & stress","Depression","Trauma & PTSD","Cultural identity","Family conflict","Immigration stress","ADHD","Couples therapy","Grief & loss","Academic pressure"];
@@ -14,7 +14,23 @@ function avatarUrl(photoUrl: string | null, name: string | null): string {
 }
 
 export default async function HomePage() {
-  const sb = getAdminSupabase();
+  const sb = tryGetAdminSupabase();
+  if (!sb) {
+    return (
+      <>
+        <Suspense fallback={null}><Header /></Suspense>
+        <main>
+          <section style={{ background: "var(--teal-700)" }} className="py-12 md:py-20 px-4 md:px-6">
+            <div className="max-w-screen-xl mx-auto text-center">
+              <h1 className="font-serif text-3xl md:text-5xl text-white font-normal mb-4">Mental health care that understands your culture</h1>
+              <Link href="/search" className="inline-block px-6 py-3 rounded-lg text-white font-medium text-sm no-underline mt-4" style={{ background: "var(--saffron)" }}>Find a therapist →</Link>
+            </div>
+          </section>
+        </main>
+        <Footer />
+      </>
+    );
+  }
   const [{ count: clinicianCount }, { data: featuredClinicians }] = await Promise.all([
     sb.from("clinicians").select("id", { count: "exact", head: true }).eq("verification_status", "verified"),
     sb.from("clinicians").select("id, slug, full_name, clinician_type, city, country, languages, specialties, fee_amount, fee_currency, accepting_patients, rating, review_count, photo_url, ethnicity")

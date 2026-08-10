@@ -6,12 +6,26 @@ const ADMIN_EMAILS = (process.env.ADMIN_EMAILS ?? "bhattapsychotherapy@gmail.com
   .split(",")
   .map((e) => e.trim().toLowerCase());
 
+function makeClient() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "";
+  if (!url || !key) return null;
+  try {
+    return createServiceClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } });
+  } catch {
+    return null;
+  }
+}
+
 export function getAdminSupabase() {
-  return createServiceClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    { auth: { autoRefreshToken: false, persistSession: false } }
-  );
+  const client = makeClient();
+  if (!client) throw new Error("Supabase env vars not configured");
+  return client;
+}
+
+/** Returns null instead of throwing — safe to call in static page generation */
+export function tryGetAdminSupabase() {
+  return makeClient();
 }
 
 export async function requireAdmin() {
