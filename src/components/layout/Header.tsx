@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
+import { useRouter, usePathname, useSearchParams } from "next/navigation";
 
 const quickFilters = [
   { label: "All types", value: "all" },
@@ -13,10 +14,40 @@ const quickFilters = [
 ];
 
 export default function Header() {
-  const [activeFilter, setActiveFilter] = useState("all");
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const [activeFilter, setActiveFilter] = useState(searchParams.get("type") ?? "all");
   const [query, setQuery] = useState("");
   const [location, setLocation] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
+
+  function handleFilter(value: string) {
+    setActiveFilter(value);
+    const params = new URLSearchParams(searchParams.toString());
+    if (value === "all") {
+      params.delete("type");
+    } else if (["psychologist", "psychiatrist", "counsellor"].includes(value)) {
+      params.set("type", value);
+      params.delete("format");
+      params.delete("accepting");
+    } else if (value === "online") {
+      params.set("format", "online");
+      params.delete("type");
+      params.delete("accepting");
+    } else if (value === "in_person") {
+      params.set("format", "in_person");
+      params.delete("type");
+      params.delete("accepting");
+    } else if (value === "accepting") {
+      params.set("accepting", "true");
+      params.delete("type");
+      params.delete("format");
+    }
+    // If on a country/search page keep them there, otherwise go to search
+    const base = pathname.startsWith("/therapists/") || pathname === "/search" ? pathname : "/search";
+    router.push(`${base}?${params.toString()}`);
+  }
 
   return (
     <header style={{ background: "var(--teal-700)" }} className="sticky top-0 z-50 shadow-lg">
@@ -107,7 +138,7 @@ export default function Header() {
           {quickFilters.map((f) => (
             <button
               key={f.value}
-              onClick={() => setActiveFilter(f.value)}
+              onClick={() => handleFilter(f.value)}
               className="text-xs px-3 py-1 rounded-full border transition-colors whitespace-nowrap shrink-0"
               style={
                 activeFilter === f.value

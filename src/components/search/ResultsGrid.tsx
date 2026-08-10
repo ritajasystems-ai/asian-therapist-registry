@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
+import { useSearchParams } from "next/navigation";
 
 type DbClinician = {
   id: string;
@@ -118,6 +119,18 @@ function FilterSheet({ open, onClose }: { open: boolean; onClose: () => void }) 
 
 export default function ResultsGrid({ dbClinicians, mobile }: { dbClinicians: DbClinician[] | null; mobile?: boolean }) {
   const [filterOpen, setFilterOpen] = useState(false);
+  const searchParams = useSearchParams();
+  const typeFilter = searchParams.get("type");
+  const formatFilter = searchParams.get("format");
+  const acceptingFilter = searchParams.get("accepting");
+
+  const filteredClinicians = (dbClinicians ?? []).filter(c => {
+    if (typeFilter && c.clinician_type !== typeFilter) return false;
+    if (formatFilter === "online" && !c.session_formats?.includes("online")) return false;
+    if (formatFilter === "in_person" && !c.session_formats?.includes("in-person") && !c.session_formats?.includes("in_person")) return false;
+    if (acceptingFilter === "true" && !c.accepting_patients) return false;
+    return true;
+  });
 
   const header = (count: number | string) => (
     <div className="flex items-center justify-between mb-4 gap-3">
@@ -146,13 +159,13 @@ export default function ResultsGrid({ dbClinicians, mobile }: { dbClinicians: Db
     </div>
   );
 
-  if (dbClinicians && dbClinicians.length > 0) {
+  if (filteredClinicians.length > 0) {
     return (
       <div>
         {mobile && <FilterSheet open={filterOpen} onClose={() => setFilterOpen(false)} />}
-        {header(dbClinicians.length)}
+        {header(filteredClinicians.length)}
         <div className="flex flex-col gap-3">
-          {dbClinicians.map((c) => (
+          {filteredClinicians.map((c) => (
             <Link key={c.id} href={`/therapists/${c.slug}`} className="no-underline block">
               <div className="rounded-2xl border transition-shadow hover:shadow-md"
                 style={{
