@@ -2,7 +2,7 @@ import Link from "next/link";
 
 const patientLinks: [string, string][] = [
   ["Find a therapist", "/therapists"],
-  ["How it works", "/about"],
+  ["How it works", "/about#how-it-works"],
   ["Crisis resources", "/blog/mental-health-crisis-resources-asia"],
   ["FAQ", "/about#faq"],
 ];
@@ -16,7 +16,6 @@ const clinicianLinks: [string, string][] = [
 
 const companyLinks: [string, string][] = [
   ["About us", "/about"],
-  ["Our mission", "/about"],
   ["Blog", "/blog"],
   ["Contact", "mailto:hello@asiantherapist.app"],
   ["Press", "mailto:hello@asiantherapist.app"],

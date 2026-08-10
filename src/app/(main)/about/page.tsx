@@ -38,7 +38,7 @@ export default function AboutPage() {
       </section>
 
       {/* HOW IT WORKS */}
-      <section className="py-16 px-6" style={{ background: "var(--surface)" }}>
+      <section id="how-it-works" className="py-16 px-6" style={{ background: "var(--surface)" }}>
         <div className="max-w-3xl mx-auto">
           <h2 className="font-serif text-2xl font-normal mb-6" style={{ color: "var(--text-primary)" }}>How it works</h2>
           <div className="flex flex-col gap-6">
