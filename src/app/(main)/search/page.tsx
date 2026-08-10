@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { createClient } from "@supabase/supabase-js";
 import FilterPanel from "@/components/search/FilterPanel";
 import RightSidebar from "@/components/search/RightSidebar";
@@ -30,13 +31,13 @@ export default async function SearchPage() {
       {/* Desktop: sidebar | results | right-sidebar */}
       <div className="hidden md:grid gap-6" style={{ gridTemplateColumns: "260px 1fr 280px", alignItems: "start" }}>
         <FilterPanel />
-        <ResultsGrid dbClinicians={dbClinicians} />
+        <Suspense fallback={null}><ResultsGrid dbClinicians={dbClinicians} /></Suspense>
         <RightSidebar />
       </div>
 
       {/* Mobile layout: results + filter drawer trigger */}
       <div className="md:hidden">
-        <ResultsGrid dbClinicians={dbClinicians} mobile />
+        <Suspense fallback={null}><ResultsGrid dbClinicians={dbClinicians} mobile /></Suspense>
       </div>
     </div>
   );

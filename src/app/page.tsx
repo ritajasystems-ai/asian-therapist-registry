@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
@@ -31,7 +32,7 @@ export default async function HomePage() {
   ];
   return (
     <>
-      <Header />
+      <Suspense fallback={null}><Header /></Suspense>
       <main>
         {/* HERO */}
         <section style={{ background: "var(--teal-700)" }} className="py-12 md:py-20 px-4 md:px-6">
