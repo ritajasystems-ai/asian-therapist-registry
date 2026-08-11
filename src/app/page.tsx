@@ -120,58 +120,131 @@ export default async function HomePage() {
           </div>
         </section>
 
-        {/* FEATURED CLINICIANS */}
-        <section className="py-10 md:py-16 px-4 md:px-6" style={{ background: "var(--ground)" }}>
-          <div className="max-w-screen-xl mx-auto">
-            <div className="flex items-center justify-between mb-8">
-              <div>
-                <h2 className="font-serif text-2xl font-normal" style={{ color: "var(--text-primary)" }}>Featured clinicians</h2>
-                <p className="text-sm mt-1" style={{ color: "var(--text-muted)" }}>Verified professionals this week</p>
-              </div>
-              <Link href="/search" className="text-sm no-underline font-medium" style={{ color: "var(--teal-500)" }}>View all →</Link>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {featured.map((c) => {
-                const feeStr = c.fee_amount ? `${c.fee_currency ?? "NPR"} ${c.fee_amount.toLocaleString()}` : null;
-                const location = [c.city, c.country].filter(Boolean).join(", ");
-                const rating = c.rating ?? 0;
-                return (
-                  <Link key={c.id} href={`/therapists/${c.slug}`}
-                    className="no-underline block rounded-2xl border p-5 transition-shadow hover:shadow-lg"
-                    style={{ background: "var(--surface)", borderColor: "var(--border)", color: "inherit" }}>
-                    <div className="flex items-start gap-3 mb-3">
-                      <div className="relative shrink-0">
-                        <img src={avatarUrl(c.photo_url, c.full_name)} alt={c.full_name ?? ""} className="w-14 h-14 rounded-full object-cover" />
-                        <div className="absolute bottom-0 right-0 w-4 h-4 rounded-full border-2 flex items-center justify-center text-xs text-white" style={{ background: "var(--teal-500)", borderColor: "var(--surface)", fontSize: 9 }}>✓</div>
-                      </div>
-                      <div>
-                        <div className="font-serif text-base" style={{ color: "var(--text-primary)" }}>{c.full_name}</div>
-                        <div className="text-xs mt-0.5 capitalize" style={{ color: "var(--text-muted)" }}>{c.clinician_type}</div>
-                        {location && <div className="text-xs mt-0.5" style={{ color: "var(--text-muted)" }}>📍 {location}</div>}
-                      </div>
-                    </div>
-                    <div className="flex flex-wrap gap-1 mb-3">
-                      {(c.ethnicity ?? []).slice(0,1).map((e: string) => <span key={e} className="text-xs px-2 py-0.5 rounded-full" style={{ background: "var(--saffron-light)", color: "#7A4F0A" }}>{e}</span>)}
-                      {(c.languages ?? []).slice(0,2).map((l: string) => <span key={l} className="text-xs px-2 py-0.5 rounded-full" style={{ background: "#EEF2FF", color: "#3730A3" }}>{l}</span>)}
-                      {(c.specialties ?? []).slice(0,2).map((s: string) => <span key={s} className="text-xs px-2 py-0.5 rounded-full" style={{ background: "var(--teal-50)", color: "var(--teal-700)" }}>{s}</span>)}
-                    </div>
-                    <div className="flex items-center justify-between text-xs" style={{ color: "var(--text-muted)" }}>
-                      {rating > 0 ? <span><span style={{ color: "var(--saffron)" }}>{"★".repeat(Math.round(rating))}</span> {rating} ({c.review_count ?? 0})</span> : <span>New</span>}
-                      {feeStr && <span>{feeStr} / session</span>}
-                      <span className="flex items-center gap-1">
-                        <span className="w-1.5 h-1.5 rounded-full inline-block" style={{ background: c.accepting_patients ? "#48BB78" : "#FC8181" }}></span>
-                        {c.accepting_patients ? "Accepting" : "Limited"}
-                      </span>
-                    </div>
-                  </Link>
-                );
-              })}
-              {featured.length === 0 && (
-                <div className="col-span-3 text-center py-8 text-sm" style={{ color: "var(--text-muted)" }}>
-                  Verified clinicians coming soon. <Link href="/signup/clinician" style={{ color: "var(--teal-500)" }}>Join as a clinician →</Link>
+        {/* PATIENT EARLY-ACCESS NOTICE — shown while clinician numbers are low */}
+        {(clinicianCount ?? 0) < 10 && (
+          <section className="py-8 px-4 md:px-6" style={{ background: "var(--surface)" }}>
+            <div className="max-w-screen-xl mx-auto">
+              <div className="rounded-2xl px-6 py-5 flex flex-col sm:flex-row items-start sm:items-center gap-4"
+                style={{ background: "rgba(232,160,74,0.10)", border: "1.5px solid var(--saffron)" }}>
+                <div className="text-2xl">🌱</div>
+                <div className="flex-1">
+                  <div className="font-semibold text-sm mb-1" style={{ color: "var(--text-primary)" }}>
+                    We&apos;re just getting started — and growing fast
+                  </div>
+                  <p className="text-xs leading-relaxed" style={{ color: "var(--text-muted)" }}>
+                    AsianTherapist is a new platform. We&apos;re onboarding verified clinicians across Asia and the diaspora every week. Join the patient waitlist and we&apos;ll notify you the moment a clinician matching your background and language becomes available.
+                  </p>
                 </div>
-              )}
+                <Link href="/signup" className="shrink-0 px-5 py-2.5 rounded-xl text-sm font-semibold no-underline whitespace-nowrap"
+                  style={{ background: "var(--saffron)", color: "white" }}>
+                  Join waitlist →
+                </Link>
+              </div>
             </div>
+          </section>
+        )}
+
+        {/* FEATURED CLINICIANS — only show when we have enough to look credible */}
+        {featured.length >= 3 && (
+          <section className="py-10 md:py-16 px-4 md:px-6" style={{ background: "var(--ground)" }}>
+            <div className="max-w-screen-xl mx-auto">
+              <div className="flex items-center justify-between mb-8">
+                <div>
+                  <h2 className="font-serif text-2xl font-normal" style={{ color: "var(--text-primary)" }}>Featured clinicians</h2>
+                  <p className="text-sm mt-1" style={{ color: "var(--text-muted)" }}>Verified professionals this week</p>
+                </div>
+                <Link href="/search" className="text-sm no-underline font-medium" style={{ color: "var(--teal-500)" }}>View all →</Link>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                {featured.map((c) => {
+                  const feeStr = c.fee_amount ? `${c.fee_currency ?? "NPR"} ${c.fee_amount.toLocaleString()}` : null;
+                  const location = [c.city, c.country].filter(Boolean).join(", ");
+                  const rating = c.rating ?? 0;
+                  return (
+                    <Link key={c.id} href={`/therapists/${c.slug}`}
+                      className="no-underline block rounded-2xl border p-5 transition-shadow hover:shadow-lg"
+                      style={{ background: "var(--surface)", borderColor: "var(--border)", color: "inherit" }}>
+                      <div className="flex items-start gap-3 mb-3">
+                        <div className="relative shrink-0">
+                          <img src={avatarUrl(c.photo_url, c.full_name)} alt={c.full_name ?? ""} className="w-14 h-14 rounded-full object-cover" />
+                          <div className="absolute bottom-0 right-0 w-4 h-4 rounded-full border-2 flex items-center justify-center text-xs text-white" style={{ background: "var(--teal-500)", borderColor: "var(--surface)", fontSize: 9 }}>✓</div>
+                        </div>
+                        <div>
+                          <div className="font-serif text-base" style={{ color: "var(--text-primary)" }}>{c.full_name}</div>
+                          <div className="text-xs mt-0.5 capitalize" style={{ color: "var(--text-muted)" }}>{c.clinician_type}</div>
+                          {location && <div className="text-xs mt-0.5" style={{ color: "var(--text-muted)" }}>📍 {location}</div>}
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap gap-1 mb-3">
+                        {(c.ethnicity ?? []).slice(0,1).map((e: string) => <span key={e} className="text-xs px-2 py-0.5 rounded-full" style={{ background: "var(--saffron-light)", color: "#7A4F0A" }}>{e}</span>)}
+                        {(c.languages ?? []).slice(0,2).map((l: string) => <span key={l} className="text-xs px-2 py-0.5 rounded-full" style={{ background: "#EEF2FF", color: "#3730A3" }}>{l}</span>)}
+                        {(c.specialties ?? []).slice(0,2).map((s: string) => <span key={s} className="text-xs px-2 py-0.5 rounded-full" style={{ background: "var(--teal-50)", color: "var(--teal-700)" }}>{s}</span>)}
+                      </div>
+                      <div className="flex items-center justify-between text-xs" style={{ color: "var(--text-muted)" }}>
+                        {rating > 0 ? <span><span style={{ color: "var(--saffron)" }}>{"★".repeat(Math.round(rating))}</span> {rating} ({c.review_count ?? 0})</span> : <span>New</span>}
+                        {feeStr && <span>{feeStr} / session</span>}
+                        <span className="flex items-center gap-1">
+                          <span className="w-1.5 h-1.5 rounded-full inline-block" style={{ background: c.accepting_patients ? "#48BB78" : "#FC8181" }}></span>
+                          {c.accepting_patients ? "Accepting" : "Limited"}
+                        </span>
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* CLINICIAN RECRUITMENT BANNER — shown always, prominent when < 3 clinicians */}
+        <section className="py-10 md:py-14 px-4 md:px-6" style={{ background: "var(--ground)" }}>
+          <div className="max-w-screen-xl mx-auto">
+            <Link href="/signup/clinician" className="no-underline block rounded-2xl overflow-hidden group"
+              style={{ background: "linear-gradient(135deg, #1B4F5C 0%, #163F4A 100%)", color: "inherit" }}>
+              <div className="flex flex-col md:flex-row items-center gap-6 md:gap-10 p-7 md:p-10">
+                {/* Left: text */}
+                <div className="flex-1">
+                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold mb-4"
+                    style={{ background: "var(--saffron)", color: "white" }}>
+                    ✦ FREE — no credit card needed
+                  </div>
+                  <h3 className="font-serif text-2xl md:text-3xl font-normal text-white mb-3 leading-tight">
+                    Are you a psychologist or psychiatrist?<br className="hidden md:block" /> List your practice free.
+                  </h3>
+                  <p className="text-sm leading-relaxed mb-5" style={{ color: "rgba(255,255,255,0.7)" }}>
+                    Patients across 48 countries are actively searching for culturally matched care in your language. Be among the first verified clinicians in your area — your profile goes live within 24 hours.
+                  </p>
+                  <div className="flex flex-wrap gap-x-6 gap-y-2 mb-6">
+                    {["Profile live in 24 hrs", "Found by language & ethnicity", "Free forever · upgrade anytime"].map(pt => (
+                      <div key={pt} className="flex items-center gap-2 text-xs" style={{ color: "rgba(255,255,255,0.75)" }}>
+                        <span style={{ color: "#68D391", fontWeight: 700 }}>✓</span> {pt}
+                      </div>
+                    ))}
+                  </div>
+                  <div className="inline-flex items-center gap-3">
+                    <span className="inline-block px-6 py-3 rounded-xl text-sm font-semibold transition-opacity group-hover:opacity-90"
+                      style={{ background: "var(--saffron)", color: "white" }}>
+                      List my practice →
+                    </span>
+                    <span className="text-xs" style={{ color: "rgba(255,255,255,0.5)" }}>Takes 5 minutes</span>
+                  </div>
+                </div>
+                {/* Right: stat pills */}
+                <div className="flex md:flex-col gap-3 flex-wrap justify-center">
+                  {[
+                    { num: "48", label: "Countries" },
+                    { num: "20+", label: "Languages" },
+                    { num: "Free", label: "Always" },
+                  ].map(s => (
+                    <div key={s.label} className="rounded-xl px-5 py-4 text-center min-w-[80px]"
+                      style={{ background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.12)" }}>
+                      <div className="font-serif text-2xl text-white">{s.num}</div>
+                      <div className="text-xs mt-0.5" style={{ color: "rgba(255,255,255,0.5)" }}>{s.label}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </Link>
           </div>
         </section>
 
