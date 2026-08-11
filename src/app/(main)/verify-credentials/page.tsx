@@ -46,6 +46,9 @@ export default function VerifyCredentialsPage() {
           <p style={{ fontSize: 15, color: "var(--text-secondary)", lineHeight: 1.65, margin: "0 0 24px" }}>
             Our team will verify your license within 1–2 business days. You&apos;ll receive an email once approved and your profile goes live.
           </p>
+          <p style={{ fontSize: 13, color: "var(--text-muted)", margin: "0 0 24px", lineHeight: 1.6 }}>
+            Check your <strong style={{ color: "var(--text-secondary)" }}>spam or junk folder</strong> if the email doesn&apos;t arrive within a few minutes.
+          </p>
           <Link href="/dashboard/clinician" style={{ display: "inline-block", padding: "10px 24px", background: "var(--teal-700)", color: "#fff", borderRadius: 8, fontSize: 14, fontWeight: 600, textDecoration: "none" }}>
             Back to dashboard
           </Link>

@@ -1,8 +1,13 @@
 import Link from "next/link";
-import { requireAdmin } from "@/lib/admin-auth";
+import { requireAdmin, getAdminSupabase } from "@/lib/admin-auth";
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const email = await requireAdmin();
+  const sb = getAdminSupabase();
+  const { count: pendingUpgrades } = await sb
+    .from("upgrade_requests")
+    .select("id", { count: "exact", head: true })
+    .eq("status", "pending");
 
   const navSections = [
     {
@@ -15,6 +20,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       label: "Clinicians",
       items: [
         { href: "/admin/verification", icon: "✓", label: "Verification Queue" },
+        { href: "/admin/upgrade-requests", icon: "⬆️", label: "Upgrade Requests", badge: pendingUpgrades ?? 0 },
         { href: "/admin/clinicians", icon: "👤", label: "All Clinicians" },
       ],
     },
@@ -74,7 +80,12 @@ export default async function AdminLayout({ children }: { children: React.ReactN
                 <Link key={item.href} href={item.href}
                   style={{ display: "flex", alignItems: "center", gap: 9, padding: "7px 8px", borderRadius: 6, color: "#8CA0B5", fontSize: 13, textDecoration: "none", marginBottom: 1 }}>
                   <span style={{ fontSize: 14, width: 18, textAlign: "center" }}>{item.icon}</span>
-                  {item.label}
+                  <span style={{ flex: 1 }}>{item.label}</span>
+                  {"badge" in item && (item.badge as number) > 0 && (
+                    <span style={{ fontSize: 10, fontWeight: 700, background: "#F59E0B", color: "#fff", borderRadius: 10, padding: "1px 6px", lineHeight: "16px" }}>
+                      {item.badge as number}
+                    </span>
+                  )}
                 </Link>
               ))}
             </div>

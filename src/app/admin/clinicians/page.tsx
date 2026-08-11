@@ -6,7 +6,7 @@ export const revalidate = 0;
 async function getClinicians(status?: string, tier?: string) {
   const sb = getAdminSupabase();
   let q = sb.from("clinicians")
-    .select("id, slug, clinician_type, country, city, verification_status, subscription_tier, accepting_patients, years_experience, created_at")
+    .select("id, full_name, slug, clinician_type, country, city, verification_status, subscription_tier, accepting_patients, years_experience, created_at")
     .order("created_at", { ascending: false })
     .limit(100);
   if (status) q = q.eq("verification_status", status);
@@ -98,7 +98,7 @@ export default async function CliniciansPage({ searchParams }: { searchParams: P
               {clinicians.map((c: any) => (
                 <tr key={c.id}>
                   <td style={{ ...S.td, color: "#E8EDF3", fontWeight: 500 }}>
-                    {c.slug.split("-").map((w: string) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ")}
+                    {c.full_name ?? c.slug.split("-").map((w: string) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ")}
                   </td>
                   <td style={S.td}>{c.clinician_type}</td>
                   <td style={S.td}>{[c.city, c.country].filter(Boolean).join(", ")}</td>

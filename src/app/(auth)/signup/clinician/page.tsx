@@ -246,7 +246,20 @@ export default function ClinicianSignupPage() {
                 <PasswordInput placeholder="Min 8 characters" value={password} onChange={e => setPassword(e.target.value)} required minLength={8} />
               </div>
               <TurnstileWidget onToken={onTurnstileToken} onExpire={() => setTurnstileToken("")} />
-              {stepError && step === 1 && <p className="text-xs" style={{ color: "#E53E3E" }}>{stepError}</p>}
+              {stepError && step === 1 && (
+                <>
+                  <p className="text-xs" style={{ color: "#E53E3E" }}>{stepError}</p>
+                  <p className="text-xs mt-2" style={{ color: "var(--text-muted)" }}>
+                    Having trouble?{" "}
+                    <a
+                      href={`mailto:support@asiantherapist.app?subject=Signup%20error&body=Hi%2C%20I%20tried%20to%20create%20a%20clinician%20account%20but%20got%20this%20error%3A%20${encodeURIComponent(stepError)}%0A%0AMy%20email%3A%20`}
+                      style={{ color: "var(--teal-500)" }}
+                    >
+                      Email us and we&apos;ll help →
+                    </a>
+                  </p>
+                </>
+              )}
               <button type="submit" disabled={submitting} className="w-full py-3 rounded-lg text-white font-medium text-sm mt-1" style={{ background: "var(--teal-700)", opacity: submitting ? 0.7 : 1 }}>
                 {submitting ? "Creating account…" : "Continue →"}
               </button>

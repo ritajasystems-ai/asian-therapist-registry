@@ -1,6 +1,7 @@
 import { requireAdmin, getAdminSupabase } from "@/lib/admin-auth";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import DeleteButton from "./DeleteButton";
 
 export const revalidate = 0;
 
@@ -37,6 +38,7 @@ export default async function ClinicianDetailPage({ params }: { params: Promise<
         <Link href="/admin/clinicians" style={{ color: "#526070", textDecoration: "none", fontSize: 13 }}>← Clinicians</Link>
         <div style={{ fontSize: 15, fontWeight: 600, color: "#E8EDF3" }}>{name}</div>
         <Link href={`/therapists/${c.slug}`} target="_blank" style={{ marginLeft: "auto", fontSize: 12, color: "#2E8B9A", textDecoration: "none" }}>View public profile ↗</Link>
+        <DeleteButton id={c.id} />
       </div>
 
       <div style={S.content}>
