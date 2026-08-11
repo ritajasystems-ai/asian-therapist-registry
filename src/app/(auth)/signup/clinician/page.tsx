@@ -70,7 +70,27 @@ export default function ClinicianSignupPage() {
   const [tiktokUrl, setTiktokUrl] = useState("");
   const [plan, setPlan] = useState("professional");
   const [promoCode, setPromoCode] = useState("");
+  const [promoApplied, setPromoApplied] = useState(false);
   const [turnstileToken, setTurnstileToken] = useState("");
+
+  const LAUNCH_CODE = "LAUNCH1MONTH";
+
+  const handlePlanSelect = (val: string) => {
+    setPlan(val);
+    if (val !== "free" && !promoApplied) {
+      setPromoCode(LAUNCH_CODE);
+    }
+    if (val === "free") {
+      setPromoCode("");
+      setPromoApplied(false);
+    }
+  };
+
+  const applyPromo = () => {
+    if (promoCode.trim().toUpperCase() === LAUNCH_CODE) {
+      setPromoApplied(true);
+    }
+  };
   const onTurnstileToken = useCallback((t: string) => setTurnstileToken(t), []);
 
   const toggle = (arr: string[], set: (v: string[]) => void, val: string) =>
@@ -578,17 +598,65 @@ export default function ClinicianSignupPage() {
             <h2 className="font-serif text-xl font-normal mb-1" style={{ color: "var(--text-primary)" }}>Choose your plan</h2>
             <p className="text-sm mb-6" style={{ color: "var(--text-muted)" }}>Start free, upgrade when you&apos;re ready. Cancel anytime.</p>
 
-            <div className="mb-6">
-              <label className="block text-xs font-medium uppercase tracking-wider mb-1.5" style={{ color: "var(--text-secondary)" }}>Promo code <span style={{ color: "var(--text-muted)", textTransform: "none", fontWeight: 400 }}>(optional)</span></label>
-              <input type="text" placeholder="Have a code? Enter it here"
-                value={promoCode} onChange={e => setPromoCode(e.target.value)}
-                className="w-full border rounded-lg px-4 py-2.5 text-sm outline-none uppercase"
-                style={{ borderColor: "var(--border)", background: "var(--ground)", color: "var(--text-primary)" }} />
-            </div>
+            {plan !== "free" && (
+              <div className="mb-6">
+                {/* Launch offer banner — auto-shown when paid plan selected */}
+                {!promoApplied && (
+                  <div className="rounded-xl p-4 mb-3 flex items-center gap-3"
+                    style={{ background: "rgba(232,160,74,0.12)", border: "1.5px solid var(--saffron)" }}>
+                    <span style={{ fontSize: 22 }}>🎁</span>
+                    <div className="flex-1">
+                      <div className="text-sm font-semibold mb-0.5" style={{ color: "var(--text-primary)" }}>
+                        Launch offer — 1 month free!
+                      </div>
+                      <div className="text-xs" style={{ color: "var(--text-muted)" }}>
+                        Code <span className="font-mono font-bold" style={{ color: "var(--saffron)" }}>{LAUNCH_CODE}</span> is pre-applied. Hit Apply to redeem.
+                      </div>
+                    </div>
+                    <button onClick={applyPromo}
+                      className="shrink-0 px-4 py-2 rounded-lg text-sm font-semibold"
+                      style={{ background: "var(--saffron)", color: "white", border: "none", cursor: "pointer" }}>
+                      Apply
+                    </button>
+                  </div>
+                )}
+
+                {/* Applied confirmation */}
+                {promoApplied && (
+                  <div className="rounded-xl p-3 mb-3 flex items-center gap-3"
+                    style={{ background: "rgba(72,187,120,0.10)", border: "1.5px solid #48BB78" }}>
+                    <span style={{ color: "#48BB78", fontSize: 18, fontWeight: 700 }}>✓</span>
+                    <div className="text-sm font-medium" style={{ color: "#48BB78" }}>
+                      1 month free applied! You won&apos;t be charged for 30 days.
+                    </div>
+                    <button onClick={() => { setPromoApplied(false); setPromoCode(""); }}
+                      className="ml-auto text-xs" style={{ color: "var(--text-muted)", background: "none", border: "none", cursor: "pointer" }}>
+                      Remove
+                    </button>
+                  </div>
+                )}
+
+                {/* Manual code entry */}
+                <label className="block text-xs font-medium uppercase tracking-wider mb-1.5" style={{ color: "var(--text-secondary)" }}>
+                  Promo code <span style={{ color: "var(--text-muted)", textTransform: "none", fontWeight: 400 }}>(optional)</span>
+                </label>
+                <div className="flex gap-2">
+                  <input type="text" placeholder="Enter code"
+                    value={promoCode} onChange={e => { setPromoCode(e.target.value); setPromoApplied(false); }}
+                    className="flex-1 border rounded-lg px-4 py-2.5 text-sm outline-none uppercase"
+                    style={{ borderColor: promoApplied ? "#48BB78" : "var(--border)", background: "var(--ground)", color: "var(--text-primary)" }} />
+                  <button onClick={applyPromo} type="button"
+                    className="px-4 py-2.5 rounded-lg text-sm font-medium"
+                    style={{ background: "var(--teal-700)", color: "white", border: "none", cursor: "pointer" }}>
+                    Apply
+                  </button>
+                </div>
+              </div>
+            )}
 
             <div className="flex flex-col gap-3 mb-6">
               {planOptions.map((p) => (
-                <button key={p.value} onClick={() => setPlan(p.value)}
+                <button key={p.value} onClick={() => handlePlanSelect(p.value)}
                   className="border rounded-xl p-4 text-left transition-all w-full"
                   style={plan === p.value ? { borderColor: "#1B4F5C", borderWidth: 2, background: "rgba(27,79,92,0.15)", boxShadow: "0 0 0 2px rgba(27,79,92,0.3)" } : { borderColor: "var(--border)", borderWidth: 1, background: "transparent" }}>
                   <div className="flex items-start justify-between mb-2">
