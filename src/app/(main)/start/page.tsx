@@ -132,7 +132,7 @@ const COUNTRIES: Record<string, CountryData> = {
     ]},
 };
 
-const COUNTRY_ORDER = ["NP","IN","BD","PK","LK","SG","MY","PH","ID","TH","HK","JP","KR","GB","AU","NZ","CA","US","AE","DE","NL"];
+const COUNTRY_ORDER = ["NP","IN","BD","PK","LK","SG","MY","PH","ID","TH","HK","JP","KR"];
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
