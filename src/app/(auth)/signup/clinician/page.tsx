@@ -74,7 +74,7 @@ export default function ClinicianSignupPage() {
   const [showLaunchBanner, setShowLaunchBanner] = useState(false);
   const [turnstileToken, setTurnstileToken] = useState("");
 
-  const LAUNCH_CODE = "LAUNCH1MONTH";
+  const LAUNCH_CODE = "LAUNCH6MONTHS";
 
   const handlePlanSelect = (val: string) => {
     setPlan(val);
@@ -599,18 +599,27 @@ export default function ClinicianSignupPage() {
         {step === 4 && (
           <>
             <h2 className="font-serif text-xl font-normal mb-1" style={{ color: "var(--text-primary)" }}>Choose your plan</h2>
-            <p className="text-sm mb-6" style={{ color: "var(--text-muted)" }}>Start free, upgrade when you&apos;re ready. Cancel anytime.</p>
+            <p className="text-sm mb-4" style={{ color: "var(--text-muted)" }}>6 months free for early clinicians — no credit card needed.</p>
+
+            {/* What happens after notice — always visible */}
+            <div className="rounded-xl p-3 mb-5 flex gap-3 items-start"
+              style={{ background: "rgba(46,139,154,0.08)", border: "1px solid rgba(46,139,154,0.2)" }}>
+              <span style={{ fontSize: 16, marginTop: 1 }}>ℹ️</span>
+              <div className="text-xs leading-relaxed" style={{ color: "var(--text-muted)" }}>
+                <strong style={{ color: "var(--text-secondary)" }}>After 6 months:</strong> your profile automatically drops to the <strong>Free basic listing</strong> — still visible in search, just without priority ranking and verified badge. You can upgrade anytime from your dashboard. No surprise charges ever.
+              </div>
+            </div>
 
             {plan !== "free" && (
-              <div className="mb-6">
-                {/* Auto-shown launch offer banner — only when user just switched to a paid plan */}
+              <div className="mb-5">
+                {/* Auto-shown launch offer banner */}
                 {showLaunchBanner && (
                   <div className="rounded-xl p-4 mb-3 flex items-center gap-3"
                     style={{ background: "rgba(232,160,74,0.12)", border: "1.5px solid var(--saffron)" }}>
                     <span style={{ fontSize: 22 }}>🎁</span>
                     <div className="flex-1">
                       <div className="text-sm font-semibold mb-0.5" style={{ color: "var(--text-primary)" }}>
-                        Launch offer — 1 month free!
+                        Launch offer — 6 months Professional free!
                       </div>
                       <div className="text-xs" style={{ color: "var(--text-muted)" }}>
                         Code <span className="font-mono font-bold" style={{ color: "var(--saffron)" }}>{LAUNCH_CODE}</span> is ready. Hit Apply to redeem.
@@ -630,7 +639,7 @@ export default function ClinicianSignupPage() {
                     style={{ background: "rgba(72,187,120,0.10)", border: "1.5px solid #48BB78" }}>
                     <span style={{ color: "#48BB78", fontSize: 18, fontWeight: 700 }}>✓</span>
                     <div className="text-sm font-medium" style={{ color: "#48BB78" }}>
-                      1 month free applied — you won&apos;t be charged for 30 days.
+                      6 months Professional free — after that, drops to Free plan automatically.
                     </div>
                     <button onClick={() => { setPromoApplied(false); setPromoCode(""); setShowLaunchBanner(false); }}
                       className="ml-auto text-xs" style={{ color: "var(--text-muted)", background: "none", border: "none", cursor: "pointer" }}>
@@ -639,7 +648,7 @@ export default function ClinicianSignupPage() {
                   </div>
                 )}
 
-                {/* Manual code entry — single Apply button here only */}
+                {/* Manual code entry */}
                 {!promoApplied && (
                   <>
                     <label className="block text-xs font-medium uppercase tracking-wider mb-1.5" style={{ color: "var(--text-secondary)" }}>
