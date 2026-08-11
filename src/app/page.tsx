@@ -41,8 +41,8 @@ export default async function HomePage() {
   ]);
   const featured = featuredClinicians ?? [];
   const stats = [
-    { num: "50", label: "Countries covered" },
-    { num: "16", label: "Languages" },
+    { num: "48", label: "Countries covered" },
+    { num: "20+", label: "Languages" },
     { num: "Free", label: "For patients" },
     { num: clinicianCount ? `${clinicianCount}` : "Growing", label: "Clinicians listed" },
   ];
@@ -184,7 +184,7 @@ export default async function HomePage() {
             <div>
               <h2 className="font-serif text-2xl font-normal text-white mb-2">Are you a psychologist or psychiatrist?</h2>
               <p className="text-sm max-w-lg leading-relaxed" style={{ color: "rgba(255,255,255,0.7)" }}>
-                Join Asia&apos;s most trusted cultural mental health directory. Free basic listing, upgrade when you&apos;re ready. Reach patients across 50 countries who are actively looking for someone like you.
+                Join Asia&apos;s most trusted cultural mental health directory. Free basic listing, upgrade when you&apos;re ready. Reach patients across 48 countries who are actively looking for someone like you.
               </p>
             </div>
             <Link href="/signup/clinician" className="shrink-0 px-6 py-3 rounded-lg text-white font-medium text-sm no-underline" style={{ background: "var(--saffron)" }}>

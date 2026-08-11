@@ -3,7 +3,9 @@ import { useState } from "react";
 
 const ethnicities = ["South Asian","East Asian","Southeast Asian","Central Asian","Diaspora","Mixed"];
 const languages = [
-  "Nepali", "Hindi", "Mandarin", "Bengali", "Tagalog", "Tamil", "Urdu",
+  "Nepali","Hindi","Mandarin","Cantonese","Bengali","Urdu","Punjabi",
+  "Tamil","Telugu","Marathi","Korean","Japanese","Tagalog","Vietnamese",
+  "Thai","Malay","Indonesian","Sinhala","Burmese","Farsi","Khmer",
 ];
 const specialties = [
   "Anxiety & stress", "Depression", "Trauma & PTSD",

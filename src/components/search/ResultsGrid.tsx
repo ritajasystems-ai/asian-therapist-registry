@@ -53,7 +53,7 @@ function locationLabel(c: DbClinician) {
 
 function FilterSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const ethnicities = ["South Asian","East Asian","Southeast Asian","Central Asian","Diaspora"];
-  const languages = ["Nepali","Hindi","Mandarin","Bengali","Tagalog","Tamil","Urdu"];
+  const languages = ["Nepali","Hindi","Mandarin","Cantonese","Bengali","Urdu","Punjabi","Tamil","Telugu","Korean","Japanese","Tagalog","Vietnamese","Thai","Malay","Indonesian","Sinhala","Burmese","Farsi","Marathi"];
   const specialties = ["Anxiety & stress","Depression","Trauma & PTSD","Family & couples","ADHD","Immigration stress","Cultural identity"];
 
   if (!open) return null;
