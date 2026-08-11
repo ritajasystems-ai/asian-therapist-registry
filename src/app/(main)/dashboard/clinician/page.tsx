@@ -173,7 +173,7 @@ export default async function ClinicianDashboard() {
             <div className="text-sm font-medium mb-1" style={{ color: "var(--teal-700)" }}>{tierLabel}</div>
             <div className="text-xs mb-3" style={{ color: "var(--text-muted)" }}>{tierPrice}</div>
             {c.subscription_tier !== "featured" && (
-              <Link href="/for-clinicians" className="block w-full text-center text-xs py-2 rounded-lg no-underline" style={{ background: "var(--saffron)", color: "white" }}>
+              <Link href="/pricing" className="block w-full text-center text-xs py-2 rounded-lg no-underline" style={{ background: "var(--saffron)", color: "white" }}>
                 Upgrade plan →
               </Link>
             )}

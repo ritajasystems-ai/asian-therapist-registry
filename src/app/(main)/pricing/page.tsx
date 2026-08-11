@@ -36,8 +36,10 @@ const plans = [
       "Review badge on profile",
       "Monthly performance stats",
     ],
-    cta: "Start Professional",
-    href: "/signup/clinician?plan=professional",
+    cta: "Upgrade to Professional",
+    href: "mailto:support@asiantherapist.app?subject=Upgrade%20to%20Professional&body=Hi%2C%20I%20would%20like%20to%20upgrade%20my%20listing%20to%20Professional%20plan.",
+    newCta: "New? Sign up free",
+    newHref: "/signup/clinician?plan=professional",
     highlight: true,
   },
   {
@@ -54,8 +56,10 @@ const plans = [
       "Priority support",
       "Quarterly profile review call",
     ],
-    cta: "Get Featured",
-    href: "/signup/clinician?plan=featured",
+    cta: "Upgrade to Featured",
+    href: "mailto:support@asiantherapist.app?subject=Upgrade%20to%20Featured&body=Hi%2C%20I%20would%20like%20to%20upgrade%20my%20listing%20to%20Featured%20plan.",
+    newCta: "New? Sign up free",
+    newHref: "/signup/clinician?plan=featured",
     highlight: false,
   },
 ];
@@ -125,7 +129,7 @@ export default function PricingPage() {
                 ))}
               </ul>
             </div>
-            <div className="p-6 pt-0">
+            <div className="p-6 pt-0 flex flex-col gap-2">
               <Link
                 href={plan.href}
                 className="block w-full text-center text-sm font-medium py-3 rounded-xl no-underline transition-opacity hover:opacity-90"
@@ -137,6 +141,15 @@ export default function PricingPage() {
               >
                 {plan.cta}
               </Link>
+              {"newHref" in plan && (
+                <Link
+                  href={(plan as any).newHref}
+                  className="block w-full text-center text-xs py-2 rounded-xl no-underline"
+                  style={{ color: plan.highlight ? "rgba(255,255,255,0.55)" : "var(--text-muted)" }}
+                >
+                  {(plan as any).newCta}
+                </Link>
+              )}
             </div>
           </div>
         ))}
