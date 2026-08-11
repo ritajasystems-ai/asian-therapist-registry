@@ -4,7 +4,20 @@ import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import { tryGetAdminSupabase } from "@/lib/admin-auth";
 
-const ethnicities = ["South Asian","East Asian","Southeast Asian","Central Asian","South Indian","Filipino","Vietnamese","Pakistani","Bangladeshi","Sri Lankan","Nepali","Diaspora"];
+const ethnicities: { label: string; flag: string }[] = [
+  { label: "South Asian",     flag: "🇮🇳" },
+  { label: "East Asian",      flag: "🇨🇳" },
+  { label: "Southeast Asian", flag: "🇹🇭" },
+  { label: "Central Asian",   flag: "🇰🇿" },
+  { label: "South Indian",    flag: "🇮🇳" },
+  { label: "Filipino",        flag: "🇵🇭" },
+  { label: "Vietnamese",      flag: "🇻🇳" },
+  { label: "Pakistani",       flag: "🇵🇰" },
+  { label: "Bangladeshi",     flag: "🇧🇩" },
+  { label: "Sri Lankan",      flag: "🇱🇰" },
+  { label: "Nepali",          flag: "🇳🇵" },
+  { label: "Diaspora",        flag: "🌏" },
+];
 const specialties = ["Anxiety & stress","Depression","Trauma & PTSD","Cultural identity","Family conflict","Immigration stress","ADHD","Couples therapy","Grief & loss","Academic pressure"];
 
 function avatarUrl(photoUrl: string | null, name: string | null): string {
@@ -76,7 +89,7 @@ export default async function HomePage() {
             </div>
             <div className="flex flex-wrap justify-center gap-2 mt-6">
               {["Nepali","South Indian","Chinese","Filipino","Pakistani","Bengali","Sri Lankan","Vietnamese"].map((e) => (
-                <Link key={e} href={`/search?ethnicity=${e}`} className="text-xs px-3 py-1.5 rounded-full border no-underline hover:bg-white/10 transition-colors" style={{ borderColor: "rgba(255,255,255,0.2)", color: "rgba(255,255,255,0.8)" }}>{e}</Link>
+                <Link key={e} href={`/search?ethnicity=${encodeURIComponent(e)}`} className="text-xs px-3 py-1.5 rounded-full border no-underline hover:bg-white/10 transition-colors" style={{ borderColor: "rgba(255,255,255,0.2)", color: "rgba(255,255,255,0.8)" }}>{e}</Link>
               ))}
             </div>
           </div>
@@ -156,9 +169,9 @@ export default async function HomePage() {
             <p className="text-sm mb-8" style={{ color: "var(--text-muted)" }}>Find a therapist who shares your cultural heritage</p>
             <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-3">
               {ethnicities.map((e) => (
-                <Link key={e} href={`/search?ethnicity=${e}`} className="rounded-xl border p-4 text-center no-underline transition-colors hover:shadow-md" style={{ borderColor: "var(--border)", color: "var(--text-secondary)", background: "var(--ground)" }}>
-                  <div className="text-2xl mb-2">🌏</div>
-                  <div className="text-xs font-medium">{e}</div>
+                <Link key={e.label} href={`/search?ethnicity=${e.label}`} className="rounded-xl border p-4 text-center no-underline transition-colors hover:shadow-md" style={{ borderColor: "var(--border)", color: "var(--text-secondary)", background: "var(--ground)" }}>
+                  <div className="text-2xl mb-2">{e.flag}</div>
+                  <div className="text-xs font-medium">{e.label}</div>
                 </Link>
               ))}
             </div>
