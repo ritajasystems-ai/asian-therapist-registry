@@ -325,6 +325,161 @@ function getRecommendation(a: Answers): Recommendation {
 
 // ── Step components ───────────────────────────────────────────────────────────
 
+// All countries searchable (Asian grid + diaspora countries)
+const ALL_SEARCHABLE = [
+  ...COUNTRY_ORDER,
+  "GB","AU","NZ","CA","US","AE","DE","NL",
+].map(code => ({ code, ...COUNTRIES[code] })).concat([
+  // extra countries not in COUNTRIES map — name/flag only, no helpline data
+]);
+
+// Include every key from COUNTRIES for search
+const SEARCH_POOL = Object.entries(COUNTRIES).map(([code, d]) => ({ code, name: d.name, flag: d.flag }));
+
+function CountryStep({
+  selected, onSelect, onNext,
+}: { selected: string; onSelect: (code: string) => void; onNext: () => void }) {
+  const [query, setQuery] = useState("");
+
+  // If a country is locked, show the locked state
+  const locked = selected && selected !== "";
+  const lockedData = locked ? (COUNTRIES[selected] ?? { name: "Other", flag: "🌍" }) : null;
+
+  // Filter logic: show grid countries when no query; filter all when searching
+  const filtered = query.trim().length === 0
+    ? null  // show grid
+    : SEARCH_POOL.filter(c =>
+        c.name.toLowerCase().includes(query.trim().toLowerCase()) ||
+        c.code.toLowerCase().includes(query.trim().toLowerCase())
+      ).slice(0, 8);
+
+  const handleSelect = (code: string) => {
+    onSelect(code);
+    setQuery("");
+  };
+
+  return (
+    <>
+      <div style={{ fontFamily: "Georgia, serif", fontSize: 21, fontWeight: 400, marginBottom: 6, lineHeight: 1.35, color: "var(--text-primary)" }}>
+        Which country are you in?
+      </div>
+      <p style={{ fontSize: 13, color: "var(--text-muted)", marginBottom: 16, lineHeight: 1.6 }}>
+        This lets us show the right crisis helplines and therapists near you.
+      </p>
+
+      {/* Search bar */}
+      {!locked && (
+        <div style={{ position: "relative", marginBottom: 14 }}>
+          <span style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", fontSize: 15, pointerEvents: "none", color: "var(--text-muted)" }}>🔍</span>
+          <input
+            autoFocus
+            type="text"
+            placeholder="Type your country…"
+            value={query}
+            onChange={e => setQuery(e.target.value)}
+            style={{
+              width: "100%", boxSizing: "border-box",
+              padding: "11px 12px 11px 36px",
+              borderRadius: 12, fontSize: 14,
+              border: "1.5px solid var(--border)",
+              background: "var(--surface)",
+              color: "var(--text-primary)",
+              outline: "none",
+            }}
+            onFocus={e => (e.target.style.borderColor = "var(--teal-500)")}
+            onBlur={e => (e.target.style.borderColor = "var(--border)")}
+          />
+        </div>
+      )}
+
+      {/* Locked state */}
+      {locked && lockedData && (
+        <div style={{
+          display: "flex", alignItems: "center", justifyContent: "space-between",
+          padding: "14px 16px", borderRadius: 14, marginBottom: 14,
+          border: "2px solid var(--teal-500)", background: "rgba(46,125,140,0.10)",
+        }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+            <span style={{ fontSize: 28 }}>{lockedData.flag}</span>
+            <div>
+              <div style={{ fontSize: 15, fontWeight: 600, color: "var(--teal-500)" }}>{lockedData.name}</div>
+              <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 1 }}>Tap to change</div>
+            </div>
+          </div>
+          <button
+            onClick={() => { onSelect(""); setQuery(""); }}
+            style={{
+              background: "transparent", border: "1.5px solid var(--border)",
+              borderRadius: 8, padding: "5px 10px", fontSize: 12,
+              color: "var(--text-muted)", cursor: "pointer",
+            }}
+          >Change</button>
+        </div>
+      )}
+
+      {/* Search results dropdown */}
+      {!locked && filtered !== null && (
+        <div style={{ marginBottom: 12, borderRadius: 12, border: "1px solid var(--border)", overflow: "hidden" }}>
+          {filtered.length === 0 ? (
+            <div style={{ padding: "12px 14px", fontSize: 13, color: "var(--text-muted)" }}>
+              No match — try "Other country" below
+            </div>
+          ) : filtered.map(c => (
+            <button key={c.code} onClick={() => handleSelect(c.code)} style={{
+              width: "100%", display: "flex", alignItems: "center", gap: 12,
+              padding: "11px 14px", border: "none", borderBottom: "1px solid var(--border)",
+              background: "var(--surface)", cursor: "pointer", textAlign: "left",
+            }}>
+              <span style={{ fontSize: 20 }}>{c.flag}</span>
+              <span style={{ fontSize: 14, color: "var(--text-primary)", fontWeight: 500 }}>{c.name}</span>
+              <span style={{ marginLeft: "auto", fontSize: 11, color: "var(--text-muted)" }}>{c.code}</span>
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* Asian country grid (shown when no search query and not locked) */}
+      {!locked && filtered === null && (
+        <>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8, marginBottom: 10 }}>
+            {COUNTRY_ORDER.map(code => {
+              const c = COUNTRIES[code];
+              return (
+                <button key={code} onClick={() => handleSelect(code)} style={{
+                  padding: "10px 6px", borderRadius: 12,
+                  border: "1.5px solid var(--border)",
+                  background: "var(--surface)",
+                  cursor: "pointer", textAlign: "center", transition: "all 0.12s",
+                }}>
+                  <div style={{ fontSize: 22, marginBottom: 3 }}>{c.flag}</div>
+                  <div style={{ fontSize: 11, color: "var(--text-secondary)", lineHeight: 1.2 }}>{c.name}</div>
+                </button>
+              );
+            })}
+          </div>
+          <button onClick={() => handleSelect("OTHER")} style={{
+            width: "100%", padding: "11px", borderRadius: 12, marginBottom: 4,
+            border: "1.5px solid var(--border)",
+            background: "var(--surface)",
+            cursor: "pointer", fontSize: 13, color: "var(--text-secondary)",
+          }}>🌍 Other country</button>
+        </>
+      )}
+
+      {/* Not locked yet: also show Other in search results footer */}
+      {!locked && filtered !== null && (
+        <button onClick={() => handleSelect("OTHER")} style={{
+          width: "100%", padding: "11px", borderRadius: 12, marginBottom: 4,
+          border: "1.5px solid var(--border)", background: "var(--surface)",
+          cursor: "pointer", fontSize: 13, color: "var(--text-secondary)",
+        }}>🌍 Other / not listed</button>
+      )}
+
+      <NavButtons step={0} onNext={onNext} nextDisabled={!selected} />
+    </>
+  );
+}
+
 function ProgressBar({ step, total }: { step: number; total: number }) {
   return (
     <div style={{ display: "flex", gap: 4, marginBottom: 28 }}>
@@ -676,38 +831,11 @@ export default function StartPage() {
 
               {/* ── Step 0: Country ── */}
               {step === 0 && (
-                <>
-                  <div style={{ fontFamily: "Georgia, serif", fontSize: 21, fontWeight: 400, marginBottom: 6, lineHeight: 1.35, color: "var(--text-primary)" }}>
-                    Which country are you in?
-                  </div>
-                  <p style={{ fontSize: 13, color: "var(--text-muted)", marginBottom: 20, lineHeight: 1.6 }}>
-                    This lets us show you the right crisis helplines and therapists in your area.
-                  </p>
-                  <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8, marginBottom: 16 }}>
-                    {COUNTRY_ORDER.map(code => {
-                      const c = COUNTRIES[code];
-                      const sel = answers.country === code;
-                      return (
-                        <button key={code} onClick={() => set("country", code)} style={{
-                          padding: "10px 6px", borderRadius: 12,
-                          border: sel ? "2px solid var(--teal-500)" : "1.5px solid var(--border)",
-                          background: sel ? "rgba(46,125,140,0.12)" : "var(--surface)",
-                          cursor: "pointer", textAlign: "center", transition: "all 0.15s",
-                        }}>
-                          <div style={{ fontSize: 22, marginBottom: 4 }}>{c.flag}</div>
-                          <div style={{ fontSize: 11, fontWeight: sel ? 600 : 400, color: sel ? "var(--teal-500)" : "var(--text-secondary)", lineHeight: 1.2 }}>{c.name}</div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                  <button onClick={() => set("country", "OTHER")} style={{
-                    width: "100%", padding: "11px", borderRadius: 12, marginBottom: 4,
-                    border: answers.country === "OTHER" ? "2px solid var(--teal-500)" : "1.5px solid var(--border)",
-                    background: answers.country === "OTHER" ? "rgba(46,125,140,0.12)" : "var(--surface)",
-                    cursor: "pointer", fontSize: 13, color: "var(--text-secondary)",
-                  }}>🌍 Other country</button>
-                  <NavButtons step={step} onNext={next} nextDisabled={!answers.country} />
-                </>
+                <CountryStep
+                  selected={answers.country}
+                  onSelect={(code) => { set("country", code); }}
+                  onNext={next}
+                />
               )}
 
               {/* ── Step 1: For whom ── */}
