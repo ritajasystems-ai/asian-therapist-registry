@@ -744,7 +744,7 @@ export default function ClinicianSignupPage() {
               <div className="text-xs font-medium uppercase tracking-wider mb-3" style={{ color: "var(--text-secondary)" }}>What happens next</div>
               <div className="flex flex-col gap-3">
                 {[
-                  ["✉️","Check your email","We sent a confirmation and a link to verify your credentials."],
+                  ["✉️","Check your email","We sent a confirmation to <strong>" + email.trim() + "</strong>. If you don't see it in a minute, check your spam or junk folder."],
                   ["🔍","Admin review","Once you submit your license number, our team verifies within 1–2 business days."],
                   ["🌏","Go live","Your profile is published — clients across Asia can find and message you."],
                   ["📬","Routine check-in","Every 3 months we send a quick ping to confirm you&apos;re still accepting clients."],
