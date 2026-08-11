@@ -3,9 +3,141 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
+// ── Country data ──────────────────────────────────────────────────────────────
+
+type HelplineEntry = {
+  org: string;
+  number: string;
+  hours: string;
+  whatsapp?: string;
+  chat?: string;
+  note?: string;
+};
+
+type CountryData = {
+  name: string;
+  flag: string;
+  emergency: string; // police/ambulance
+  lines: HelplineEntry[];
+};
+
+const COUNTRIES: Record<string, CountryData> = {
+  NP: { name: "Nepal", flag: "🇳🇵", emergency: "100 (police) · 102 (ambulance)",
+    lines: [
+      { org: "1166 National Helpline (TPO Nepal)", number: "1166", hours: "8 AM – 6 PM daily", note: "Government-backed. Not 24/7." },
+      { org: "TPO Nepal Crisis Line", number: "+977 16600102005", hours: "8 AM – 8 PM daily", whatsapp: "+977 9847386158" },
+    ]},
+  IN: { name: "India", flag: "🇮🇳", emergency: "112 (all emergencies)",
+    lines: [
+      { org: "KIRAN — Ministry of Social Justice (Govt)", number: "1800-599-0019", hours: "24/7 · Free · 13 languages" },
+      { org: "Vandrevala Foundation", number: "1860-266-2345", hours: "24/7", chat: "vandrevalafoundation.com" },
+      { org: "iCall (TISS)", number: "9152987821", hours: "Mon–Sat, 8 AM–10 PM" },
+    ]},
+  BD: { name: "Bangladesh", flag: "🇧🇩", emergency: "999 (police & ambulance)",
+    lines: [
+      { org: "Kaan Pete Roi", number: "01779-554391", hours: "Evenings only", note: "No 24/7 line available. If after hours → go to nearest hospital ER." },
+      { org: "NIMH (National Institute of Mental Health)", number: "09118171", hours: "Office hours only" },
+    ]},
+  PK: { name: "Pakistan", flag: "🇵🇰", emergency: "15 (police) · 1122 (rescue)",
+    lines: [
+      { org: "Umang Mental Health Helpline", number: "0311-7786264", hours: "24/7" },
+      { org: "Umang (alternate)", number: "042-35765751", hours: "24/7" },
+    ]},
+  LK: { name: "Sri Lanka", flag: "🇱🇰", emergency: "119 (police) · 110 (ambulance)",
+    lines: [
+      { org: "Govt Mental Health Helpline", number: "1926", hours: "24/7 · Free" },
+      { org: "1333 Crisis Support Line", number: "1333", hours: "24/7 · Anonymous" },
+      { org: "Sumithrayo", number: "0707 308 308", hours: "24/7", whatsapp: "0767 520 620" },
+    ]},
+  GB: { name: "United Kingdom", flag: "🇬🇧", emergency: "999 (all emergencies) · 112",
+    lines: [
+      { org: "Samaritans", number: "116 123", hours: "24/7 · Free · Does not appear on phone bill" },
+      { org: "Shout Crisis Text Line", number: "Text SHOUT to 85258", hours: "24/7 · Text only" },
+      { org: "NHS 111 (mental health option)", number: "111", hours: "24/7 · Select 'mental health'" },
+    ]},
+  AU: { name: "Australia", flag: "🇦🇺", emergency: "000 (all emergencies)",
+    lines: [
+      { org: "Lifeline", number: "13 11 14", hours: "24/7", whatsapp: "0477 13 11 14 (text)", chat: "lifeline.org.au" },
+      { org: "Beyond Blue", number: "1300 22 4636", hours: "24/7" },
+      { org: "Suicide Call Back Service", number: "1300 659 467", hours: "24/7" },
+    ]},
+  CA: { name: "Canada", flag: "🇨🇦", emergency: "911 (all emergencies)",
+    lines: [
+      { org: "9-8-8 Suicide Crisis Helpline (Federal)", number: "9-8-8", hours: "24/7 · Call or text · English & French" },
+    ]},
+  US: { name: "USA", flag: "🇺🇸", emergency: "911 (all emergencies)",
+    lines: [
+      { org: "988 Suicide & Crisis Lifeline (Federal)", number: "988", hours: "24/7 · Call, text, or chat", chat: "988lifeline.org" },
+      { org: "Crisis Text Line", number: "Text HOME to 741741", hours: "24/7 · Text only" },
+    ]},
+  AE: { name: "UAE", flag: "🇦🇪", emergency: "999 (all emergencies) · 998 (ambulance)",
+    lines: [
+      { org: "800-HOPE National Line", number: "800-4673", hours: "24/7" },
+      { org: "800-SAKINA (Abu Dhabi DoH)", number: "800-725462", hours: "24/7 · Arabic & English" },
+      { org: "Dubai Mental Health Hotline", number: "800-506", hours: "24/7" },
+    ]},
+  SG: { name: "Singapore", flag: "🇸🇬", emergency: "999 (police) · 995 (ambulance)",
+    lines: [
+      { org: "Samaritans of Singapore (SOS)", number: "1767", hours: "24/7", whatsapp: "9151 1767" },
+      { org: "IMH Emergency Line", number: "6389 2000", hours: "24/7 · Government psychiatric hospital" },
+    ]},
+  MY: { name: "Malaysia", flag: "🇲🇾", emergency: "999 (all emergencies)",
+    lines: [
+      { org: "Befrienders KL", number: "03-7627 2929", hours: "24/7" },
+      { org: "Talian Kasih (Welfare Dept, Govt)", number: "15999", hours: "24/7" },
+    ]},
+  NZ: { name: "New Zealand", flag: "🇳🇿", emergency: "111 (all emergencies)",
+    lines: [
+      { org: "1737 National Helpline (Govt)", number: "1737", hours: "24/7 · Call or text" },
+      { org: "Lifeline NZ", number: "0800 543 354", hours: "24/7" },
+    ]},
+  HK: { name: "Hong Kong", flag: "🇭🇰", emergency: "999 (all emergencies)",
+    lines: [
+      { org: "The Samaritans (multilingual)", number: "2382 0000", hours: "24/7 · English, Cantonese, Mandarin, Tagalog, Hindi" },
+      { org: "Samaritan Befrienders HK", number: "2389 2222", hours: "24/7", whatsapp: "5779 7356" },
+    ]},
+  JP: { name: "Japan", flag: "🇯🇵", emergency: "110 (police) · 119 (ambulance)",
+    lines: [
+      { org: "TELL Lifeline (English)", number: "03-5774-0992", hours: "9 AM–11 PM daily", chat: "telljp.com", note: "Primary English line in Japan." },
+      { org: "Inochi no Denwa (Japanese)", number: "0570-783-556", hours: "24/7 (charged rate)" },
+    ]},
+  KR: { name: "South Korea", flag: "🇰🇷", emergency: "112 (police) · 119 (ambulance)",
+    lines: [
+      { org: "Ministry of Health & Welfare Crisis Line", number: "129", hours: "24/7" },
+      { org: "LifeLine Korea", number: "1588-9191", hours: "24/7" },
+    ]},
+  PH: { name: "Philippines", flag: "🇵🇭", emergency: "911 (all emergencies)",
+    lines: [
+      { org: "NCMH Crisis Hotline (Govt)", number: "1553", hours: "24/7 · Free" },
+      { org: "NCMH (Globe/TM mobile)", number: "0917-899-8727", hours: "24/7" },
+    ]},
+  ID: { name: "Indonesia", flag: "🇮🇩", emergency: "112 (all emergencies)",
+    lines: [
+      { org: "Ministry of Health Crisis Line", number: "119 ext. 8", hours: "24/7" },
+    ]},
+  TH: { name: "Thailand", flag: "🇹🇭", emergency: "191 (police) · 1669 (ambulance)",
+    lines: [
+      { org: "DMH Mental Health Hotline (Govt)", number: "1323", hours: "24/7" },
+      { org: "Tourist Police (English)", number: "1155", hours: "24/7" },
+    ]},
+  DE: { name: "Germany", flag: "🇩🇪", emergency: "110 (police) · 112 (ambulance)",
+    lines: [
+      { org: "Telefonseelsorge", number: "0800 111 0 111", hours: "24/7 · Free", chat: "online.telefonseelsorge.de" },
+      { org: "Telefonseelsorge (alternate)", number: "0800 111 0 222", hours: "24/7 · Free" },
+    ]},
+  NL: { name: "Netherlands", flag: "🇳🇱", emergency: "112 (all emergencies)",
+    lines: [
+      { org: "113 Zelfmoordpreventie (Govt)", number: "0800-0113", hours: "24/7 · Free · Dutch & English", chat: "113.nl" },
+      { org: "113 (short number)", number: "113", hours: "24/7" },
+    ]},
+};
+
+const COUNTRY_ORDER = ["NP","IN","BD","PK","LK","SG","MY","PH","ID","TH","HK","JP","KR","GB","AU","NZ","CA","US","AE","DE","NL"];
+
 // ── Types ────────────────────────────────────────────────────────────────────
 
 type Answers = {
+  country: string;
   forWhom: string;
   crisis: string;
   concern: string[];
@@ -27,12 +159,7 @@ type Recommendation = {
 
 function getRecommendation(a: Answers): Recommendation {
   if (a.crisis === "yes") {
-    return {
-      type: "crisis",
-      title: "Please reach out for immediate support",
-      reason: "What you're feeling right now matters. You don't have to handle this alone — there are people available right now who want to help.",
-      specialties: [],
-    };
+    return { type: "crisis", title: "Please reach out for immediate support", reason: "", specialties: [] };
   }
 
   const hasTrauma  = a.concern.includes("fear");
@@ -291,7 +418,7 @@ function NavButtons({
 
 // ── Result card ───────────────────────────────────────────────────────────────
 
-function ResultCard({ rec, onRestart }: { rec: Recommendation; onRestart: () => void }) {
+function ResultCard({ rec, onRestart, country }: { rec: Recommendation; onRestart: () => void; country: string }) {
   const router = useRouter();
   const typeColors: Record<string, string> = {
     crisis: "#E53E3E",
@@ -309,42 +436,83 @@ function ResultCard({ rec, onRestart }: { rec: Recommendation; onRestart: () => 
   };
 
   if (rec.type === "crisis") {
+    const cd = country ? COUNTRIES[country] : null;
+    const hasLines = cd && cd.lines.length > 0;
     return (
       <div>
-        <div style={{
-          background: "rgba(229,62,62,0.10)", border: "2px solid #E53E3E",
-          borderRadius: 16, padding: "20px 20px 16px", marginBottom: 16,
-        }}>
-          <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color: "#E53E3E", marginBottom: 8 }}>
-            🚨 Immediate support
+        <div style={{ background: "rgba(229,62,62,0.10)", border: "2px solid #E53E3E", borderRadius: 16, padding: "20px 20px 16px", marginBottom: 12 }}>
+          <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color: "#E53E3E", marginBottom: 8 }}>🚨 Immediate support</div>
+          <div style={{ fontFamily: "Georgia, serif", fontSize: 18, marginBottom: 8, lineHeight: 1.4, color: "var(--text-primary)" }}>
+            Please reach out right now
           </div>
-          <div style={{ fontFamily: "Georgia, serif", fontSize: 18, marginBottom: 10, lineHeight: 1.4, color: "var(--text-primary)" }}>
-            {rec.title}
-          </div>
-          <p style={{ fontSize: 14, color: "var(--text-secondary)", lineHeight: 1.6, marginBottom: 16 }}>{rec.reason}</p>
-          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-            {[
-              { label: "iCall (India)", num: "9152987821" },
-              { label: "Vandrevala Foundation", num: "1860-2662-345" },
-              { label: "NIMHANS Helpline", num: "080-46110007" },
-              { label: "Nepal Mental Health", num: "1660-01-11944" },
-            ].map(h => (
-              <a key={h.num} href={`tel:${h.num.replace(/[^0-9+]/g, "")}`} style={{
-                display: "flex", justifyContent: "space-between", alignItems: "center",
-                padding: "10px 14px", borderRadius: 10, background: "var(--surface)",
-                border: "1px solid var(--border)", textDecoration: "none",
-              }}>
-                <span style={{ fontSize: 13, color: "var(--text-primary)" }}>{h.label}</span>
-                <span style={{ fontSize: 13, fontWeight: 600, color: "#E53E3E" }}>{h.num}</span>
+          <p style={{ fontSize: 13, color: "var(--text-secondary)", lineHeight: 1.6, marginBottom: 16 }}>
+            What you're feeling matters. You don't have to handle this alone — people are available to help you right now.
+          </p>
+
+          {/* Emergency always first */}
+          {cd && (
+            <div style={{ background: "#E53E3E", borderRadius: 10, padding: "10px 14px", marginBottom: 12, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <span style={{ fontSize: 13, color: "white", fontWeight: 600 }}>🚑 Emergency services ({cd.name})</span>
+              <span style={{ fontSize: 14, color: "white", fontWeight: 700 }}>{cd.emergency}</span>
+            </div>
+          )}
+
+          {/* Country helplines */}
+          {hasLines ? (
+            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+              {cd!.lines.map((h, i) => (
+                <div key={i} style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 10, padding: "10px 14px" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8, flexWrap: "wrap" }}>
+                    <span style={{ fontSize: 12, color: "var(--text-muted)", flex: 1 }}>{h.org}</span>
+                    <a href={`tel:${h.number.replace(/[^0-9+]/g, "")}`} style={{ fontSize: 14, fontWeight: 700, color: "#E53E3E", textDecoration: "none", whiteSpace: "nowrap" }}>{h.number}</a>
+                  </div>
+                  <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 4 }}>{h.hours}</div>
+                  {h.note && <div style={{ fontSize: 11, color: "#E8A04A", marginTop: 3 }}>⚠ {h.note}</div>}
+                  {h.whatsapp && (
+                    <div style={{ marginTop: 6 }}>
+                      <a href={`https://wa.me/${h.whatsapp.replace(/[^0-9+]/g, "")}`} style={{ fontSize: 11, color: "#25D366", fontWeight: 600, textDecoration: "none" }}>
+                        💬 WhatsApp: {h.whatsapp}
+                      </a>
+                    </div>
+                  )}
+                  {h.chat && (
+                    <div style={{ marginTop: 4, fontSize: 11, color: "var(--teal-500)" }}>🌐 {h.chat}</div>
+                  )}
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 10, padding: "14px" }}>
+              <p style={{ fontSize: 13, color: "var(--text-secondary)", lineHeight: 1.6, marginBottom: 8 }}>
+                We don't have a verified helpline for your country yet. Please:
+              </p>
+              <ul style={{ fontSize: 13, color: "var(--text-secondary)", lineHeight: 1.9, paddingLeft: 18 }}>
+                <li>Go to your nearest <strong>hospital emergency room</strong></li>
+                <li>Call your local <strong>police or emergency services</strong></li>
+                <li>Tell someone physically with you right now</li>
+              </ul>
+              <a href="https://findahelpline.com" target="_blank" rel="noopener noreferrer" style={{ display: "inline-block", marginTop: 10, fontSize: 12, color: "var(--teal-500)", fontWeight: 600 }}>
+                🌐 findahelpline.com — finds your local crisis line automatically
               </a>
-            ))}
+            </div>
+          )}
+
+          {/* Universal fallback note for partial-hours countries */}
+          {(country === "NP" || country === "BD" || country === "JP") && (
+            <div style={{ marginTop: 10, padding: "10px 14px", borderRadius: 10, background: "rgba(232,160,74,0.12)", border: "1px solid var(--saffron)", fontSize: 12, color: "var(--text-secondary)", lineHeight: 1.6 }}>
+              ⚠ If the helpline is not available right now — <strong>go directly to your nearest hospital emergency room</strong> or call your local police. Booking a therapist will not help you quickly enough right now.
+            </div>
+          )}
+
+          {/* Global fallback */}
+          <div style={{ marginTop: 12, padding: "10px 14px", borderRadius: 10, background: "var(--surface)", border: "1px solid var(--border)", fontSize: 12, color: "var(--text-muted)", lineHeight: 1.6 }}>
+            🌐 Also see <a href="https://findahelpline.com" target="_blank" rel="noopener noreferrer" style={{ color: "var(--teal-500)", fontWeight: 600 }}>findahelpline.com</a> — auto-detects your country and shows verified local lines
           </div>
         </div>
-        <button onClick={onRestart} style={{
-          width: "100%", padding: "12px", borderRadius: 12,
-          border: "1.5px solid var(--border)", background: "transparent",
-          color: "var(--text-secondary)", fontSize: 14, cursor: "pointer",
-        }}>← Start over</button>
+
+        <button onClick={onRestart} style={{ width: "100%", padding: "12px", borderRadius: 12, border: "1.5px solid var(--border)", background: "transparent", color: "var(--text-secondary)", fontSize: 14, cursor: "pointer" }}>
+          ← Start over
+        </button>
       </div>
     );
   }
@@ -413,13 +581,13 @@ function ResultCard({ rec, onRestart }: { rec: Recommendation; onRestart: () => 
 
 // ── Main wizard ───────────────────────────────────────────────────────────────
 
-const TOTAL_STEPS = 7; // 0=forWhom, 1=crisis, 2=concern, 3=duration, 4=severity, 5=before, 6=support
+const TOTAL_STEPS = 8; // 0=country, 1=forWhom, 2=crisis, 3=concern, 4=duration, 5=severity, 6=before, 7=support
 
 export default function StartPage() {
   const [step, setStep] = useState(0);
   const [done, setDone] = useState(false);
   const [answers, setAnswers] = useState<Answers>({
-    forWhom: "", crisis: "", concern: [], duration: "", severity: "", before: "", support: "",
+    country: "", forWhom: "", crisis: "", concern: [], duration: "", severity: "", before: "", support: "",
   });
 
   const set = (key: keyof Answers, val: string | string[]) =>
@@ -435,18 +603,17 @@ export default function StartPage() {
   };
 
   const next = () => {
-    // Skip steps based on answers
-    if (step === 1 && answers.crisis === "yes") { setDone(true); return; }
+    if (step === 2 && answers.crisis === "yes") { setDone(true); return; }
     if (step < TOTAL_STEPS - 1) setStep(s => s + 1);
     else setDone(true);
   };
   const back = () => setStep(s => Math.max(0, s - 1));
-  const restart = () => { setStep(0); setDone(false); setAnswers({ forWhom: "", crisis: "", concern: [], duration: "", severity: "", before: "", support: "" }); };
+  const restart = () => { setStep(0); setDone(false); setAnswers({ country: "", forWhom: "", crisis: "", concern: [], duration: "", severity: "", before: "", support: "" }); };
 
   const rec = done ? getRecommendation(answers) : null;
 
   const stepLabel = [
-    "Who is this for?", "Quick check", "What's happening?",
+    "Your location", "Who is this for?", "Quick check", "What's happening?",
     "How long?", "Day-to-day impact", "Previous support", "What feels right?",
   ][step];
 
@@ -498,7 +665,7 @@ export default function StartPage() {
               <div style={{ fontSize: 13, color: "var(--text-muted)", marginBottom: 20 }}>
                 Take 2 min to read this — it's built for your situation.
               </div>
-              <ResultCard rec={rec} onRestart={restart} />
+              <ResultCard rec={rec} onRestart={restart} country={answers.country} />
             </>
           ) : (
             <>
@@ -507,8 +674,44 @@ export default function StartPage() {
                 {stepLabel}
               </div>
 
-              {/* ── Step 0: For whom ── */}
+              {/* ── Step 0: Country ── */}
               {step === 0 && (
+                <>
+                  <div style={{ fontFamily: "Georgia, serif", fontSize: 21, fontWeight: 400, marginBottom: 6, lineHeight: 1.35, color: "var(--text-primary)" }}>
+                    Which country are you in?
+                  </div>
+                  <p style={{ fontSize: 13, color: "var(--text-muted)", marginBottom: 20, lineHeight: 1.6 }}>
+                    This lets us show you the right crisis helplines and therapists in your area.
+                  </p>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8, marginBottom: 16 }}>
+                    {COUNTRY_ORDER.map(code => {
+                      const c = COUNTRIES[code];
+                      const sel = answers.country === code;
+                      return (
+                        <button key={code} onClick={() => set("country", code)} style={{
+                          padding: "10px 6px", borderRadius: 12,
+                          border: sel ? "2px solid var(--teal-500)" : "1.5px solid var(--border)",
+                          background: sel ? "rgba(46,125,140,0.12)" : "var(--surface)",
+                          cursor: "pointer", textAlign: "center", transition: "all 0.15s",
+                        }}>
+                          <div style={{ fontSize: 22, marginBottom: 4 }}>{c.flag}</div>
+                          <div style={{ fontSize: 11, fontWeight: sel ? 600 : 400, color: sel ? "var(--teal-500)" : "var(--text-secondary)", lineHeight: 1.2 }}>{c.name}</div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <button onClick={() => set("country", "OTHER")} style={{
+                    width: "100%", padding: "11px", borderRadius: 12, marginBottom: 4,
+                    border: answers.country === "OTHER" ? "2px solid var(--teal-500)" : "1.5px solid var(--border)",
+                    background: answers.country === "OTHER" ? "rgba(46,125,140,0.12)" : "var(--surface)",
+                    cursor: "pointer", fontSize: 13, color: "var(--text-secondary)",
+                  }}>🌍 Other country</button>
+                  <NavButtons step={step} onNext={next} nextDisabled={!answers.country} />
+                </>
+              )}
+
+              {/* ── Step 1: For whom ── */}
+              {step === 1 && (
                 <>
                   <div style={{ fontFamily: "Georgia, serif", fontSize: 21, fontWeight: 400, marginBottom: 6, lineHeight: 1.35, color: "var(--text-primary)" }}>
                     Who are you finding help for?
@@ -517,19 +720,19 @@ export default function StartPage() {
                     This helps us personalise the questions.
                   </p>
                   {[
-                    { val: "self", icon: "🙋", label: "Myself", sublabel: "I'm looking for support for me" },
-                    { val: "child", icon: "🧒", label: "My child or teenager", sublabel: "Under 18" },
+                    { val: "self",    icon: "🙋", label: "Myself",                    sublabel: "I'm looking for support for me" },
+                    { val: "child",   icon: "🧒", label: "My child or teenager",       sublabel: "Under 18" },
                     { val: "partner", icon: "💑", label: "My partner / family member", sublabel: "An adult I care about" },
                   ].map(o => (
                     <OptionCard key={o.val} icon={o.icon} label={o.label} sublabel={o.sublabel}
                       selected={answers.forWhom === o.val} onClick={() => set("forWhom", o.val)} />
                   ))}
-                  <NavButtons step={step} onNext={next} nextDisabled={!answers.forWhom} />
+                  <NavButtons step={step} onBack={back} onNext={next} nextDisabled={!answers.forWhom} />
                 </>
               )}
 
-              {/* ── Step 1: Crisis gate ── */}
-              {step === 1 && (
+              {/* ── Step 2: Crisis gate ── */}
+              {step === 2 && (
                 <>
                   <div style={{ fontFamily: "Georgia, serif", fontSize: 21, fontWeight: 400, marginBottom: 6, lineHeight: 1.35, color: "var(--text-primary)" }}>
                     A quick, important check
@@ -538,7 +741,7 @@ export default function StartPage() {
                     Are you having thoughts of hurting yourself or ending your life right now?
                   </p>
                   {[
-                    { val: "yes", icon: "🆘", label: "Yes — I'm having these thoughts", sublabel: "We'll connect you to immediate help" },
+                    { val: "yes", icon: "🆘", label: "Yes — I'm having these thoughts",  sublabel: "We'll connect you to immediate help" },
                     { val: "no",  icon: "✅", label: "No — I'm not in immediate danger", sublabel: "Continue to find the right therapist" },
                   ].map(o => (
                     <OptionCard key={o.val} icon={o.icon} label={o.label} sublabel={o.sublabel}
@@ -548,8 +751,8 @@ export default function StartPage() {
                 </>
               )}
 
-              {/* ── Step 2: Concern ── */}
-              {step === 2 && (
+              {/* ── Step 3: Concern ── */}
+              {step === 3 && (
                 <>
                   <div style={{ fontFamily: "Georgia, serif", fontSize: 21, fontWeight: 400, marginBottom: 6, lineHeight: 1.35, color: "var(--text-primary)" }}>
                     What's been bothering you most?
@@ -558,12 +761,12 @@ export default function StartPage() {
                     Pick up to 2 that feel closest.
                   </p>
                   {[
-                    { val: "mood",          icon: "😔", label: "Low mood, emptiness, or hopelessness",         sublabel: "Depression, burnout, loss of meaning" },
-                    { val: "fear",          icon: "😰", label: "Fear, panic, flashbacks, or feeling unsafe",   sublabel: "Anxiety, trauma, OCD, PTSD" },
-                    { val: "focus",         icon: "🧩", label: "Focus, concentration, or thinking differently", sublabel: "ADHD, autism, sensory overwhelm" },
-                    { val: "relationships", icon: "💔", label: "Relationships, family pressure, or grief",      sublabel: "Family conflict, immigration, cultural identity" },
-                    { val: "severe",        icon: "🧠", label: "Serious or overwhelming symptoms",             sublabel: "Hearing things, unable to function, extreme mood swings" },
-                    { val: "unsure",        icon: "🤷", label: "Something feels off — I can't name it",        sublabel: "I just feel stuck or not myself" },
+                    { val: "mood",          icon: "😔", label: "Low mood, emptiness, or hopelessness",          sublabel: "Depression, burnout, loss of meaning" },
+                    { val: "fear",          icon: "😰", label: "Fear, panic, flashbacks, or feeling unsafe",    sublabel: "Anxiety, trauma, OCD, PTSD" },
+                    { val: "focus",         icon: "🧩", label: "Focus, concentration, or thinking differently",  sublabel: "ADHD, autism, sensory overwhelm" },
+                    { val: "relationships", icon: "💔", label: "Relationships, family pressure, or grief",       sublabel: "Family conflict, immigration, cultural identity" },
+                    { val: "severe",        icon: "🧠", label: "Serious or overwhelming symptoms",              sublabel: "Hearing things, unable to function, extreme mood swings" },
+                    { val: "unsure",        icon: "🤷", label: "Something feels off — I can't name it",         sublabel: "I just feel stuck or not myself" },
                   ].map(o => (
                     <OptionCard key={o.val} icon={o.icon} label={o.label} sublabel={o.sublabel}
                       selected={answers.concern.includes(o.val)} onClick={() => toggleConcern(o.val)} />
@@ -572,8 +775,8 @@ export default function StartPage() {
                 </>
               )}
 
-              {/* ── Step 3: Duration ── */}
-              {step === 3 && (
+              {/* ── Step 4: Duration ── */}
+              {step === 4 && (
                 <>
                   <div style={{ fontFamily: "Georgia, serif", fontSize: 21, fontWeight: 400, marginBottom: 6, lineHeight: 1.35, color: "var(--text-primary)" }}>
                     How long has this been going on?
@@ -582,9 +785,9 @@ export default function StartPage() {
                     Even a rough sense helps us match you better.
                   </p>
                   {[
-                    { val: "weeks",    icon: "📅", label: "Less than a month",              sublabel: "Something recent triggered this" },
-                    { val: "months",   icon: "🗓️",  label: "A few months",                  sublabel: "It's been building up" },
-                    { val: "year",     icon: "📆", label: "About a year or more",            sublabel: "It's been a long time" },
+                    { val: "weeks",    icon: "📅", label: "Less than a month",                sublabel: "Something recent triggered this" },
+                    { val: "months",   icon: "🗓️",  label: "A few months",                    sublabel: "It's been building up" },
+                    { val: "year",     icon: "📆", label: "About a year or more",              sublabel: "It's been a long time" },
                     { val: "lifelong", icon: "🧬", label: "Most of my life / since childhood", sublabel: "This feels like part of who I am" },
                   ].map(o => (
                     <OptionCard key={o.val} icon={o.icon} label={o.label} sublabel={o.sublabel}
@@ -594,8 +797,8 @@ export default function StartPage() {
                 </>
               )}
 
-              {/* ── Step 4: Severity ── */}
-              {step === 4 && (
+              {/* ── Step 5: Severity ── */}
+              {step === 5 && (
                 <>
                   <div style={{ fontFamily: "Georgia, serif", fontSize: 21, fontWeight: 400, marginBottom: 6, lineHeight: 1.35, color: "var(--text-primary)" }}>
                     How much is this affecting daily life?
@@ -604,10 +807,10 @@ export default function StartPage() {
                     Be honest — there's no wrong answer.
                   </p>
                   {[
-                    { val: "cant-function", icon: "🔴", label: "I can barely function",               sublabel: "Work, sleep, eating — everything is affected" },
+                    { val: "cant-function", icon: "🔴", label: "I can barely function",                sublabel: "Work, sleep, eating — everything is affected" },
                     { val: "struggling",    icon: "🟡", label: "It's difficult but I'm getting through", sublabel: "Manageable, but exhausting" },
-                    { val: "mostly-ok",     icon: "🟢", label: "Daily life is mostly okay",            sublabel: "It bothers me but I'm functioning" },
-                    { val: "unsure",        icon: "❓", label: "I'm honestly not sure",                sublabel: "Maybe I'm fine, maybe I'm not" },
+                    { val: "mostly-ok",     icon: "🟢", label: "Daily life is mostly okay",             sublabel: "It bothers me but I'm functioning" },
+                    { val: "unsure",        icon: "❓", label: "I'm honestly not sure",                 sublabel: "Maybe I'm fine, maybe I'm not" },
                   ].map(o => (
                     <OptionCard key={o.val} icon={o.icon} label={o.label} sublabel={o.sublabel}
                       selected={answers.severity === o.val} onClick={() => set("severity", o.val)} />
@@ -616,8 +819,8 @@ export default function StartPage() {
                 </>
               )}
 
-              {/* ── Step 5: Before ── */}
-              {step === 5 && (
+              {/* ── Step 6: Before ── */}
+              {step === 6 && (
                 <>
                   <div style={{ fontFamily: "Georgia, serif", fontSize: 21, fontWeight: 400, marginBottom: 6, lineHeight: 1.35, color: "var(--text-primary)" }}>
                     Have you seen a mental health professional before?
@@ -626,10 +829,10 @@ export default function StartPage() {
                     Your experience helps us find the right fit.
                   </p>
                   {[
-                    { val: "helped",  icon: "👍", label: "Yes — it helped",                            sublabel: "Looking to continue or find someone new" },
-                    { val: "bad",     icon: "😞", label: "Yes — it was a bad experience",              sublabel: "Didn't feel understood or culturally safe" },
-                    { val: "current", icon: "🔄", label: "Yes — I'm currently seeing someone",         sublabel: "Seeking a second opinion or specialist" },
-                    { val: "first",   icon: "🌱", label: "No — this is my first time",                 sublabel: "I've never sought help before" },
+                    { val: "helped",  icon: "👍", label: "Yes — it helped",                  sublabel: "Looking to continue or find someone new" },
+                    { val: "bad",     icon: "😞", label: "Yes — it was a bad experience",    sublabel: "Didn't feel understood or culturally safe" },
+                    { val: "current", icon: "🔄", label: "Yes — I'm currently seeing someone", sublabel: "Seeking a second opinion or specialist" },
+                    { val: "first",   icon: "🌱", label: "No — this is my first time",        sublabel: "I've never sought help before" },
                   ].map(o => (
                     <OptionCard key={o.val} icon={o.icon} label={o.label} sublabel={o.sublabel}
                       selected={answers.before === o.val} onClick={() => set("before", o.val)} />
@@ -638,8 +841,8 @@ export default function StartPage() {
                 </>
               )}
 
-              {/* ── Step 6: Support type ── */}
-              {step === 6 && (
+              {/* ── Step 7: Support type ── */}
+              {step === 7 && (
                 <>
                   <div style={{ fontFamily: "Georgia, serif", fontSize: 21, fontWeight: 400, marginBottom: 6, lineHeight: 1.35, color: "var(--text-primary)" }}>
                     What kind of support feels right?
