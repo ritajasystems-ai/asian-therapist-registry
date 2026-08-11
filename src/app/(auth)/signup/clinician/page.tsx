@@ -68,27 +68,30 @@ export default function ClinicianSignupPage() {
   const [linkedinUrl, setLinkedinUrl] = useState("");
   const [youtubeUrl, setYoutubeUrl] = useState("");
   const [tiktokUrl, setTiktokUrl] = useState("");
-  const [plan, setPlan] = useState("professional");
+  const [plan, setPlan] = useState("free");
   const [promoCode, setPromoCode] = useState("");
   const [promoApplied, setPromoApplied] = useState(false);
+  const [showLaunchBanner, setShowLaunchBanner] = useState(false);
   const [turnstileToken, setTurnstileToken] = useState("");
 
   const LAUNCH_CODE = "LAUNCH1MONTH";
 
   const handlePlanSelect = (val: string) => {
     setPlan(val);
-    if (val !== "free" && !promoApplied) {
-      setPromoCode(LAUNCH_CODE);
-    }
     if (val === "free") {
       setPromoCode("");
       setPromoApplied(false);
+      setShowLaunchBanner(false);
+    } else if (!promoApplied) {
+      setPromoCode(LAUNCH_CODE);
+      setShowLaunchBanner(true);
     }
   };
 
   const applyPromo = () => {
     if (promoCode.trim().toUpperCase() === LAUNCH_CODE) {
       setPromoApplied(true);
+      setShowLaunchBanner(false);
     }
   };
   const onTurnstileToken = useCallback((t: string) => setTurnstileToken(t), []);
@@ -600,8 +603,8 @@ export default function ClinicianSignupPage() {
 
             {plan !== "free" && (
               <div className="mb-6">
-                {/* Launch offer banner — auto-shown when paid plan selected */}
-                {!promoApplied && (
+                {/* Auto-shown launch offer banner — only when user just switched to a paid plan */}
+                {showLaunchBanner && (
                   <div className="rounded-xl p-4 mb-3 flex items-center gap-3"
                     style={{ background: "rgba(232,160,74,0.12)", border: "1.5px solid var(--saffron)" }}>
                     <span style={{ fontSize: 22 }}>🎁</span>
@@ -610,10 +613,10 @@ export default function ClinicianSignupPage() {
                         Launch offer — 1 month free!
                       </div>
                       <div className="text-xs" style={{ color: "var(--text-muted)" }}>
-                        Code <span className="font-mono font-bold" style={{ color: "var(--saffron)" }}>{LAUNCH_CODE}</span> is pre-applied. Hit Apply to redeem.
+                        Code <span className="font-mono font-bold" style={{ color: "var(--saffron)" }}>{LAUNCH_CODE}</span> is ready. Hit Apply to redeem.
                       </div>
                     </div>
-                    <button onClick={applyPromo}
+                    <button onClick={applyPromo} type="button"
                       className="shrink-0 px-4 py-2 rounded-lg text-sm font-semibold"
                       style={{ background: "var(--saffron)", color: "white", border: "none", cursor: "pointer" }}>
                       Apply
@@ -627,30 +630,36 @@ export default function ClinicianSignupPage() {
                     style={{ background: "rgba(72,187,120,0.10)", border: "1.5px solid #48BB78" }}>
                     <span style={{ color: "#48BB78", fontSize: 18, fontWeight: 700 }}>✓</span>
                     <div className="text-sm font-medium" style={{ color: "#48BB78" }}>
-                      1 month free applied! You won&apos;t be charged for 30 days.
+                      1 month free applied — you won&apos;t be charged for 30 days.
                     </div>
-                    <button onClick={() => { setPromoApplied(false); setPromoCode(""); }}
+                    <button onClick={() => { setPromoApplied(false); setPromoCode(""); setShowLaunchBanner(false); }}
                       className="ml-auto text-xs" style={{ color: "var(--text-muted)", background: "none", border: "none", cursor: "pointer" }}>
                       Remove
                     </button>
                   </div>
                 )}
 
-                {/* Manual code entry */}
-                <label className="block text-xs font-medium uppercase tracking-wider mb-1.5" style={{ color: "var(--text-secondary)" }}>
-                  Promo code <span style={{ color: "var(--text-muted)", textTransform: "none", fontWeight: 400 }}>(optional)</span>
-                </label>
-                <div className="flex gap-2">
-                  <input type="text" placeholder="Enter code"
-                    value={promoCode} onChange={e => { setPromoCode(e.target.value); setPromoApplied(false); }}
-                    className="flex-1 border rounded-lg px-4 py-2.5 text-sm outline-none uppercase"
-                    style={{ borderColor: promoApplied ? "#48BB78" : "var(--border)", background: "var(--ground)", color: "var(--text-primary)" }} />
-                  <button onClick={applyPromo} type="button"
-                    className="px-4 py-2.5 rounded-lg text-sm font-medium"
-                    style={{ background: "var(--teal-700)", color: "white", border: "none", cursor: "pointer" }}>
-                    Apply
-                  </button>
-                </div>
+                {/* Manual code entry — single Apply button here only */}
+                {!promoApplied && (
+                  <>
+                    <label className="block text-xs font-medium uppercase tracking-wider mb-1.5" style={{ color: "var(--text-secondary)" }}>
+                      Promo code <span style={{ color: "var(--text-muted)", textTransform: "none", fontWeight: 400 }}>(optional)</span>
+                    </label>
+                    <div className="flex gap-2">
+                      <input type="text" placeholder="Enter code"
+                        value={promoCode}
+                        onChange={e => { setPromoCode(e.target.value); setShowLaunchBanner(false); }}
+                        onKeyDown={e => e.key === "Enter" && applyPromo()}
+                        className="flex-1 border rounded-lg px-4 py-2.5 text-sm outline-none uppercase"
+                        style={{ borderColor: "var(--border)", background: "var(--ground)", color: "var(--text-primary)" }} />
+                      <button onClick={applyPromo} type="button"
+                        className="px-4 py-2.5 rounded-lg text-sm font-medium"
+                        style={{ background: "var(--teal-700)", color: "white", border: "none", cursor: "pointer" }}>
+                        Apply
+                      </button>
+                    </div>
+                  </>
+                )}
               </div>
             )}
 
