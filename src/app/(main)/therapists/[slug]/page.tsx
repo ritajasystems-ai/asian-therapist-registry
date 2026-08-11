@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import InquiryForm from "@/components/InquiryForm";
+import CopyLinkButton from "@/components/CopyLinkButton";
 import { tryGetAdminSupabase } from "@/lib/admin-auth";
 import { COUNTRY_BY_SLUG } from "@/lib/countries";
 import CountryPage from "./CountryPage";
@@ -580,12 +581,7 @@ export default async function SlugPage({ params }: PageProps) {
                   Share this profile
                 </div>
                 <div style={{ display: "flex", justifyContent: "center", gap: 16 }}>
-                  <button
-                    onClick={undefined}
-                    style={{ fontSize: 12, color: "#2E7D8E", background: "none", border: "none", cursor: "pointer", padding: 0 }}
-                  >
-                    Copy link
-                  </button>
+                  <CopyLinkButton slug={c.slug} />
                   <span style={{ color: "var(--border)" }}>·</span>
                   <a
                     href={`https://wa.me/?text=${encodeURIComponent(`Find ${c.full_name} on AsianTherapist: https://www.asiantherapist.app/therapists/${c.slug}`)}`}

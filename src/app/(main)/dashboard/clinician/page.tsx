@@ -193,6 +193,7 @@ export default async function ClinicianDashboard() {
             <h3 className="font-serif text-base font-normal mb-3" style={{ color: "var(--text-primary)" }}>Quick actions</h3>
             <div className="flex flex-col gap-2">
               {[
+                { label: "Edit profile", href: "/dashboard/clinician/edit-profile" },
                 { label: "View inquiries", href: "/dashboard/clinician/inquiries" },
                 { label: "View reviews", href: "/dashboard/clinician/reviews" },
                 { label: "For clinicians guide", href: "/for-clinicians" },

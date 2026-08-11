@@ -138,7 +138,7 @@ export default function ClinicianSignupPage() {
         degree: selectedDegree === "Other" ? customDegree : selectedDegree,
         ethnicity: customEthnicity ? [...selEth, customEthnicity] : selEth,
         specialties: customSpecialty ? [...selSpecs, customSpecialty] : selSpecs,
-        languages: selLanguages,
+        languages: selLanguages.length > 0 ? selLanguages : ["English"],
         therapy_types: selTherapy,
         session_formats: selFormats,
         fee_currency: currency === "Other" ? customCurrency : currency,
@@ -421,9 +421,15 @@ export default function ClinicianSignupPage() {
               )}
             </div>
 
+            {stepError && step === 2 && <p className="text-xs mb-2" style={{ color: "#E53E3E" }}>{stepError}</p>}
             <div className="flex gap-3">
               <button onClick={() => setStep(1)} className="flex-1 py-2.5 rounded-lg border text-sm" style={{ borderColor: "var(--border)", color: "var(--text-secondary)", background: "transparent" }}>← Back</button>
-              <button onClick={() => setStep(3)} className="flex-1 py-2.5 rounded-lg text-white font-medium text-sm" style={{ background: "var(--teal-700)" }}>Continue →</button>
+              <button onClick={() => {
+                if (selLanguages.length === 0) { setStepError("Please select at least one language."); return; }
+                if (selFormats.length === 0) { setStepError("Please select at least one session format."); return; }
+                setStepError("");
+                setStep(3);
+              }} className="flex-1 py-2.5 rounded-lg text-white font-medium text-sm" style={{ background: "var(--teal-700)" }}>Continue →</button>
             </div>
           </>
         )}

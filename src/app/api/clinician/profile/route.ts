@@ -10,7 +10,7 @@ export async function GET() {
   const admin = getAdminSupabase();
   const { data: clinician, error } = await admin
     .from("clinicians")
-    .select("bio, affiliation, ethnicity, specialties, therapy_types, session_formats, countries_served, serve_global, fee_currency, fee_amount, session_fees, years_experience, availability_days, availability_from, availability_to, booking_methods, contact_email, contact_phone, contact_whatsapp, photo_url, linkedin_url, youtube_url, tiktok_url")
+    .select("clinician_type, bio, affiliation, ethnicity, specialties, therapy_types, session_formats, countries_served, serve_global, fee_currency, fee_amount, session_fees, years_experience, availability_days, availability_from, availability_to, booking_methods, contact_email, contact_phone, contact_whatsapp, photo_url, linkedin_url, youtube_url, tiktok_url")
     .eq("email", user.email)
     .single();
 

@@ -7,7 +7,7 @@ async function getPending() {
   const sb = getAdminSupabase();
   const { data } = await sb
     .from("clinicians")
-    .select("id, slug, clinician_type, country, city, bio, license_number, years_experience, languages, specialties, session_formats, fee_amount, fee_currency, created_at, clinician_credentials(file_url, file_type, uploaded_at)")
+    .select("id, slug, full_name, clinician_type, country, city, bio, license_number, license_council, years_experience, languages, specialties, session_formats, fee_amount, fee_currency, created_at, clinician_credentials(file_url, file_type, uploaded_at)")
     .eq("verification_status", "pending")
     .order("created_at", { ascending: true });
   return data ?? [];
@@ -50,7 +50,7 @@ export default async function VerificationQueuePage() {
             <div style={S.cardHead}>
               <div>
                 <div style={{ fontSize: 15, fontWeight: 600, color: "#E8EDF3" }}>
-                  {c.slug.split("-").map((w: string) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ")}
+                  {c.full_name ?? c.slug}
                 </div>
                 <div style={{ fontSize: 12, color: "#8CA0B5", marginTop: 2 }}>
                   {c.clinician_type} · {[c.city, c.country].filter(Boolean).join(", ")} · Applied {new Date(c.created_at).toLocaleDateString()}
@@ -84,8 +84,11 @@ export default async function VerificationQueuePage() {
               {/* Details */}
               <div>
                 <div style={S.label}>License &amp; experience</div>
-                <div style={{ fontSize: 12, color: "#8CA0B5", marginBottom: 8 }}>
+                <div style={{ fontSize: 12, color: "#8CA0B5", marginBottom: 4 }}>
                   License: <span style={{ color: "#E8EDF3" }}>{c.license_number ?? "Not provided"}</span>
+                </div>
+                <div style={{ fontSize: 12, color: "#8CA0B5", marginBottom: 8 }}>
+                  Council: <span style={{ color: "#E8EDF3" }}>{c.license_council ?? "Not provided"}</span>
                 </div>
                 <div style={{ fontSize: 12, color: "#8CA0B5", marginBottom: 12 }}>
                   Experience: <span style={{ color: "#E8EDF3" }}>{c.years_experience ? `${c.years_experience} years` : "Not provided"}</span>
