@@ -8,8 +8,13 @@ const languages = [
   "Thai","Malay","Indonesian","Sinhala","Burmese","Farsi","Khmer",
 ];
 const specialties = [
-  "Anxiety & stress", "Depression", "Trauma & PTSD",
-  "Family & couples", "ADHD", "Immigration stress", "Cultural identity",
+  "Anxiety & stress", "Depression", "Trauma & PTSD", "Cultural identity",
+  "Family conflict", "Immigration stress", "ADHD", "Couples therapy",
+  "Grief & loss", "Academic pressure", "OCD", "Eating disorders",
+  "Addiction & substance use", "Postpartum & perinatal", "Anger management",
+  "Men's mental health", "Child & adolescent", "Career & burnout",
+  "Self-harm & suicidality", "Personality disorders", "Neurodiversity & autism",
+  "Chronic illness & pain", "Relationship issues", "Schizophrenia & psychosis",
 ];
 const feeRanges = ["Under 1,000","1,000 – 2,500","2,500 – 5,000","5,000+"];
 

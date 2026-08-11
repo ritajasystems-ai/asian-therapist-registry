@@ -18,7 +18,15 @@ const ethnicities: { label: string; flag: string }[] = [
   { label: "Nepali",          flag: "🇳🇵" },
   { label: "Diaspora",        flag: "🌏" },
 ];
-const specialties = ["Anxiety & stress","Depression","Trauma & PTSD","Cultural identity","Family conflict","Immigration stress","ADHD","Couples therapy","Grief & loss","Academic pressure"];
+const specialties = [
+  "Anxiety & stress", "Depression", "Trauma & PTSD", "Cultural identity",
+  "Family conflict", "Immigration stress", "ADHD", "Couples therapy",
+  "Grief & loss", "Academic pressure", "OCD", "Eating disorders",
+  "Addiction & substance use", "Postpartum & perinatal", "Anger management",
+  "Men's mental health", "Child & adolescent", "Career & burnout",
+  "Self-harm & suicidality", "Personality disorders", "Neurodiversity & autism",
+  "Chronic illness & pain", "Relationship issues", "Schizophrenia & psychosis",
+];
 
 function avatarUrl(photoUrl: string | null, name: string | null): string {
   if (photoUrl) return photoUrl;

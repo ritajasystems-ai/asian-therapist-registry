@@ -5,7 +5,16 @@ import PasswordInput from "@/components/PasswordInput";
 import Link from "next/link";
 
 const ethnicities = ["Nepali","Indian","Sri Lankan","Pakistani","Bangladeshi","Chinese","Japanese","Korean","Filipino","Vietnamese","Thai","Indonesian","Malaysian","Singaporean","Other Asian"];
-const specialties = ["Anxiety & stress","Depression","Trauma & PTSD","Family & couples","ADHD","Immigration stress","Cultural identity","Grief & loss","Academic pressure","Eating disorders","Addiction","Women's issues","Men's issues","LGBTQ+"];
+const specialties = [
+  "Anxiety & stress", "Depression", "Trauma & PTSD", "Cultural identity",
+  "Family conflict", "Immigration stress", "ADHD", "Couples therapy",
+  "Grief & loss", "Academic pressure", "OCD", "Eating disorders",
+  "Addiction & substance use", "Postpartum & perinatal", "Anger management",
+  "Men's mental health", "Child & adolescent", "Career & burnout",
+  "Self-harm & suicidality", "Personality disorders", "Neurodiversity & autism",
+  "Chronic illness & pain", "Relationship issues", "Schizophrenia & psychosis",
+  "Women's issues", "LGBTQ+",
+];
 const therapyTypes = ["CBT","DBT","ACT","Mindfulness-based","Psychodynamic","Narrative therapy","EMDR","Person-centred","Systemic","Solution-focused"];
 const allLanguages = ["Nepali","Hindi","Mandarin","Cantonese","Bengali","Urdu","Punjabi","Tamil","Telugu","Marathi","Korean","Japanese","Tagalog","Vietnamese","Thai","Malay","Indonesian","Sinhala","Burmese","Farsi","Khmer","English","Other"];
 const clinicianTypes = [
