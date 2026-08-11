@@ -40,114 +40,158 @@ function getRecommendation(a: Answers): Recommendation {
   const hasNeuro   = a.concern.includes("focus");
   const hasRelate  = a.concern.includes("relationships");
   const hasSevere  = a.concern.includes("severe");
-  const hasUnknown = a.concern.includes("unsure");
   const cantFunction = a.severity === "cant-function";
   const wantsMeds    = a.support === "medication";
   const lifelong     = a.duration === "lifelong";
-  const badExperience = a.before === "bad";
+  const forChild     = a.forWhom === "child";
 
-  const culturalNote = badExperience
+  const culturalNote = a.before === "bad"
     ? "Because you've had a difficult experience before, we've prioritised therapists who are culturally matched to your background — this makes a significant difference."
     : a.before === "first"
     ? "Many people in Asian communities are taught to manage alone. Seeking help is not weakness — it is the first act of recovery."
     : undefined;
 
-  // Crisis / severe branch
-  if (hasSevere || (cantFunction && wantsMeds)) {
+  // Child/adolescent — inject specialty into any route below
+  const childSpec = forChild ? ["Child & adolescent"] : [];
+
+  // ── 1. Psychosis / severe symptoms → Psychiatrist always ──
+  if (hasSevere) {
     return {
       type: "psychiatrist",
       title: "Psychiatrist",
-      reason: "What you're describing suggests symptoms that benefit from a medical evaluation. A psychiatrist can assess, diagnose, and if needed, prescribe medication — and will refer you to a psychologist for ongoing therapy.",
-      specialties: hasSevere
-        ? ["Schizophrenia & psychosis", "Personality disorders", "Bipolar disorder"]
-        : ["Depression", "Anxiety & stress", "Trauma & PTSD"],
+      reason: "The symptoms you described — such as extreme mood swings, hearing or seeing things, or being unable to function — need a medical evaluation first. A psychiatrist can assess, diagnose, and prescribe if needed, and will work alongside a psychologist for ongoing therapy.",
+      specialties: [...childSpec, "Schizophrenia & psychosis", "Personality disorders", "Bipolar disorder"],
       culturalNote,
     };
   }
 
-  // ADHD / neurodivergence + medication
-  if (hasNeuro && wantsMeds) {
+  // ── 2. Trauma + neurodivergence + medication → Psychiatrist covers both ──
+  if (hasTrauma && hasNeuro && wantsMeds) {
     return {
       type: "psychiatrist",
-      title: "Psychiatrist — ADHD & neurodivergence",
-      reason: "A formal ADHD or autism assessment often starts with a psychiatrist who can diagnose and consider medication. They can then work alongside a psychologist for ongoing strategies.",
-      specialties: ["ADHD", "Neurodiversity & autism"],
+      title: "Psychiatrist — trauma & ADHD evaluation",
+      reason: "You're describing both trauma/anxiety responses and focus difficulties, and you'd like a medication evaluation. A psychiatrist can assess both — ADHD medication and trauma stabilisation — and refer you to a psychologist for therapy.",
+      specialties: [...childSpec, "ADHD", "Neurodiversity & autism", "Trauma & PTSD", "Anxiety & stress"],
       culturalNote,
     };
   }
 
-  // Trauma + neurodivergence overlap (dual need)
+  // ── 3. Trauma + neurodivergence → dual-trained Psychologist ──
   if (hasTrauma && hasNeuro) {
     return {
       type: "psychologist",
       title: "Psychologist — trauma & neurodivergence specialist",
-      reason: "You described both fear/trauma responses and difficulties with focus or thinking. These often overlap — especially in Asian adults who were never assessed as children. A psychologist dual-trained in trauma and neurodivergence is the right starting point.",
-      specialties: ["Trauma & PTSD", "ADHD", "Neurodiversity & autism", "Anxiety & stress"],
+      reason: "You described both fear/trauma responses and difficulties with focus or thinking. These very commonly overlap — especially in Asian adults who were never assessed as children. A psychologist dual-trained in trauma and neurodivergence is the right starting point.",
+      specialties: [...childSpec, "Trauma & PTSD", "ADHD", "Neurodiversity & autism", "Anxiety & stress"],
       culturalNote,
     };
   }
 
-  // Neurodivergence — lifelong pattern
+  // ── 4. ADHD/neuro + wants medication → Psychiatrist ──
+  if (hasNeuro && wantsMeds) {
+    return {
+      type: "psychiatrist",
+      title: "Psychiatrist — ADHD & neurodivergence",
+      reason: "A formal ADHD or autism assessment often starts with a psychiatrist who can diagnose and consider whether medication helps. They will then work alongside a psychologist for strategies and support.",
+      specialties: [...childSpec, "ADHD", "Neurodiversity & autism"],
+      culturalNote,
+    };
+  }
+
+  // ── 5. ADHD/neuro + lifelong → Psychologist assessment ──
   if (hasNeuro && lifelong) {
     return {
       type: "psychologist",
       title: "Psychologist — ADHD & neurodivergence assessment",
-      reason: "A lifelong pattern of thinking or focusing differently — especially one that started in childhood — points to ADHD or autism. Many Asian adults are only now getting assessed as adults. A psychologist can do a formal evaluation and build a practical plan with you.",
-      specialties: ["ADHD", "Neurodiversity & autism", "Anxiety & stress"],
+      reason: "A lifelong pattern of thinking or focusing differently — especially one that started in childhood — points to ADHD or autism. Many Asian adults are only now getting assessed. A psychologist can do a formal evaluation and build a practical plan with you.",
+      specialties: [...childSpec, "ADHD", "Neurodiversity & autism", "Anxiety & stress"],
       culturalNote,
     };
   }
 
-  // Trauma / PTSD + structured therapy
+  // ── 6. ADHD/neuro without medication or lifelong → Psychologist (focus strategies) ──
+  if (hasNeuro) {
+    return {
+      type: "psychologist",
+      title: "Psychologist — focus & attention specialist",
+      reason: "Difficulties with focus, concentration, or thinking differently respond well to structured assessment and practical strategies. A psychologist can assess whether ADHD or neurodivergence is a factor and build a personalised plan.",
+      specialties: [...childSpec, "ADHD", "Neurodiversity & autism", "Anxiety & stress"],
+      culturalNote,
+    };
+  }
+
+  // ── 7. Severe trauma + can't function or lifelong → Trauma psychologist ──
   if (hasTrauma && (cantFunction || lifelong)) {
     return {
       type: "psychologist",
       title: "Psychologist — trauma specialist",
       reason: "Long-standing or severe trauma responses — flashbacks, panic, chronic anxiety — respond well to structured therapies like EMDR or trauma-focused CBT. A psychologist trained in trauma is your best match.",
-      specialties: ["Trauma & PTSD", "Anxiety & stress", "OCD"],
+      specialties: [...childSpec, "Trauma & PTSD", "Anxiety & stress", "OCD"],
       culturalNote,
     };
   }
 
-  // Mood + can't function
+  // ── 8. Mood + can't function → Psychiatrist (severity warrants medication eval) ──
   if (hasMood && cantFunction) {
     return {
       type: "psychiatrist",
       title: "Psychiatrist",
-      reason: "When low mood or depression reaches a point where daily functioning is severely affected, a psychiatrist can evaluate whether medication would help stabilise things — making therapy more effective.",
-      specialties: ["Depression", "Anxiety & stress", "Grief & loss"],
+      reason: "When low mood or depression reaches a point where daily functioning is severely affected, a psychiatrist can evaluate whether medication would help stabilise things — making therapy significantly more effective.",
+      specialties: [...childSpec, "Depression", "Anxiety & stress", "Grief & loss"],
       culturalNote,
     };
   }
 
-  // Relationships / cultural / immigration
-  if (hasRelate && !cantFunction) {
+  // ── 9. Any concern + can't function (not already routed above) → Psychologist ──
+  if (cantFunction) {
+    return {
+      type: "psychologist",
+      title: "Psychologist",
+      reason: "What you're experiencing is significantly affecting your daily life. A psychologist can do a proper assessment, identify what's driving this, and work with you on a structured treatment plan.",
+      specialties: [...childSpec, "Anxiety & stress", "Depression", "Trauma & PTSD", "Cultural identity"],
+      culturalNote,
+    };
+  }
+
+  // ── 10. Relationships + not severely impaired → Counsellor / Psychologist ──
+  if (hasRelate && !hasMood && !hasTrauma) {
     return {
       type: "counsellor",
       title: "Counsellor or psychologist",
       reason: "Relationship difficulties, family conflict, cultural identity, and immigration stress respond well to talk therapy. A counsellor is a great starting point — and can refer you onward if needed.",
-      specialties: ["Family conflict", "Cultural identity", "Immigration stress", "Grief & loss", "Relationship issues"],
+      specialties: [...childSpec, "Family conflict", "Cultural identity", "Immigration stress", "Grief & loss", "Relationship issues"],
       culturalNote,
     };
   }
 
-  // Mood / anxiety — managing but struggling
+  // ── 11. Mood or trauma — managing but struggling → Psychologist ──
   if (hasMood || hasTrauma) {
     return {
       type: "psychologist",
       title: "Psychologist",
-      reason: "What you're experiencing is best addressed through structured therapy — CBT, ACT, or other evidence-based approaches. A psychologist can assess your situation and build a plan with you.",
-      specialties: ["Anxiety & stress", "Depression", "Trauma & PTSD", "Cultural identity"],
+      reason: "What you're experiencing is best addressed through structured therapy — CBT, ACT, or other evidence-based approaches. A psychologist can assess your situation and build a personalised plan with you.",
+      specialties: [...childSpec, "Anxiety & stress", "Depression", "Trauma & PTSD", "Cultural identity"],
       culturalNote,
     };
   }
 
-  // Unknown / unsure / mild
+  // ── 12. Relationships with mood/trauma → Psychologist (combined need) ──
+  if (hasRelate) {
+    return {
+      type: "psychologist",
+      title: "Psychologist",
+      reason: "Relationship and family difficulties combined with emotional struggles benefit from a psychologist who can work on both the relational patterns and the underlying emotional responses.",
+      specialties: [...childSpec, "Family conflict", "Cultural identity", "Relationship issues", "Depression", "Anxiety & stress"],
+      culturalNote,
+    };
+  }
+
+  // ── 13. Unknown / unsure / mild → Counsellor ──
   return {
     type: "counsellor",
     title: "Counsellor — a good place to start",
     reason: "When something feels off but is hard to name, a counsellor is a compassionate first step. They help you understand what you're experiencing and can refer you to the right specialist if needed.",
-    specialties: ["Cultural identity", "Career & burnout", "Relationship issues", "Immigration stress"],
+    specialties: [...childSpec, "Cultural identity", "Career & burnout", "Relationship issues", "Immigration stress"],
     culturalNote,
   };
 }
