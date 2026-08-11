@@ -176,9 +176,9 @@ export default async function HomePage() {
                         </div>
                       </div>
                       <div className="flex flex-wrap gap-1 mb-3">
-                        {(c.ethnicity ?? []).slice(0,1).map((e: string) => <span key={e} className="text-xs px-2 py-0.5 rounded-full" style={{ background: "var(--saffron-light)", color: "#7A4F0A" }}>{e}</span>)}
-                        {(c.languages ?? []).slice(0,2).map((l: string) => <span key={l} className="text-xs px-2 py-0.5 rounded-full" style={{ background: "#EEF2FF", color: "#3730A3" }}>{l}</span>)}
-                        {(c.specialties ?? []).slice(0,2).map((s: string) => <span key={s} className="text-xs px-2 py-0.5 rounded-full" style={{ background: "var(--teal-50)", color: "var(--teal-700)" }}>{s}</span>)}
+                        {(c.ethnicity ?? []).slice(0,1).map((e: string) => <span key={e} className="text-xs px-2 py-0.5 rounded-full" style={{ background: "rgba(232,160,74,0.12)", color: "var(--text-primary)" }}>{e}</span>)}
+                        {(c.languages ?? []).slice(0,2).map((l: string) => <span key={l} className="text-xs px-2 py-0.5 rounded-full" style={{ background: "rgba(99,102,241,0.1)", color: "var(--text-primary)" }}>{l}</span>)}
+                        {(c.specialties ?? []).slice(0,2).map((s: string) => <span key={s} className="text-xs px-2 py-0.5 rounded-full" style={{ background: "rgba(46,139,154,0.12)", color: "var(--text-primary)" }}>{s}</span>)}
                       </div>
                       <div className="flex items-center justify-between text-xs" style={{ color: "var(--text-muted)" }}>
                         {rating > 0 ? <span><span style={{ color: "var(--saffron)" }}>{"★".repeat(Math.round(rating))}</span> {rating} ({c.review_count ?? 0})</span> : <span>New</span>}
@@ -271,7 +271,7 @@ export default async function HomePage() {
             <p className="text-sm mb-8" style={{ color: "var(--text-muted)" }}>Whatever you&apos;re working through, find someone who specialises in it</p>
             <div className="flex flex-wrap gap-3">
               {specialties.map((s) => (
-                <Link key={s} href={`/search?specialty=${s}`} className="text-sm px-4 py-2 rounded-full border no-underline transition-colors hover:shadow-sm" style={{ borderColor: "var(--teal-200)", color: "var(--teal-700)", background: "var(--teal-50)" }}>{s}</Link>
+                <Link key={s} href={`/search?specialty=${s}`} className="text-sm px-4 py-2 rounded-full border no-underline transition-colors hover:shadow-sm" style={{ borderColor: "rgba(46,139,154,0.3)", color: "var(--teal-500)", background: "rgba(46,139,154,0.1)" }}>{s}</Link>
               ))}
             </div>
           </div>

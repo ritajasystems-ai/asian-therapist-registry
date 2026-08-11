@@ -68,7 +68,7 @@ export default function PricingPage() {
   return (
     <main className="max-w-5xl mx-auto px-4 py-16">
       <div className="text-center mb-12">
-        <p className="text-xs tracking-widest uppercase mb-3" style={{ color: "var(--teal-700)" }}>
+        <p className="text-xs tracking-widest uppercase mb-3" style={{ color: "var(--teal-500)" }}>
           Pricing
         </p>
         <h1 className="font-serif text-4xl font-normal mb-4" style={{ color: "var(--text-primary)" }}>
@@ -92,7 +92,7 @@ export default function PricingPage() {
             <div className="p-6 flex-1">
               <div
                 className="text-xs font-medium uppercase tracking-wider mb-1"
-                style={{ color: plan.highlight ? "rgba(255,255,255,0.6)" : "var(--teal-700)" }}
+                style={{ color: plan.highlight ? "rgba(255,255,255,0.6)" : "var(--teal-500)" }}
               >
                 {plan.name}
               </div>
@@ -118,7 +118,7 @@ export default function PricingPage() {
                   <li key={f} className="flex items-start gap-2 text-sm">
                     <span
                       className="mt-0.5 shrink-0"
-                      style={{ color: plan.highlight ? "var(--saffron)" : "var(--teal-700)" }}
+                      style={{ color: plan.highlight ? "var(--saffron)" : "var(--teal-500)" }}
                     >
                       ✓
                     </span>
@@ -135,8 +135,8 @@ export default function PricingPage() {
                 className="block w-full text-center text-sm font-medium py-3 rounded-xl no-underline transition-opacity hover:opacity-90"
                 style={{
                   background: plan.highlight ? "var(--saffron)" : "transparent",
-                  color: plan.highlight ? "#fff" : "var(--teal-700)",
-                  border: plan.highlight ? "none" : "1.5px solid var(--teal-700)",
+                  color: plan.highlight ? "#fff" : "var(--teal-500)",
+                  border: plan.highlight ? "none" : "1.5px solid var(--teal-500)",
                 }}
               >
                 {plan.cta}
@@ -167,7 +167,7 @@ export default function PricingPage() {
       <div className="mt-8 text-center">
         <p className="text-sm" style={{ color: "var(--text-muted)" }}>
           Questions?{" "}
-          <a href="mailto:support@asiantherapist.app" style={{ color: "var(--teal-700)" }}>
+          <a href="mailto:support@asiantherapist.app" style={{ color: "var(--teal-500)" }}>
             support@asiantherapist.app
           </a>
         </p>

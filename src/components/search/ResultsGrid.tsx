@@ -72,7 +72,7 @@ function FilterSheet({ open, onClose }: { open: boolean; onClose: () => void }) 
           <div className="text-xs font-medium uppercase tracking-wider mb-3" style={{ color: "var(--text-secondary)" }}>Clinician ethnicity</div>
           <div className="flex flex-wrap gap-2">
             {ethnicities.map((e) => (
-              <button key={e} className="text-xs px-3 py-1.5 rounded-full border" style={{ background: "var(--teal-50)", borderColor: "var(--border)", color: "var(--teal-700)" }}>{e}</button>
+              <button key={e} className="text-xs px-3 py-1.5 rounded-full border" style={{ background: "rgba(46,139,154,0.12)", borderColor: "rgba(46,139,154,0.25)", color: "var(--text-primary)" }}>{e}</button>
             ))}
           </div>
         </div>
@@ -81,7 +81,7 @@ function FilterSheet({ open, onClose }: { open: boolean; onClose: () => void }) 
           <div className="text-xs font-medium uppercase tracking-wider mb-3" style={{ color: "var(--text-secondary)" }}>Language</div>
           <div className="flex flex-wrap gap-2">
             {languages.map((l) => (
-              <button key={l} className="text-xs px-3 py-1.5 rounded-full border" style={{ background: "var(--teal-50)", borderColor: "var(--border)", color: "var(--teal-700)" }}>{l}</button>
+              <button key={l} className="text-xs px-3 py-1.5 rounded-full border" style={{ background: "rgba(46,139,154,0.12)", borderColor: "rgba(46,139,154,0.25)", color: "var(--text-primary)" }}>{l}</button>
             ))}
           </div>
         </div>
@@ -90,7 +90,7 @@ function FilterSheet({ open, onClose }: { open: boolean; onClose: () => void }) 
           <div className="text-xs font-medium uppercase tracking-wider mb-3" style={{ color: "var(--text-secondary)" }}>Specialty</div>
           <div className="flex flex-wrap gap-2">
             {specialties.map((s) => (
-              <button key={s} className="text-xs px-3 py-1.5 rounded-full border" style={{ background: "var(--teal-50)", borderColor: "var(--border)", color: "var(--teal-700)" }}>{s}</button>
+              <button key={s} className="text-xs px-3 py-1.5 rounded-full border" style={{ background: "rgba(46,139,154,0.12)", borderColor: "rgba(46,139,154,0.25)", color: "var(--text-primary)" }}>{s}</button>
             ))}
           </div>
         </div>
@@ -190,9 +190,9 @@ export default function ResultsGrid({ dbClinicians, mobile }: { dbClinicians: Db
                     </div>
                     <div className="text-xs mb-2 truncate" style={{ color: "var(--text-muted)" }}>{locationLabel(c)}</div>
                     <div className="flex flex-wrap gap-1 mb-2">
-                      {c.ethnicity?.slice(0,1).map((e) => <span key={e} className="text-xs px-2 py-0.5 rounded-full" style={{ background: "var(--saffron-light)", color: "#7A4F0A" }}>{e}</span>)}
-                      {c.languages?.slice(0,2).map((l) => <span key={l} className="text-xs px-2 py-0.5 rounded-full" style={{ background: "#EEF2FF", color: "#3730A3" }}>{l}</span>)}
-                      {c.specialties?.slice(0,2).map((s) => <span key={s} className="text-xs px-2 py-0.5 rounded-full" style={{ background: "var(--teal-50)", color: "var(--teal-700)" }}>{s}</span>)}
+                      {c.ethnicity?.slice(0,1).map((e) => <span key={e} className="text-xs px-2 py-0.5 rounded-full" style={{ background: "rgba(232,160,74,0.12)", color: "var(--text-primary)" }}>{e}</span>)}
+                      {c.languages?.slice(0,2).map((l) => <span key={l} className="text-xs px-2 py-0.5 rounded-full" style={{ background: "rgba(99,102,241,0.1)", color: "var(--text-primary)" }}>{l}</span>)}
+                      {c.specialties?.slice(0,2).map((s) => <span key={s} className="text-xs px-2 py-0.5 rounded-full" style={{ background: "rgba(46,139,154,0.12)", color: "var(--text-primary)" }}>{s}</span>)}
                     </div>
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs" style={{ color: "var(--text-muted)" }}>
                       <span className="flex items-center gap-1">
@@ -248,9 +248,9 @@ export default function ResultsGrid({ dbClinicians, mobile }: { dbClinicians: Db
                   <div className="font-serif text-base mb-0.5 truncate" style={{ color: "var(--text-primary)" }}>{c.name}</div>
                   <div className="text-xs mb-2 truncate" style={{ color: "var(--text-muted)" }}>{c.title}</div>
                   <div className="flex flex-wrap gap-1 mb-2">
-                    <span className="text-xs px-2 py-0.5 rounded-full" style={{ background: "var(--saffron-light)", color: "#7A4F0A" }}>{c.ethnicity}</span>
-                    {c.langs.slice(0,2).map((l) => <span key={l} className="text-xs px-2 py-0.5 rounded-full" style={{ background: "#EEF2FF", color: "#3730A3" }}>{l}</span>)}
-                    {c.specs.slice(0,2).map((s) => <span key={s} className="text-xs px-2 py-0.5 rounded-full" style={{ background: "var(--teal-50)", color: "var(--teal-700)" }}>{s}</span>)}
+                    <span className="text-xs px-2 py-0.5 rounded-full" style={{ background: "rgba(232,160,74,0.12)", color: "var(--text-primary)" }}>{c.ethnicity}</span>
+                    {c.langs.slice(0,2).map((l) => <span key={l} className="text-xs px-2 py-0.5 rounded-full" style={{ background: "rgba(99,102,241,0.1)", color: "var(--text-primary)" }}>{l}</span>)}
+                    {c.specs.slice(0,2).map((s) => <span key={s} className="text-xs px-2 py-0.5 rounded-full" style={{ background: "rgba(46,139,154,0.12)", color: "var(--text-primary)" }}>{s}</span>)}
                   </div>
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs" style={{ color: "var(--text-muted)" }}>
                     <span className="flex items-center gap-1">

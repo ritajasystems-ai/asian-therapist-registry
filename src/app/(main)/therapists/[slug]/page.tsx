@@ -250,17 +250,17 @@ export default async function SlugPage({ params }: PageProps) {
                   </span>
                 )}
                 {locationStr && (
-                  <span style={{ fontSize: 12, padding: "4px 12px", borderRadius: 20, background: "#EBF4F6", color: "#1B4F5C", border: "1px solid #B8D8DE" }}>
+                  <span style={{ fontSize: 12, padding: "4px 12px", borderRadius: 20, background: "rgba(46,139,154,0.12)", color: "var(--text-primary)", border: "1px solid rgba(46,139,154,0.25)" }}>
                     📍 {locationStr}
                   </span>
                 )}
                 {(c.ethnicity ?? []).map((e: string) => (
-                  <span key={e} style={{ fontSize: 12, padding: "4px 12px", borderRadius: 20, background: "#FDF3E4", color: "#8B5E1A", border: "1px solid #E8A04A" }}>
+                  <span key={e} style={{ fontSize: 12, padding: "4px 12px", borderRadius: 20, background: "rgba(232,160,74,0.12)", color: "var(--text-primary)", border: "1px solid rgba(232,160,74,0.3)" }}>
                     {e}
                   </span>
                 ))}
                 {aggRating !== null && reviewCount > 0 && (
-                  <span style={{ fontSize: 12, fontWeight: 500, padding: "4px 12px", borderRadius: 20, background: "#FDF3E4", color: "#8B5E1A", border: "1px solid #E8A04A" }}>
+                  <span style={{ fontSize: 12, fontWeight: 500, padding: "4px 12px", borderRadius: 20, background: "rgba(232,160,74,0.12)", color: "var(--text-primary)", border: "1px solid rgba(232,160,74,0.3)" }}>
                     {stars(aggRating)} {aggRating.toFixed(1)} ({reviewCount})
                   </span>
                 )}
@@ -271,19 +271,19 @@ export default async function SlugPage({ params }: PageProps) {
                 <div style={{ display: "flex", gap: 12, marginTop: 16, flexWrap: "wrap" }}>
                   {c.linkedin_url && (
                     <a href={c.linkedin_url} target="_blank" rel="noopener noreferrer"
-                      style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13, color: "#0A66C2", textDecoration: "none", padding: "6px 14px", borderRadius: 8, border: "1px solid #CBD5E0", background: "#EBF4FA" }}>
+                      style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13, color: "var(--text-primary)", textDecoration: "none", padding: "6px 14px", borderRadius: 8, border: "1px solid var(--border)", background: "rgba(10,102,194,0.1)" }}>
                       <span>in</span> LinkedIn
                     </a>
                   )}
                   {c.youtube_url && (
                     <a href={c.youtube_url} target="_blank" rel="noopener noreferrer"
-                      style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13, color: "#FF0000", textDecoration: "none", padding: "6px 14px", borderRadius: 8, border: "1px solid #CBD5E0", background: "#FFF5F5" }}>
+                      style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13, color: "var(--text-primary)", textDecoration: "none", padding: "6px 14px", borderRadius: 8, border: "1px solid var(--border)", background: "rgba(255,0,0,0.08)" }}>
                       ▶ YouTube
                     </a>
                   )}
                   {c.tiktok_url && (
                     <a href={c.tiktok_url} target="_blank" rel="noopener noreferrer"
-                      style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13, color: "#000", textDecoration: "none", padding: "6px 14px", borderRadius: 8, border: "1px solid #CBD5E0", background: "#F7F7F7" }}>
+                      style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13, color: "var(--text-primary)", textDecoration: "none", padding: "6px 14px", borderRadius: 8, border: "1px solid var(--border)", background: "rgba(0,0,0,0.06)" }}>
                       ♪ TikTok
                     </a>
                   )}
@@ -381,7 +381,7 @@ export default async function SlugPage({ params }: PageProps) {
                       </div>
                       <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
                         {(c.booking_methods ?? []).map((m: string) => (
-                          <span key={m} style={{ fontSize: 13, padding: "4px 12px", borderRadius: 20, background: "#EBF4F6", color: "#1B4F5C", border: "1px solid #B8D8DE" }}>
+                          <span key={m} style={{ fontSize: 13, padding: "4px 12px", borderRadius: 20, background: "rgba(46,139,154,0.12)", color: "var(--text-primary)", border: "1px solid rgba(46,139,154,0.25)" }}>
                             {BOOKING_ICONS[m] ?? "•"} {BOOKING_LABELS[m] ?? m}
                           </span>
                         ))}
@@ -450,7 +450,7 @@ export default async function SlugPage({ params }: PageProps) {
                       <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 10 }}>
                         <div style={{
                           width: 36, height: 36, borderRadius: "50%",
-                          background: "#B8D8DE", color: "#1B4F5C",
+                          background: "#B8D8DE", color: "var(--teal-900)",
                           display: "flex", alignItems: "center", justifyContent: "center",
                           fontSize: 14, fontWeight: 700, flexShrink: 0,
                         }}>
@@ -561,7 +561,7 @@ export default async function SlugPage({ params }: PageProps) {
                   )}
                 </>
               ) : (
-                <div style={{ fontSize: 12, color: "var(--text-muted)", background: "#F8F5F0", borderRadius: 10, padding: "10px 14px", lineHeight: 1.55 }}>
+                <div style={{ fontSize: 12, color: "var(--text-muted)", background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 10, padding: "10px 14px", lineHeight: 1.55 }}>
                   💬 Contact this clinician via the inquiry form below. Direct booking and contact details are available for premium-listed clinicians.
                 </div>
               )}
@@ -623,9 +623,9 @@ function ChipRow({ children }: { children: React.ReactNode }) {
 
 function Chip({ children, variant }: { children: React.ReactNode; variant: "teal" | "outline" | "indigo" }) {
   const styles: Record<string, React.CSSProperties> = {
-    teal: { background: "#EBF4F6", color: "#1B4F5C", border: "1px solid #B8D8DE" },
+    teal: { background: "rgba(46,139,154,0.12)", color: "var(--text-primary)", border: "1px solid rgba(46,139,154,0.25)" },
     outline: { background: "transparent", color: "var(--text-secondary)", border: "1px solid var(--border)" },
-    indigo: { background: "#EEF2FF", color: "#3730A3", border: "1px solid #C7D2FE" },
+    indigo: { background: "rgba(99,102,241,0.1)", color: "var(--text-primary)", border: "1px solid rgba(99,102,241,0.25)" },
   };
   return (
     <span style={{ fontSize: 12, fontWeight: 500, padding: "5px 12px", borderRadius: 20, ...styles[variant] }}>

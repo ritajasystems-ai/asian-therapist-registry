@@ -208,7 +208,7 @@ export default function ClinicianSignupPage() {
             {/* Patient redirect banner */}
             <div className="flex items-center justify-between rounded-xl px-4 py-3 mb-6" style={{ background: "rgba(27,79,92,0.08)", border: "1px solid rgba(27,79,92,0.2)" }}>
               <div>
-                <div className="text-xs font-semibold" style={{ color: "var(--teal-700)" }}>Looking for a therapist?</div>
+                <div className="text-xs font-semibold" style={{ color: "var(--teal-500)" }}>Looking for a therapist?</div>
                 <div className="text-xs mt-0.5" style={{ color: "var(--text-muted)" }}>This page is for clinicians only.</div>
               </div>
               <Link href="/signup" className="text-xs font-semibold px-3 py-1.5 rounded-lg no-underline shrink-0 ml-3" style={{ background: "var(--teal-700)", color: "#fff" }}>
@@ -310,7 +310,7 @@ export default function ClinicianSignupPage() {
                 {ethnicities.map((e) => (
                   <button key={e} onClick={() => toggle(selEth, setSelEth, e)}
                     className="text-xs px-2.5 py-1 rounded-full border transition-colors"
-                    style={selEth.includes(e) ? { background: "var(--teal-700)", borderColor: "var(--teal-700)", color: "white" } : { background: "var(--teal-50)", borderColor: "var(--border)", color: "var(--teal-700)" }}>
+                    style={selEth.includes(e) ? { background: "var(--teal-700)", borderColor: "var(--teal-700)", color: "white" } : { background: "rgba(46,139,154,0.12)", borderColor: "rgba(46,139,154,0.25)", color: "var(--text-primary)" }}>
                     {e}
                   </button>
                 ))}
@@ -358,7 +358,7 @@ export default function ClinicianSignupPage() {
                         ? { background: "var(--teal-700)", borderColor: "var(--teal-700)", color: "white", cursor: "pointer" }
                         : maxed
                         ? { background: "transparent", borderColor: "var(--border)", color: "var(--text-muted)", cursor: "not-allowed", opacity: 0.45 }
-                        : { background: "var(--teal-50)", borderColor: "var(--border)", color: "var(--teal-700)", cursor: "pointer" }}>
+                        : { background: "rgba(46,139,154,0.12)", borderColor: "rgba(46,139,154,0.25)", color: "var(--text-primary)", cursor: "pointer" }}>
                       {s}
                     </button>
                   );
@@ -468,7 +468,7 @@ export default function ClinicianSignupPage() {
                       className="text-xs px-2.5 py-1 rounded-full border transition-colors"
                       style={countries.includes(c)
                         ? { background: "var(--teal-700)", borderColor: "var(--teal-700)", color: "white" }
-                        : { background: "var(--teal-50)", borderColor: "var(--border)", color: "var(--teal-700)" }}>
+                        : { background: "rgba(46,139,154,0.12)", borderColor: "rgba(46,139,154,0.25)", color: "var(--text-primary)" }}>
                       {c}
                     </button>
                   ))}
@@ -559,7 +559,7 @@ export default function ClinicianSignupPage() {
                   style={{ borderColor: "var(--teal-700)", background: "var(--ground)", color: "var(--text-primary)" }} />
               )}
               {bookingMethod.includes("platform") && (
-                <div className="flex items-start gap-2 px-3 py-2.5 rounded-lg text-xs" style={{ background: "rgba(46,139,154,0.08)", border: "1px solid rgba(46,139,154,0.2)", color: "var(--teal-700)" }}>
+                <div className="flex items-start gap-2 px-3 py-2.5 rounded-lg text-xs" style={{ background: "rgba(46,139,154,0.08)", border: "1px solid rgba(46,139,154,0.2)", color: "var(--text-secondary)" }}>
                   <span>ℹ️</span>
                   <span>Clients will message you through our platform. You&apos;ll be notified by email and can reply from your dashboard.</span>
                 </div>
@@ -689,7 +689,7 @@ export default function ClinicianSignupPage() {
                       {p.value === "professional" && <span className="ml-2 text-xs px-2 py-0.5 rounded-full" style={{ background: "var(--saffron)", color: "white" }}>Popular</span>}
                     </div>
                     <div className="text-right">
-                      <span className="font-serif text-base" style={{ color: "var(--teal-700)" }}>{p.price}</span>
+                      <span className="font-serif text-base" style={{ color: "var(--teal-500)" }}>{p.price}</span>
                       <span className="text-xs ml-1" style={{ color: "var(--text-muted)" }}>{p.priceNote}</span>
                     </div>
                   </div>

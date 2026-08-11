@@ -44,7 +44,7 @@ export default function FilterPanel() {
               className="text-xs px-2.5 py-1 rounded-full border transition-colors"
               style={selEthnicities.includes(e)
                 ? { background: "var(--teal-700)", borderColor: "var(--teal-700)", color: "white" }
-                : { background: "var(--teal-50)", borderColor: "var(--border)", color: "var(--teal-700)" }}>
+                : { background: "rgba(46,139,154,0.12)", borderColor: "rgba(46,139,154,0.25)", color: "var(--text-primary)" }}>
               {e}
             </button>
           ))}
@@ -56,7 +56,7 @@ export default function FilterPanel() {
         <div className="text-xs font-medium uppercase tracking-wider mb-3" style={{ color: "var(--text-secondary)" }}>Language</div>
         <div className="flex flex-col gap-2">
           {languages.map((l) => (
-            <label key={l} className="flex items-center gap-2 text-xs cursor-pointer" style={{ color: selLangs.includes(l) ? "var(--teal-700)" : "var(--text-secondary)" }}>
+            <label key={l} className="flex items-center gap-2 text-xs cursor-pointer" style={{ color: selLangs.includes(l) ? "var(--teal-500)" : "var(--text-secondary)" }}>
               <input type="checkbox" checked={selLangs.includes(l)} onChange={() => toggleArr(selLangs, setSelLangs, l)} className="w-3.5 h-3.5" style={{ accentColor: "var(--teal-500)" }} />
               <span className={selLangs.includes(l) ? "font-medium" : ""}>{l}</span>
             </label>
@@ -69,7 +69,7 @@ export default function FilterPanel() {
         <div className="text-xs font-medium uppercase tracking-wider mb-3" style={{ color: "var(--text-secondary)" }}>Specialty</div>
         <div className="flex flex-col gap-2">
           {specialties.map((s) => (
-            <label key={s} className="flex items-center gap-2 text-xs cursor-pointer" style={{ color: selSpecs.includes(s) ? "var(--teal-700)" : "var(--text-secondary)" }}>
+            <label key={s} className="flex items-center gap-2 text-xs cursor-pointer" style={{ color: selSpecs.includes(s) ? "var(--teal-500)" : "var(--text-secondary)" }}>
               <input type="checkbox" checked={selSpecs.includes(s)} onChange={() => toggleArr(selSpecs, setSelSpecs, s)} className="w-3.5 h-3.5" style={{ accentColor: "var(--teal-500)" }} />
               <span className={selSpecs.includes(s) ? "font-medium" : ""}>{s}</span>
             </label>
@@ -108,7 +108,7 @@ export default function FilterPanel() {
         <div className="text-xs font-medium uppercase tracking-wider mb-3" style={{ color: "var(--text-secondary)" }}>Fee range (NPR/session)</div>
         <div className="flex flex-col gap-2">
           {feeRanges.map((f) => (
-            <label key={f} className="flex items-center gap-2 text-xs cursor-pointer" style={{ color: selFee === f ? "var(--teal-700)" : "var(--text-secondary)" }}>
+            <label key={f} className="flex items-center gap-2 text-xs cursor-pointer" style={{ color: selFee === f ? "var(--teal-500)" : "var(--text-secondary)" }}>
               <input type="radio" name="fee" checked={selFee === f} onChange={() => setSelFee(f)} className="w-3.5 h-3.5" style={{ accentColor: "var(--teal-500)" }} />
               <span className={selFee === f ? "font-medium" : ""}>{f}</span>
             </label>

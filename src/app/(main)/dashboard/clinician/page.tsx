@@ -170,7 +170,7 @@ export default async function ClinicianDashboard() {
         <div className="flex flex-col gap-4">
           <div className="rounded-2xl border p-5" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
             <h3 className="font-serif text-base font-normal mb-3" style={{ color: "var(--text-primary)" }}>Current plan</h3>
-            <div className="text-sm font-medium mb-1" style={{ color: "var(--teal-700)" }}>{tierLabel}</div>
+            <div className="text-sm font-medium mb-1" style={{ color: "var(--teal-500)" }}>{tierLabel}</div>
             <div className="text-xs mb-3" style={{ color: "var(--text-muted)" }}>{tierPrice}</div>
             {c.subscription_tier !== "featured" && (
               <Link href="/pricing" className="block w-full text-center text-xs py-2 rounded-lg no-underline" style={{ background: "var(--saffron)", color: "white" }}>
@@ -180,9 +180,9 @@ export default async function ClinicianDashboard() {
           </div>
 
           {c.verification_status === "pending" && (
-            <div className="rounded-2xl border p-5" style={{ background: "#FFFBEB", borderColor: "#FDE68A" }}>
-              <h3 className="font-serif text-base font-normal mb-2" style={{ color: "#92400E" }}>Verification pending</h3>
-              <p className="text-xs mb-3" style={{ color: "#78350F" }}>Submit your license number to go live. Our team reviews within 1–2 business days.</p>
+            <div className="rounded-2xl border p-5" style={{ background: "rgba(254,243,199,0.15)", borderColor: "rgba(253,230,138,0.4)" }}>
+              <h3 className="font-serif text-base font-normal mb-2" style={{ color: "var(--text-primary)" }}>Verification pending</h3>
+              <p className="text-xs mb-3" style={{ color: "var(--text-secondary)" }}>Submit your license number to go live. Our team reviews within 1–2 business days.</p>
               <Link href="/verify-credentials" className="block w-full text-center text-xs py-2 rounded-lg no-underline" style={{ background: "#E8A04A", color: "white" }}>
                 Verify now →
               </Link>
