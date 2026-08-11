@@ -95,7 +95,12 @@ export default async function HomePage() {
                 Find therapist
               </Link>
             </div>
-            <div className="flex flex-wrap justify-center gap-2 mt-6">
+            <div className="flex justify-center mt-5">
+              <Link href="/start" className="text-sm no-underline flex items-center gap-2 px-5 py-2.5 rounded-full border transition-colors hover:bg-white/10" style={{ borderColor: "rgba(255,255,255,0.3)", color: "rgba(255,255,255,0.85)" }}>
+                🤔 Not sure who to see? &nbsp;<strong>Help me find the right therapist →</strong>
+              </Link>
+            </div>
+            <div className="flex flex-wrap justify-center gap-2 mt-4">
               {["Nepali","South Indian","Chinese","Filipino","Pakistani","Bengali","Sri Lankan","Vietnamese"].map((e) => (
                 <Link key={e} href={`/search?ethnicity=${encodeURIComponent(e)}`} className="text-xs px-3 py-1.5 rounded-full border no-underline hover:bg-white/10 transition-colors" style={{ borderColor: "rgba(255,255,255,0.2)", color: "rgba(255,255,255,0.8)" }}>{e}</Link>
               ))}
