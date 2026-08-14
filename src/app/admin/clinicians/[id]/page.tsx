@@ -155,6 +155,11 @@ export default async function ClinicianDetailPage({ params, searchParams }: { pa
               <div><span style={S.label}>Countries served</span><span style={S.val}>{(c.countries_served ?? []).length ? c.countries_served.join(", ") : "—"}</span></div>
               <div><span style={S.label}>Applied</span><span style={S.val}>{c.created_at ? new Date(c.created_at).toLocaleString() : "—"}</span></div>
             </div>
+            <div style={S.row}>
+              <div><span style={S.label}>Signup IP</span><span style={{ ...S.val, fontFamily: "ui-monospace, monospace" }}>{c.signup_ip ?? "— (signed up before IP tracking)"}</span></div>
+              <div><span style={S.label}>IP-detected country</span><span style={S.val}>{c.signup_country ?? "—"}</span></div>
+              <div />
+            </div>
 
             <div style={{ borderTop: "1px solid #2E4055", marginTop: 18, paddingTop: 18 }}>
               <label style={S.label}>Request more details from clinician</label>

@@ -135,6 +135,8 @@ export async function POST(req: NextRequest) {
     promo_code_used: appliedPromo ? normalizedCode : null,
     verification_status: "pending",
     accepting_patients: true,
+    signup_ip: ip !== "unknown" ? ip : null,
+    signup_country: req.headers.get("x-vercel-ip-country") ?? null,
   }).select("id").single();
 
   if (error) {
