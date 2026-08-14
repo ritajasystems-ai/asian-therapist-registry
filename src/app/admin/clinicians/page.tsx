@@ -103,10 +103,12 @@ export default async function CliniciansPage({ searchParams }: { searchParams: P
                 const selfCountry = c.country;
                 const ipCountry = c.signup_country;
                 const countryMismatch = selfCountry && ipCountry && selfCountry !== "Global" && selfCountry !== "Other" && selfCountry !== ipCountry;
+                const rowLink = `/admin/clinicians/${c.id}`;
+                const cellLink = { color: "inherit", textDecoration: "none", display: "block" } as React.CSSProperties;
                 return (
-                <tr key={c.id}>
-                  <td style={{ ...S.td, color: "#E8EDF3", fontWeight: 500 }}>
-                    <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <tr key={c.id} style={{ cursor: "pointer" }}>
+                  <td style={{ ...S.td, color: "#E8EDF3", fontWeight: 500, padding: 0 }}>
+                    <Link href={rowLink} style={{ ...cellLink, display: "flex", alignItems: "center", gap: 8, padding: "11px 16px" }}>
                       {c.photo_url ? (
                         <img src={c.photo_url} alt="" style={{ width: 24, height: 24, borderRadius: "50%", objectFit: "cover" }} />
                       ) : (
@@ -115,31 +117,43 @@ export default async function CliniciansPage({ searchParams }: { searchParams: P
                         </span>
                       )}
                       {c.full_name ?? c.slug.split("-").map((w: string) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ")}
-                    </span>
+                    </Link>
                   </td>
-                  <td style={{ ...S.td, fontFamily: "ui-monospace, monospace", fontSize: 11 }}>{c.email ?? "—"}</td>
-                  <td style={S.td}>{c.clinician_type}</td>
-                  <td style={S.td}>{[c.city, c.country].filter(Boolean).join(", ") || "—"}</td>
-                  <td style={S.td}>
-                    {c.signup_ip ? (
-                      <span title={countryMismatch ? `Self-reported "${selfCountry}" doesn't match IP-detected "${ipCountry}"` : undefined}
-                        style={{ fontFamily: "ui-monospace, monospace", fontSize: 11, color: countryMismatch ? "#F59E0B" : "#8CA0B5" }}>
-                        {c.signup_ip} {ipCountry ? `(${ipCountry})` : ""} {countryMismatch ? "⚠" : ""}
-                      </span>
-                    ) : (
-                      <span style={{ color: "#3A4A5E" }}>— pre-tracking</span>
-                    )}
+                  <td style={{ ...S.td, fontFamily: "ui-monospace, monospace", fontSize: 11, padding: 0 }}>
+                    <Link href={rowLink} style={{ ...cellLink, padding: "11px 16px" }}>{c.email ?? "—"}</Link>
                   </td>
-                  <td style={S.td}><StatusChip s={c.verification_status} /></td>
-                  <td style={S.td}><TierChip t={c.subscription_tier} /></td>
-                  <td style={S.td}>
-                    <span style={{ display: "flex", alignItems: "center", gap: 5 }}>
+                  <td style={{ ...S.td, padding: 0 }}>
+                    <Link href={rowLink} style={{ ...cellLink, padding: "11px 16px" }}>{c.clinician_type}</Link>
+                  </td>
+                  <td style={{ ...S.td, padding: 0 }}>
+                    <Link href={rowLink} style={{ ...cellLink, padding: "11px 16px" }}>{[c.city, c.country].filter(Boolean).join(", ") || "—"}</Link>
+                  </td>
+                  <td style={{ ...S.td, padding: 0 }}>
+                    <Link href={rowLink} style={{ ...cellLink, padding: "11px 16px" }}>
+                      {c.signup_ip ? (
+                        <span title={countryMismatch ? `Self-reported "${selfCountry}" doesn't match IP-detected "${ipCountry}"` : undefined}
+                          style={{ fontFamily: "ui-monospace, monospace", fontSize: 11, color: countryMismatch ? "#F59E0B" : "#8CA0B5" }}>
+                          {c.signup_ip} {ipCountry ? `(${ipCountry})` : ""} {countryMismatch ? "⚠" : ""}
+                        </span>
+                      ) : (
+                        <span style={{ color: "#3A4A5E" }}>— pre-tracking</span>
+                      )}
+                    </Link>
+                  </td>
+                  <td style={{ ...S.td, padding: 0 }}>
+                    <Link href={rowLink} style={{ ...cellLink, padding: "11px 16px" }}><StatusChip s={c.verification_status} /></Link>
+                  </td>
+                  <td style={{ ...S.td, padding: 0 }}>
+                    <Link href={rowLink} style={{ ...cellLink, padding: "11px 16px" }}><TierChip t={c.subscription_tier} /></Link>
+                  </td>
+                  <td style={{ ...S.td, padding: 0 }}>
+                    <Link href={rowLink} style={{ ...cellLink, display: "flex", alignItems: "center", gap: 5, padding: "11px 16px" }}>
                       <span style={{ width: 7, height: 7, borderRadius: "50%", background: c.accepting_patients ? "#10B981" : "#F43F5E", display: "inline-block" }}></span>
                       {c.accepting_patients ? "Yes" : "No"}
-                    </span>
+                    </Link>
                   </td>
-                  <td style={{ ...S.td, fontFamily: "ui-monospace, monospace", fontSize: 11 }}>
-                    {new Date(c.created_at).toLocaleString()}
+                  <td style={{ ...S.td, fontFamily: "ui-monospace, monospace", fontSize: 11, padding: 0 }}>
+                    <Link href={rowLink} style={{ ...cellLink, padding: "11px 16px" }}>{new Date(c.created_at).toLocaleString()}</Link>
                   </td>
                   <td style={S.td}>
                     <Link href={`/admin/clinicians/${c.id}`} style={{ color: "#2E8B9A", fontSize: 12, textDecoration: "none", marginRight: 10 }}>Edit →</Link>
