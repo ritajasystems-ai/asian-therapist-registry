@@ -44,11 +44,19 @@ export async function applyVerificationStatusChange({
     return { ok: false, error: "incomplete_profile" };
   }
 
-  await sb.from("clinicians").update({
+  const update: Record<string, unknown> = {
     verification_status: newStatus,
     rejection_reason: newStatus === "rejected" ? reason : null,
     pause_reason: newStatus === "paused" ? reason : null,
-  }).eq("id", id);
+  };
+  // accepting_patients is self-reported and has no meaning once a profile is hidden
+  // from the public site — force it off so admin views don't show "Accepting: Yes"
+  // for a rejected/paused clinician.
+  if (newStatus === "rejected" || newStatus === "paused") {
+    update.accepting_patients = false;
+  }
+
+  await sb.from("clinicians").update(update).eq("id", id);
 
   await sb.from("audit_log").insert({
     admin_email: adminEmail,

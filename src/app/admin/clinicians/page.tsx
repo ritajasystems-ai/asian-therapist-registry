@@ -6,7 +6,7 @@ export const revalidate = 0;
 async function getClinicians(status?: string, tier?: string) {
   const sb = getAdminSupabase();
   let q = sb.from("clinicians")
-    .select("id, full_name, slug, clinician_type, country, city, verification_status, subscription_tier, accepting_patients, years_experience, created_at")
+    .select("id, full_name, slug, email, clinician_type, country, city, signup_ip, signup_country, verification_status, subscription_tier, accepting_patients, years_experience, created_at")
     .order("created_at", { ascending: false })
     .limit(100);
   if (status) q = q.eq("verification_status", status);
@@ -18,9 +18,9 @@ async function getClinicians(status?: string, tier?: string) {
 const S = {
   topbar: { background: "#1E2A3A", borderBottom: "1px solid #2E4055", padding: "14px 28px", display: "flex", alignItems: "center", justifyContent: "space-between" } as React.CSSProperties,
   content: { flex: 1, overflowY: "auto" as const, padding: "24px 28px" },
-  card: { background: "#1E2A3A", border: "1px solid #2E4055", borderRadius: 10, overflow: "hidden" as const },
-  th: { fontSize: 10, fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase" as const, color: "#526070", padding: "12px 16px", textAlign: "left" as const, borderBottom: "1px solid #2E4055" },
-  td: { padding: "11px 16px", fontSize: 12, color: "#8CA0B5", borderBottom: "1px solid #2E4055", verticalAlign: "middle" as const },
+  card: { background: "#1E2A3A", border: "1px solid #2E4055", borderRadius: 10, overflow: "auto" as const },
+  th: { fontSize: 10, fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase" as const, color: "#526070", padding: "12px 16px", textAlign: "left" as const, borderBottom: "1px solid #2E4055", whiteSpace: "nowrap" as const },
+  td: { padding: "11px 16px", fontSize: 12, color: "#8CA0B5", borderBottom: "1px solid #2E4055", verticalAlign: "middle" as const, whiteSpace: "nowrap" as const },
 };
 
 function Chip({ label, bg, color }: { label: string; bg: string; color: string }) {
@@ -84,8 +84,10 @@ export default async function CliniciansPage({ searchParams }: { searchParams: P
             <thead>
               <tr>
                 <th style={S.th}>Name</th>
+                <th style={S.th}>Email</th>
                 <th style={S.th}>Type</th>
-                <th style={S.th}>Location</th>
+                <th style={S.th}>Location (self-reported)</th>
+                <th style={S.th}>Signup IP / country</th>
                 <th style={S.th}>Status</th>
                 <th style={S.th}>Tier</th>
                 <th style={S.th}>Accepting</th>
@@ -95,15 +97,30 @@ export default async function CliniciansPage({ searchParams }: { searchParams: P
             </thead>
             <tbody>
               {clinicians.length === 0 && (
-                <tr><td colSpan={8} style={{ ...S.td, textAlign: "center", color: "#526070", padding: "40px" }}>No clinicians match this filter</td></tr>
+                <tr><td colSpan={10} style={{ ...S.td, textAlign: "center", color: "#526070", padding: "40px" }}>No clinicians match this filter</td></tr>
               )}
-              {clinicians.map((c: any) => (
+              {clinicians.map((c: any) => {
+                const selfCountry = c.country;
+                const ipCountry = c.signup_country;
+                const countryMismatch = selfCountry && ipCountry && selfCountry !== "Global" && selfCountry !== "Other" && selfCountry !== ipCountry;
+                return (
                 <tr key={c.id}>
                   <td style={{ ...S.td, color: "#E8EDF3", fontWeight: 500 }}>
                     {c.full_name ?? c.slug.split("-").map((w: string) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ")}
                   </td>
+                  <td style={{ ...S.td, fontFamily: "ui-monospace, monospace", fontSize: 11 }}>{c.email ?? "—"}</td>
                   <td style={S.td}>{c.clinician_type}</td>
-                  <td style={S.td}>{[c.city, c.country].filter(Boolean).join(", ")}</td>
+                  <td style={S.td}>{[c.city, c.country].filter(Boolean).join(", ") || "—"}</td>
+                  <td style={S.td}>
+                    {c.signup_ip ? (
+                      <span title={countryMismatch ? `Self-reported "${selfCountry}" doesn't match IP-detected "${ipCountry}"` : undefined}
+                        style={{ fontFamily: "ui-monospace, monospace", fontSize: 11, color: countryMismatch ? "#F59E0B" : "#8CA0B5" }}>
+                        {c.signup_ip} {ipCountry ? `(${ipCountry})` : ""} {countryMismatch ? "⚠" : ""}
+                      </span>
+                    ) : (
+                      <span style={{ color: "#3A4A5E" }}>— pre-tracking</span>
+                    )}
+                  </td>
                   <td style={S.td}><StatusChip s={c.verification_status} /></td>
                   <td style={S.td}><TierChip t={c.subscription_tier} /></td>
                   <td style={S.td}>
@@ -113,18 +130,37 @@ export default async function CliniciansPage({ searchParams }: { searchParams: P
                     </span>
                   </td>
                   <td style={{ ...S.td, fontFamily: "ui-monospace, monospace", fontSize: 11 }}>
-                    {new Date(c.created_at).toLocaleDateString()}
+                    {new Date(c.created_at).toLocaleString()}
                   </td>
                   <td style={S.td}>
-                    <Link href={`/admin/clinicians/${c.id}`} style={{ color: "#2E8B9A", fontSize: 12, textDecoration: "none", marginRight: 12 }}>Edit →</Link>
+                    <Link href={`/admin/clinicians/${c.id}`} style={{ color: "#2E8B9A", fontSize: 12, textDecoration: "none", marginRight: 10 }}>Edit →</Link>
                     {c.verification_status === "verified" ? (
-                      <Link href={`/therapists/${c.slug}`} target="_blank" style={{ color: "#526070", fontSize: 12, textDecoration: "none" }}>View ↗</Link>
+                      <Link href={`/therapists/${c.slug}`} target="_blank" style={{ color: "#526070", fontSize: 12, textDecoration: "none", marginRight: 10 }}>View ↗</Link>
                     ) : (
-                      <span style={{ color: "#3A4A5E", fontSize: 12 }} title="Not public — only verified profiles are visible">View ↗</span>
+                      <span style={{ color: "#3A4A5E", fontSize: 12, marginRight: 10 }} title="Not public — only verified profiles are visible">View ↗</span>
+                    )}
+                    {c.verification_status !== "paused" && (
+                      <form action="/api/admin/verify" method="POST" style={{ display: "inline" }}>
+                        <input type="hidden" name="id" value={c.id} />
+                        <input type="hidden" name="action" value="pause" />
+                        <input type="hidden" name="reason" value="Paused by admin from the clinicians list for review." />
+                        <input type="hidden" name="redirect_to" value="/admin/clinicians" />
+                        <button type="submit" style={{ background: "none", border: "none", color: "#F59E0B", fontSize: 12, cursor: "pointer", padding: 0, fontFamily: "inherit", marginRight: 10 }}>Pause</button>
+                      </form>
+                    )}
+                    {c.verification_status !== "rejected" && (
+                      <form action="/api/admin/verify" method="POST" style={{ display: "inline" }}>
+                        <input type="hidden" name="id" value={c.id} />
+                        <input type="hidden" name="action" value="reject" />
+                        <input type="hidden" name="reason" value="Rejected by admin from the clinicians list." />
+                        <input type="hidden" name="redirect_to" value="/admin/clinicians" />
+                        <button type="submit" style={{ background: "none", border: "none", color: "#F43F5E", fontSize: 12, cursor: "pointer", padding: 0, fontFamily: "inherit" }}>Reject</button>
+                      </form>
                     )}
                   </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         </div>
