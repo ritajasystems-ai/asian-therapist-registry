@@ -11,6 +11,8 @@ async function getStats() {
     { count: totalPatients },
     { count: flaggedReviews },
     { data: recentSignups },
+    { data: statusRows },
+    { data: tierRows },
   ] = await Promise.all([
     sb.from("clinicians").select("*", { count: "exact", head: true }).is("deleted_at", null),
     sb.from("clinicians").select("*", { count: "exact", head: true }).eq("verification_status", "pending").is("deleted_at", null),
@@ -21,8 +23,28 @@ async function getStats() {
       .is("deleted_at", null)
       .order("created_at", { ascending: false })
       .limit(8),
+    sb.from("clinicians").select("verification_status").is("deleted_at", null),
+    sb.from("clinicians").select("subscription_tier").is("deleted_at", null),
   ]);
-  return { totalClinicians, pendingVerification, totalPatients, flaggedReviews, recentSignups: recentSignups ?? [] };
+
+  const countBy = (rows: any[] | null, key: string) => {
+    const map: Record<string, number> = {};
+    for (const row of rows ?? []) {
+      const v = row[key] ?? "unknown";
+      map[v] = (map[v] ?? 0) + 1;
+    }
+    return map;
+  };
+
+  return {
+    totalClinicians,
+    pendingVerification,
+    totalPatients,
+    flaggedReviews,
+    recentSignups: recentSignups ?? [],
+    statusCounts: countBy(statusRows, "verification_status"),
+    tierCounts: countBy(tierRows, "subscription_tier"),
+  };
 }
 
 const S = {
@@ -64,7 +86,7 @@ function TierChip({ tier }: { tier: string }) {
 
 export default async function AdminDashboard() {
   await requireAdmin();
-  const { totalClinicians, pendingVerification, totalPatients, flaggedReviews, recentSignups } = await getStats();
+  const { totalClinicians, pendingVerification, totalPatients, flaggedReviews, recentSignups, statusCounts, tierCounts } = await getStats();
 
   return (
     <>
@@ -108,6 +130,39 @@ export default async function AdminDashboard() {
             </Link>
           </div>
         )}
+
+        {/* STATUS / TIER BREAKDOWN */}
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20, marginBottom: 24 }}>
+          <div style={S.card}>
+            <div style={S.cardHead}>
+              <div style={S.cardTitle}>Clinicians by status</div>
+              <Link href="/admin/analytics" style={{ fontSize: 11, color: "#2E8B9A", textDecoration: "none" }}>Full analytics →</Link>
+            </div>
+            <div style={{ padding: "14px 18px", display: "flex", flexDirection: "column", gap: 10 }}>
+              {(["verified", "pending", "paused", "rejected"] as const).map((s) => (
+                <Link key={s} href={`/admin/clinicians?status=${s}`} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", textDecoration: "none" }}>
+                  <StatusChip status={s} />
+                  <span style={{ fontSize: 13, fontWeight: 600, color: "#E8EDF3" }}>{statusCounts[s] ?? 0}</span>
+                </Link>
+              ))}
+            </div>
+          </div>
+
+          <div style={S.card}>
+            <div style={S.cardHead}>
+              <div style={S.cardTitle}>Clinicians by tier</div>
+              <Link href="/admin/billing" style={{ fontSize: 11, color: "#2E8B9A", textDecoration: "none" }}>Billing & Tiers →</Link>
+            </div>
+            <div style={{ padding: "14px 18px", display: "flex", flexDirection: "column", gap: 10 }}>
+              {(["free", "professional", "featured"] as const).map((t) => (
+                <Link key={t} href={`/admin/clinicians?tier=${t}`} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", textDecoration: "none" }}>
+                  <TierChip tier={t} />
+                  <span style={{ fontSize: 13, fontWeight: 600, color: "#E8EDF3" }}>{tierCounts[t] ?? 0}</span>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </div>
 
         {/* RECENT SIGNUPS */}
         <div style={{ marginBottom: 6 }}>
