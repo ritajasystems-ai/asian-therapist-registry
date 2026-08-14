@@ -7,10 +7,18 @@ async function getPending() {
   const sb = getAdminSupabase();
   const { data } = await sb
     .from("clinicians")
-    .select("id, slug, full_name, clinician_type, country, city, bio, license_number, license_council, years_experience, languages, specialties, session_formats, fee_amount, fee_currency, created_at, clinician_credentials(file_url, file_type, uploaded_at)")
+    .select("id, slug, full_name, clinician_type, country, city, bio, license_number, license_council, years_experience, languages, specialties, session_formats, fee_amount, fee_currency, countries_served, serve_global, created_at, clinician_credentials(file_url, file_type, uploaded_at)")
     .eq("verification_status", "pending")
     .order("created_at", { ascending: true });
   return data ?? [];
+}
+
+function missingFields(c: any): string[] {
+  const gaps: string[] = [];
+  if (!c.bio || !c.bio.trim()) gaps.push("bio");
+  if (!c.specialties || c.specialties.length === 0) gaps.push("specialties");
+  if (!c.serve_global && (!c.countries_served || c.countries_served.length === 0)) gaps.push("country/region");
+  return gaps;
 }
 
 const S = {
@@ -45,7 +53,9 @@ export default async function VerificationQueuePage() {
           </div>
         )}
 
-        {pending.map((c: any) => (
+        {pending.map((c: any) => {
+          const gaps = missingFields(c);
+          return (
           <div key={c.id} style={S.card}>
             <div style={S.cardHead}>
               <div>
@@ -55,11 +65,16 @@ export default async function VerificationQueuePage() {
                 <div style={{ fontSize: 12, color: "#8CA0B5", marginTop: 2 }}>
                   {c.clinician_type} · {[c.city, c.country].filter(Boolean).join(", ")} · Applied {new Date(c.created_at).toLocaleDateString()}
                 </div>
+                {gaps.length > 0 && (
+                  <div style={{ fontSize: 11, color: "#F59E0B", marginTop: 4 }}>⚠ Missing {gaps.join(", ")} — approval will be blocked until filled in</div>
+                )}
               </div>
               <div style={{ display: "flex", gap: 10 }}>
+                <Link href={`/admin/clinicians/${c.id}`} style={{ color: "#8CA0B5", fontSize: 12, textDecoration: "none", alignSelf: "center", marginRight: 4 }}>Full review →</Link>
                 <form action={`/api/admin/verify`} method="POST" style={{ display: "inline" }}>
                   <input type="hidden" name="id" value={c.id} />
                   <input type="hidden" name="action" value="reject" />
+                  <input type="hidden" name="redirect_to" value="/admin/verification" />
                   <button type="submit" style={{ background: "rgba(244,63,94,0.12)", border: "1px solid rgba(244,63,94,0.3)", color: "#F43F5E", fontSize: 12, fontWeight: 600, padding: "8px 16px", borderRadius: 6, cursor: "pointer" }}>
                     ✕ Reject
                   </button>
@@ -67,7 +82,9 @@ export default async function VerificationQueuePage() {
                 <form action={`/api/admin/verify`} method="POST" style={{ display: "inline" }}>
                   <input type="hidden" name="id" value={c.id} />
                   <input type="hidden" name="action" value="approve" />
-                  <button type="submit" style={{ background: "#10B981", border: "none", color: "#fff", fontSize: 12, fontWeight: 600, padding: "8px 16px", borderRadius: 6, cursor: "pointer" }}>
+                  <input type="hidden" name="redirect_to" value="/admin/verification" />
+                  <button type="submit" disabled={gaps.length > 0} title={gaps.length > 0 ? `Missing ${gaps.join(", ")}` : undefined}
+                    style={{ background: gaps.length > 0 ? "#334155" : "#10B981", border: "none", color: gaps.length > 0 ? "#64748B" : "#fff", fontSize: 12, fontWeight: 600, padding: "8px 16px", borderRadius: 6, cursor: gaps.length > 0 ? "not-allowed" : "pointer" }}>
                     ✓ Approve
                   </button>
                 </form>
@@ -121,7 +138,8 @@ export default async function VerificationQueuePage() {
               </div>
             </div>
           </div>
-        ))}
+          );
+        })}
       </div>
     </>
   );

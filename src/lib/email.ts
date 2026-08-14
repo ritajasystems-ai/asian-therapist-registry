@@ -152,6 +152,26 @@ ${reason ? `<p><strong>Reason:</strong> ${reason}</p>` : ""}
   });
 }
 
+export async function sendPauseNotice({
+  clinicianName,
+  clinicianEmail,
+  reason,
+}: {
+  clinicianName: string;
+  clinicianEmail: string;
+  reason: string | null;
+}) {
+  await sendEmail({
+    to: clinicianEmail,
+    subject: "Your AsianTherapist profile has been paused",
+    html: `<p>Hi ${clinicianName},</p>
+<p>Your profile on AsianTherapist has been temporarily paused and is no longer visible to patients.</p>
+${reason ? `<p><strong>Reason:</strong> ${reason}</p>` : ""}
+<p>Please <a href="https://asiantherapist.app/dashboard/clinician/edit-profile">complete or correct your profile</a>, then reply to this email or contact us so we can review and reinstate your listing.</p>
+<p>— The AsianTherapist Team</p>`,
+  });
+}
+
 export async function sendDetailsRequest({
   clinicianName,
   clinicianEmail,

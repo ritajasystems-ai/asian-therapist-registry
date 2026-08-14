@@ -6,7 +6,7 @@ export type SubscriptionTier = 'free' | 'professional' | 'featured'
 
 export type SessionFormat = 'online' | 'in_person' | 'phone'
 
-export type VerificationStatus = 'pending' | 'verified' | 'rejected'
+export type VerificationStatus = 'pending' | 'verified' | 'rejected' | 'paused'
 
 export type ReviewStatus = 'published' | 'flagged' | 'removed'
 

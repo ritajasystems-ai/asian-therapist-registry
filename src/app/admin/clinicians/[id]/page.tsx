@@ -18,9 +18,10 @@ const S = {
   btn: (bg: string, color: string) => ({ background: bg, border: "none", color, fontSize: 12, fontWeight: 600, padding: "8px 16px", borderRadius: 6, cursor: "pointer" }),
 };
 
-export default async function ClinicianDetailPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function ClinicianDetailPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string }> }) {
   await requireAdmin();
   const { id } = await params;
+  const { error } = await searchParams;
   const sb = getAdminSupabase();
 
   const { data: c } = await sb.from("clinicians")
@@ -32,6 +33,11 @@ export default async function ClinicianDetailPage({ params }: { params: Promise<
 
   const name = c.full_name || c.slug.split("-").map((w: string) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
 
+  const missingBio = !c.bio || !c.bio.trim();
+  const missingSpecs = !c.specialties || c.specialties.length === 0;
+  const missingCountry = !c.serve_global && (!c.countries_served || c.countries_served.length === 0);
+  const isIncomplete = missingBio || missingSpecs || missingCountry;
+
   return (
     <>
       <div style={S.topbar}>
@@ -42,6 +48,19 @@ export default async function ClinicianDetailPage({ params }: { params: Promise<
       </div>
 
       <div style={S.content}>
+        {error === "incomplete_profile" && (
+          <div style={{ background: "rgba(244,63,94,0.1)", border: "1px solid rgba(244,63,94,0.35)", borderRadius: 8, padding: "12px 16px", marginBottom: 16, fontSize: 13, color: "#F43F5E" }}>
+            Can&apos;t approve — this profile is missing {[missingBio && "bio", missingSpecs && "specialties", missingCountry && "country/region"].filter(Boolean).join(", ")}.
+            Use &quot;Request more details&quot; below, or reject/pause instead.
+          </div>
+        )}
+
+        {isIncomplete && (
+          <div style={{ background: "rgba(245,158,11,0.1)", border: "1px solid rgba(245,158,11,0.3)", borderRadius: 8, padding: "12px 16px", marginBottom: 16, fontSize: 13, color: "#F59E0B" }}>
+            ⚠ Incomplete profile — missing {[missingBio && "bio", missingSpecs && "specialties", missingCountry && "country/region"].filter(Boolean).join(", ")}. This cannot be published until filled in.
+          </div>
+        )}
+
         {/* STATUS & TIER ACTIONS */}
         <div style={S.card}>
           <div style={S.cardHead}><span style={{ fontSize: 13, fontWeight: 600, color: "#E8EDF3" }}>Status &amp; Plan</span></div>
@@ -54,6 +73,7 @@ export default async function ClinicianDetailPage({ params }: { params: Promise<
                   <select name="verification_status" defaultValue={c.verification_status} style={S.select}>
                     <option value="pending">Pending</option>
                     <option value="verified">Verified</option>
+                    <option value="paused">Paused</option>
                     <option value="rejected">Rejected</option>
                   </select>
                 </div>
@@ -69,26 +89,50 @@ export default async function ClinicianDetailPage({ params }: { params: Promise<
               </div>
             </form>
 
-            <div style={{ borderTop: "1px solid #2E4055", marginTop: 18, paddingTop: 18 }}>
-              <label style={S.label}>Reject with reason</label>
-              <form action="/api/admin/verify" method="POST">
-                <input type="hidden" name="id" value={c.id} />
-                <input type="hidden" name="action" value="reject" />
-                <input type="hidden" name="redirect_to" value={`/admin/clinicians/${c.id}`} />
-                <textarea
-                  name="reason"
-                  defaultValue={c.rejection_reason ?? ""}
-                  placeholder="Why is this application being rejected? This will be emailed to the clinician."
-                  rows={3}
-                  style={{ ...S.select, width: "100%", resize: "vertical", fontFamily: "inherit", marginBottom: 10 }}
-                />
-                <button type="submit" style={S.btn("rgba(244,63,94,0.15)", "#F43F5E")}>Reject &amp; notify clinician</button>
-              </form>
-              {c.verification_status === "rejected" && c.rejection_reason && (
-                <div style={{ fontSize: 12, color: "#8CA0B5", marginTop: 10 }}>
-                  Last rejection reason: <span style={{ color: "#E8EDF3" }}>{c.rejection_reason}</span>
-                </div>
-              )}
+            <div style={{ borderTop: "1px solid #2E4055", marginTop: 18, paddingTop: 18, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20 }}>
+              <div>
+                <label style={S.label}>Pause with reason</label>
+                <form action="/api/admin/verify" method="POST">
+                  <input type="hidden" name="id" value={c.id} />
+                  <input type="hidden" name="action" value="pause" />
+                  <input type="hidden" name="redirect_to" value={`/admin/clinicians/${c.id}`} />
+                  <textarea
+                    name="reason"
+                    defaultValue={c.pause_reason ?? ""}
+                    placeholder="Why is this listing being paused? This will be emailed to the clinician and hides them from search."
+                    rows={3}
+                    style={{ ...S.select, width: "100%", resize: "vertical", fontFamily: "inherit", marginBottom: 10 }}
+                  />
+                  <button type="submit" style={S.btn("rgba(245,158,11,0.15)", "#F59E0B")}>Pause &amp; notify clinician</button>
+                </form>
+                {c.verification_status === "paused" && c.pause_reason && (
+                  <div style={{ fontSize: 12, color: "#8CA0B5", marginTop: 10 }}>
+                    Pause reason: <span style={{ color: "#E8EDF3" }}>{c.pause_reason}</span>
+                  </div>
+                )}
+              </div>
+
+              <div>
+                <label style={S.label}>Reject with reason</label>
+                <form action="/api/admin/verify" method="POST">
+                  <input type="hidden" name="id" value={c.id} />
+                  <input type="hidden" name="action" value="reject" />
+                  <input type="hidden" name="redirect_to" value={`/admin/clinicians/${c.id}`} />
+                  <textarea
+                    name="reason"
+                    defaultValue={c.rejection_reason ?? ""}
+                    placeholder="Why is this application being rejected? This will be emailed to the clinician."
+                    rows={3}
+                    style={{ ...S.select, width: "100%", resize: "vertical", fontFamily: "inherit", marginBottom: 10 }}
+                  />
+                  <button type="submit" style={S.btn("rgba(244,63,94,0.15)", "#F43F5E")}>Reject &amp; notify clinician</button>
+                </form>
+                {c.verification_status === "rejected" && c.rejection_reason && (
+                  <div style={{ fontSize: 12, color: "#8CA0B5", marginTop: 10 }}>
+                    Rejection reason: <span style={{ color: "#E8EDF3" }}>{c.rejection_reason}</span>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         </div>

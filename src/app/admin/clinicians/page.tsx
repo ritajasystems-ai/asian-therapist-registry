@@ -30,6 +30,7 @@ function Chip({ label, bg, color }: { label: string; bg: string; color: string }
 function StatusChip({ s }: { s: string }) {
   if (s === "verified") return <Chip label="verified" bg="rgba(16,185,129,0.12)" color="#10B981" />;
   if (s === "pending")  return <Chip label="pending"  bg="rgba(245,158,11,0.15)" color="#F59E0B" />;
+  if (s === "paused")   return <Chip label="paused"   bg="rgba(148,163,184,0.15)" color="#94A3B8" />;
   return <Chip label="rejected" bg="rgba(244,63,94,0.12)" color="#F43F5E" />;
 }
 
@@ -68,6 +69,7 @@ export default async function CliniciansPage({ searchParams }: { searchParams: P
           <Link href="/admin/clinicians" style={{ fontSize: 12, padding: "5px 12px", borderRadius: 6, border: "1px solid #2E4055", textDecoration: "none", color: "#8CA0B5", background: "transparent" }}>All</Link>
           {filterBtn("Pending", "status", "pending", status)}
           {filterBtn("Verified", "status", "verified", status)}
+          {filterBtn("Paused", "status", "paused", status)}
           {filterBtn("Rejected", "status", "rejected", status)}
           <span style={{ borderLeft: "1px solid #2E4055", margin: "0 2px" }} />
           {filterBtn("Free", "tier", "free", tier)}

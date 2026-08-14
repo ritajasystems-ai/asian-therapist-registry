@@ -44,6 +44,7 @@ function StatusChip({ status }: { status: string }) {
   const map: Record<string, [string, string]> = {
     pending:  ["rgba(245,158,11,0.15)", "#F59E0B"],
     verified: ["rgba(16,185,129,0.12)", "#10B981"],
+    paused:   ["rgba(148,163,184,0.15)", "#94A3B8"],
     rejected: ["rgba(244,63,94,0.12)",  "#F43F5E"],
   };
   const [bg, color] = map[status] ?? ["#253347", "#8CA0B5"];

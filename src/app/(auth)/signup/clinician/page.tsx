@@ -440,6 +440,7 @@ export default function ClinicianSignupPage() {
               <button onClick={() => {
                 if (selLanguages.length === 0) { setStepError("Please select at least one language."); return; }
                 if (selFormats.length === 0) { setStepError("Please select at least one session format."); return; }
+                if (selSpecs.length === 0 && !customSpecialty.trim()) { setStepError("Please select at least one specialty — this is what patients search by."); return; }
                 setStepError("");
                 setStep(3);
               }} className="flex-1 py-2.5 rounded-lg text-white font-medium text-sm" style={{ background: "var(--teal-700)" }}>Continue →</button>
@@ -607,9 +608,15 @@ export default function ClinicianSignupPage() {
               </div>
             </div>
 
+            {stepError && step === 3 && <p className="text-xs mb-2" style={{ color: "#E53E3E" }}>{stepError}</p>}
             <div className="flex gap-3 mt-2">
               <button onClick={() => setStep(2)} className="flex-1 py-2.5 rounded-lg border text-sm" style={{ borderColor: "var(--border)", color: "var(--text-secondary)", background: "transparent" }}>← Back</button>
-              <button onClick={() => setStep(4)} className="flex-1 py-2.5 rounded-lg text-white font-medium text-sm" style={{ background: "var(--teal-700)" }}>Continue →</button>
+              <button onClick={() => {
+                if (!bio.trim()) { setStepError("Please add a short bio — patients rely on this to decide whether to reach out."); return; }
+                if (!serveGlobal && countries.length === 0) { setStepError("Please select at least one country/region you serve, or check \"I work fully online\"."); return; }
+                setStepError("");
+                setStep(4);
+              }} className="flex-1 py-2.5 rounded-lg text-white font-medium text-sm" style={{ background: "var(--teal-700)" }}>Continue →</button>
             </div>
           </>
         )}

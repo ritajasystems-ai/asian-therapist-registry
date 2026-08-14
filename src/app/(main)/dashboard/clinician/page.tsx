@@ -22,7 +22,7 @@ export default async function ClinicianDashboard() {
 
   const { data: c } = await admin
     .from("clinicians")
-    .select("id, full_name, slug, verification_status, subscription_tier, accepting_patients, rating, review_count")
+    .select("id, full_name, slug, verification_status, subscription_tier, accepting_patients, rating, review_count, pause_reason")
     .eq("email", user.email)
     .single();
 
@@ -72,6 +72,9 @@ export default async function ClinicianDashboard() {
             )}
             {c.verification_status === "pending" && (
               <span className="text-xs px-2 py-0.5 rounded-full" style={{ background: "#FFFBEB", color: "#92400E" }}>Pending verification</span>
+            )}
+            {c.verification_status === "paused" && (
+              <span className="text-xs px-2 py-0.5 rounded-full" style={{ background: "#F1F5F9", color: "#475569" }}>Paused — hidden from search</span>
             )}
             {tierLabel} plan · {c.accepting_patients ? "Accepting patients" : "Not accepting"}
           </p>
@@ -185,6 +188,20 @@ export default async function ClinicianDashboard() {
               <p className="text-xs mb-3" style={{ color: "var(--text-secondary)" }}>Submit your license number to go live. Our team reviews within 1–2 business days.</p>
               <Link href="/verify-credentials" className="block w-full text-center text-xs py-2 rounded-lg no-underline" style={{ background: "#E8A04A", color: "white" }}>
                 Verify now →
+              </Link>
+            </div>
+          )}
+
+          {c.verification_status === "paused" && (
+            <div className="rounded-2xl border p-5" style={{ background: "rgba(148,163,184,0.1)", borderColor: "rgba(148,163,184,0.35)" }}>
+              <h3 className="font-serif text-base font-normal mb-2" style={{ color: "var(--text-primary)" }}>Profile paused</h3>
+              <p className="text-xs mb-3" style={{ color: "var(--text-secondary)" }}>
+                Your listing is hidden from patient search.
+                {c.pause_reason ? ` Reason: ${c.pause_reason}` : ""}
+                {" "}Please complete your profile, then contact us to be reinstated.
+              </p>
+              <Link href="/dashboard/clinician/edit-profile" className="block w-full text-center text-xs py-2 rounded-lg no-underline" style={{ background: "#475569", color: "white" }}>
+                Complete profile →
               </Link>
             </div>
           )}

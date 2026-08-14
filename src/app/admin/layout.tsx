@@ -9,6 +9,17 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     .select("id", { count: "exact", head: true })
     .eq("status", "pending");
 
+  const { data: incompleteCandidates } = await sb
+    .from("clinicians")
+    .select("id, countries_served, serve_global, bio, specialties")
+    .not("verification_status", "in", "(rejected,paused)");
+  const incompleteCount = (incompleteCandidates ?? []).filter((c: any) => {
+    const missingCountry = !c.serve_global && (!c.countries_served || c.countries_served.length === 0);
+    const missingBio = !c.bio || !c.bio.trim();
+    const missingSpecs = !c.specialties || c.specialties.length === 0;
+    return missingCountry || missingBio || missingSpecs;
+  }).length;
+
   const navSections = [
     {
       label: "Overview",
@@ -22,6 +33,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         { href: "/admin/verification", icon: "✓", label: "Verification Queue" },
         { href: "/admin/upgrade-requests", icon: "⬆️", label: "Upgrade Requests", badge: pendingUpgrades ?? 0 },
         { href: "/admin/clinicians", icon: "👤", label: "All Clinicians" },
+        { href: "/admin/incomplete-profiles", icon: "⚠️", label: "Incomplete Profiles", badge: incompleteCount },
       ],
     },
     {

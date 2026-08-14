@@ -1,6 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin, getAdminSupabase } from "@/lib/admin-auth";
-import { sendEmail, sendRejectionEmail } from "@/lib/email";
+import { sendEmail, sendRejectionEmail, sendPauseNotice } from "@/lib/email";
+
+const STATUS_BY_ACTION: Record<string, string> = {
+  approve: "verified",
+  reject: "rejected",
+  pause: "paused",
+};
+
+function isIncomplete(c: { bio: string | null; specialties: string[] | null; countries_served: string[] | null; serve_global: boolean | null }) {
+  const missingBio = !c.bio || !c.bio.trim();
+  const missingSpecs = !c.specialties || c.specialties.length === 0;
+  const missingCountry = !c.serve_global && (!c.countries_served || c.countries_served.length === 0);
+  return missingBio || missingSpecs || missingCountry;
+}
 
 export async function POST(req: NextRequest) {
   const adminEmail = await requireAdmin();
@@ -12,22 +25,34 @@ export async function POST(req: NextRequest) {
   const reason = (formData.get("reason") as string | null)?.trim() || null;
   const redirectTo = (formData.get("redirect_to") as string | null) || "/admin/verification";
 
-  if (!id || !["approve", "reject"].includes(action)) {
+  if (!id || !(action in STATUS_BY_ACTION)) {
     return NextResponse.redirect(new URL(redirectTo, req.url));
   }
 
-  const newStatus = action === "approve" ? "verified" : "rejected";
+  const newStatus = STATUS_BY_ACTION[action];
 
-  // Fetch clinician details before updating so we can email them
+  // Fetch clinician details before updating so we can email them and check completeness
   const { data: clinician } = await sb
     .from("clinicians")
-    .select("full_name, email, slug")
+    .select("full_name, email, slug, bio, specialties, countries_served, serve_global")
     .eq("id", id)
     .single();
+
+  if (!clinician) {
+    return NextResponse.redirect(new URL(redirectTo, req.url));
+  }
+
+  // Refuse to publish an incomplete profile — force the admin to request details or reject/pause instead
+  if (action === "approve" && isIncomplete(clinician)) {
+    const url = new URL(redirectTo, req.url);
+    url.searchParams.set("error", "incomplete_profile");
+    return NextResponse.redirect(url);
+  }
 
   await sb.from("clinicians").update({
     verification_status: newStatus,
     rejection_reason: action === "reject" ? reason : null,
+    pause_reason: action === "pause" ? reason : null,
   }).eq("id", id);
 
   // Audit log
@@ -39,7 +64,7 @@ export async function POST(req: NextRequest) {
   });
 
   // Send email notification to the clinician
-  if (clinician?.email) {
+  if (clinician.email) {
     try {
       if (action === "approve") {
         await sendEmail({
@@ -52,8 +77,14 @@ export async function POST(req: NextRequest) {
 <p>Thank you for joining AsianTherapist — we&rsquo;re glad to have you.</p>
 <p>— The AsianTherapist Team</p>`,
         });
-      } else {
+      } else if (action === "reject") {
         await sendRejectionEmail({
+          clinicianName: clinician.full_name ?? "there",
+          clinicianEmail: clinician.email,
+          reason,
+        });
+      } else if (action === "pause") {
+        await sendPauseNotice({
           clinicianName: clinician.full_name ?? "there",
           clinicianEmail: clinician.email,
           reason,

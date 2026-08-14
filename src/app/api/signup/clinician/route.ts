@@ -57,6 +57,15 @@ export async function POST(req: NextRequest) {
   if (!fullName) {
     return NextResponse.json({ error: "Name is required" }, { status: 400 });
   }
+  if (!bio || !String(bio).trim()) {
+    return NextResponse.json({ error: "A short bio is required" }, { status: 400 });
+  }
+  if (!Array.isArray(specialties) || specialties.length === 0) {
+    return NextResponse.json({ error: "At least one specialty is required" }, { status: 400 });
+  }
+  if (!serve_global && (!Array.isArray(countries_served) || countries_served.length === 0)) {
+    return NextResponse.json({ error: "At least one country/region served is required, or mark as fully online" }, { status: 400 });
+  }
 
   const admin = getAdminSupabase();
   const baseSlug = slugify(fullName);
