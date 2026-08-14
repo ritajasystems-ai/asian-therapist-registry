@@ -3,6 +3,7 @@ import { requireAdmin, getAdminSupabase } from "@/lib/admin-auth";
 import { applyVerificationStatusChange, isIncomplete } from "@/lib/clinician-status";
 
 const VALID_STATUSES = ["pending", "verified", "rejected", "paused"] as const;
+const TIER_PRICE_NPR: Record<string, number> = { free: 0, professional: 999, featured: 2499 };
 
 export async function POST(req: NextRequest) {
   const adminEmail = await requireAdmin();
@@ -57,7 +58,23 @@ export async function POST(req: NextRequest) {
       admin_email: adminEmail,
       action: "clinician_tier_updated",
       target_id: id,
-      payload: { subscription_tier },
+      payload: { from: current.subscription_tier, to: subscription_tier },
+    });
+
+    // Close out the previously active subscription row (if any) and open a new one,
+    // so tier history is reconstructable going forward. Nothing before this point
+    // was ever recorded — the subscriptions table was defined but never written to.
+    await sb.from("subscriptions")
+      .update({ active: false, ends_at: new Date().toISOString() })
+      .eq("clinician_id", id)
+      .eq("active", true);
+
+    await sb.from("subscriptions").insert({
+      clinician_id: id,
+      tier: subscription_tier,
+      currency: "NPR",
+      amount: TIER_PRICE_NPR[subscription_tier] ?? null,
+      active: true,
     });
   }
 

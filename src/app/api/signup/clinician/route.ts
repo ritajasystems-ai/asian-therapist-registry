@@ -143,6 +143,20 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 
+  const initialTier = appliedPromo
+    ? appliedPromo.grants_tier
+    : plan === "featured" ? "featured" : plan === "professional" ? "professional" : "free";
+  const TIER_PRICE_NPR: Record<string, number> = { free: 0, professional: 999, featured: 2499 };
+  if (inserted?.id) {
+    await admin.from("subscriptions").insert({
+      clinician_id: inserted.id,
+      tier: initialTier,
+      currency: "NPR",
+      amount: TIER_PRICE_NPR[initialTier] ?? null,
+      active: true,
+    });
+  }
+
   // Update profile account_type to clinician (step 1 creates it as 'patient')
   await admin.from("profiles").update({ account_type: "clinician", full_name: fullName }).eq("id", user.id);
 

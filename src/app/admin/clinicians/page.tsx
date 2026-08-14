@@ -6,7 +6,7 @@ export const revalidate = 0;
 async function getClinicians(status?: string, tier?: string) {
   const sb = getAdminSupabase();
   let q = sb.from("clinicians")
-    .select("id, full_name, slug, email, clinician_type, country, city, signup_ip, signup_country, verification_status, subscription_tier, accepting_patients, years_experience, created_at")
+    .select("id, full_name, slug, email, photo_url, clinician_type, country, city, signup_ip, signup_country, verification_status, subscription_tier, accepting_patients, years_experience, created_at")
     .order("created_at", { ascending: false })
     .limit(100);
   if (status) q = q.eq("verification_status", status);
@@ -106,7 +106,16 @@ export default async function CliniciansPage({ searchParams }: { searchParams: P
                 return (
                 <tr key={c.id}>
                   <td style={{ ...S.td, color: "#E8EDF3", fontWeight: 500 }}>
-                    {c.full_name ?? c.slug.split("-").map((w: string) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ")}
+                    <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                      {c.photo_url ? (
+                        <img src={c.photo_url} alt="" style={{ width: 24, height: 24, borderRadius: "50%", objectFit: "cover" }} />
+                      ) : (
+                        <span style={{ width: 24, height: 24, borderRadius: "50%", background: "#253347", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 10, color: "#526070" }}>
+                          {(c.full_name ?? c.slug).charAt(0).toUpperCase()}
+                        </span>
+                      )}
+                      {c.full_name ?? c.slug.split("-").map((w: string) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ")}
+                    </span>
                   </td>
                   <td style={{ ...S.td, fontFamily: "ui-monospace, monospace", fontSize: 11 }}>{c.email ?? "—"}</td>
                   <td style={S.td}>{c.clinician_type}</td>

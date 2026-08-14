@@ -18,6 +18,30 @@ const S = {
   btn: (bg: string, color: string) => ({ background: bg, border: "none", color, fontSize: 12, fontWeight: 600, padding: "8px 16px", borderRadius: 6, cursor: "pointer" }),
 };
 
+// Flags obvious keyboard-mash / placeholder license numbers — not a real validity
+// check (no license registry integration exists), just a visual heads-up so junk
+// like "ghdgjccgtfh" doesn't sit unnoticed next to real license numbers.
+function looksImplausible(value: string | null): boolean {
+  if (!value) return false;
+  const v = value.trim();
+  if (v.length < 3) return true;
+  const hasVowel = /[aeiouAEIOU0-9]/.test(v);
+  const hasDigitOrSpace = /[\d\s\-/]/.test(v);
+  // Real license numbers are almost always digits, or letters+digits, or have
+  // separators. A long run of consonant-only letters with no digits/spaces is
+  // the pattern random typing produces.
+  return !hasVowel && !hasDigitOrSpace && v.length >= 5;
+}
+
+const TIER_LABEL: Record<string, string> = { free: "Free", professional: "Professional", featured: "Featured" };
+
+function actionLabel(action: string): string {
+  return action
+    .replace(/^clinician_/, "")
+    .replace(/_/g, " ")
+    .replace(/^\w/, (c) => c.toUpperCase());
+}
+
 export default async function ClinicianDetailPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string }> }) {
   await requireAdmin();
   const { id } = await params;
@@ -31,6 +55,19 @@ export default async function ClinicianDetailPage({ params, searchParams }: { pa
 
   if (!c) notFound();
 
+  const { data: subscriptionHistory } = await sb
+    .from("subscriptions")
+    .select("tier, currency, amount, active, starts_at, ends_at")
+    .eq("clinician_id", id)
+    .order("starts_at", { ascending: false });
+
+  const { data: statusHistory } = await sb
+    .from("audit_log")
+    .select("admin_email, action, payload, created_at")
+    .eq("target_id", id)
+    .order("created_at", { ascending: false })
+    .limit(20);
+
   const name = c.full_name || c.slug.split("-").map((w: string) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
 
   const missingBio = !c.bio || !c.bio.trim();
@@ -38,10 +75,19 @@ export default async function ClinicianDetailPage({ params, searchParams }: { pa
   const missingCountry = !c.serve_global && (!c.countries_served || c.countries_served.length === 0);
   const isIncomplete = missingBio || missingSpecs || missingCountry;
 
+  const licenseFlagged = looksImplausible(c.license_number);
+
   return (
     <>
       <div style={S.topbar}>
         <Link href="/admin/clinicians" style={{ color: "#526070", textDecoration: "none", fontSize: 13 }}>← Clinicians</Link>
+        {c.photo_url ? (
+          <img src={c.photo_url} alt="" style={{ width: 32, height: 32, borderRadius: "50%", objectFit: "cover", border: "1px solid #2E4055" }} />
+        ) : (
+          <div style={{ width: 32, height: 32, borderRadius: "50%", background: "#253347", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, color: "#526070" }}>
+            {name.charAt(0).toUpperCase()}
+          </div>
+        )}
         <div style={{ fontSize: 15, fontWeight: 600, color: "#E8EDF3" }}>{name}</div>
         {c.verification_status === "verified" ? (
           <Link href={`/therapists/${c.slug}`} target="_blank" style={{ marginLeft: "auto", fontSize: 12, color: "#2E8B9A", textDecoration: "none" }}>View public profile ↗</Link>
@@ -64,6 +110,43 @@ export default async function ClinicianDetailPage({ params, searchParams }: { pa
             ⚠ Incomplete profile — missing {[missingBio && "bio", missingSpecs && "specialties", missingCountry && "country/region"].filter(Boolean).join(", ")}. This cannot be published until filled in.
           </div>
         )}
+
+        {licenseFlagged && (
+          <div style={{ background: "rgba(244,63,94,0.1)", border: "1px solid rgba(244,63,94,0.35)", borderRadius: 8, padding: "12px 16px", marginBottom: 16, fontSize: 13, color: "#F43F5E" }}>
+            ⚠ License number &quot;{c.license_number}&quot; looks like a placeholder or random text, not a real license — verify carefully before approving.
+          </div>
+        )}
+
+        {/* LICENSE & CREDENTIALS — moved up, this is the primary signal for junk vs real */}
+        <div style={S.card}>
+          <div style={S.cardHead}><span style={{ fontSize: 13, fontWeight: 600, color: "#E8EDF3" }}>License &amp; Credentials</span></div>
+          <div style={S.cardBody}>
+            <div style={S.row}>
+              <div>
+                <span style={S.label}>License number</span>
+                <span style={{ ...S.val, color: licenseFlagged ? "#F43F5E" : S.val.color }}>
+                  {c.license_number ?? "—"} {licenseFlagged && "⚠"}
+                </span>
+              </div>
+              <div><span style={S.label}>Issuing council</span><span style={S.val}>{c.license_council ?? "—"}</span></div>
+              <div><span style={S.label}>Experience</span><span style={S.val}>{c.years_experience ? `${c.years_experience} yrs` : "—"}</span></div>
+            </div>
+            <div>
+              <span style={S.label}>Uploaded documents</span>
+              {(c.clinician_credentials ?? []).length === 0
+                ? <div style={{ fontSize: 13, color: "#526070" }}>No files uploaded</div>
+                : (c.clinician_credentials as any[]).map((f: any, i: number) => (
+                  <a key={i} href={f.file_url} target="_blank" rel="noreferrer"
+                    style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, color: "#2E8B9A", textDecoration: "none", marginBottom: 8 }}>
+                    📄 {f.file_type ?? `Document ${i + 1}`}
+                    <span style={{ fontSize: 11, color: "#526070" }}>· Uploaded {new Date(f.uploaded_at).toLocaleDateString()}</span>
+                    <span style={{ fontSize: 11 }}>↗</span>
+                  </a>
+                ))
+              }
+            </div>
+          </div>
+        </div>
 
         {/* STATUS & TIER ACTIONS */}
         <div style={S.card}>
@@ -138,6 +221,55 @@ export default async function ClinicianDetailPage({ params, searchParams }: { pa
                 )}
               </div>
             </div>
+
+            {statusHistory && statusHistory.length > 0 && (
+              <div style={{ borderTop: "1px solid #2E4055", marginTop: 18, paddingTop: 14 }}>
+                <span style={S.label}>Status history</span>
+                <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 6 }}>
+                  {statusHistory.map((h: any, i: number) => (
+                    <div key={i} style={{ fontSize: 12, color: "#8CA0B5", display: "flex", gap: 10 }}>
+                      <span style={{ color: "#526070", fontFamily: "ui-monospace, monospace", fontSize: 11, minWidth: 130 }}>
+                        {new Date(h.created_at).toLocaleString()}
+                      </span>
+                      <span style={{ color: "#E8EDF3" }}>{actionLabel(h.action)}</span>
+                      <span style={{ color: "#526070" }}>by {h.admin_email}</span>
+                      {h.payload?.reason && <span>— &ldquo;{h.payload.reason}&rdquo;</span>}
+                      {h.payload?.from && h.payload?.to && <span>— {h.payload.from} → {h.payload.to}</span>}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* BILLING */}
+        <div style={S.card}>
+          <div style={S.cardHead}><span style={{ fontSize: 13, fontWeight: 600, color: "#E8EDF3" }}>Billing</span></div>
+          <div style={S.cardBody}>
+            <div style={S.row}>
+              <div><span style={S.label}>Current tier</span><span style={S.val}>{TIER_LABEL[c.subscription_tier] ?? c.subscription_tier}</span></div>
+              <div><span style={S.label}>Promo code used</span><span style={S.val}>{c.promo_code_used ?? "—"}</span></div>
+              <div><span style={S.label}>Promo grant expires</span><span style={S.val}>{c.promo_granted_until ? new Date(c.promo_granted_until).toLocaleDateString() : "—"}</span></div>
+            </div>
+            <div style={{ borderTop: "1px solid #2E4055", marginTop: 4, paddingTop: 14 }}>
+              <span style={S.label}>Subscription history</span>
+              {!subscriptionHistory || subscriptionHistory.length === 0 ? (
+                <div style={{ fontSize: 12, color: "#526070", marginTop: 4 }}>No recorded tier changes yet — history starts from the next tier change.</div>
+              ) : (
+                <div style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 6 }}>
+                  {subscriptionHistory.map((s: any, i: number) => (
+                    <div key={i} style={{ fontSize: 12, color: "#8CA0B5", display: "flex", gap: 10, alignItems: "center" }}>
+                      <span style={{ color: s.active ? "#10B981" : "#526070", fontWeight: 600 }}>{TIER_LABEL[s.tier] ?? s.tier}</span>
+                      <span>{s.currency} {s.amount ?? 0}</span>
+                      <span style={{ color: "#526070", fontFamily: "ui-monospace, monospace", fontSize: 11 }}>
+                        {new Date(s.starts_at).toLocaleDateString()} → {s.ends_at ? new Date(s.ends_at).toLocaleDateString() : "active"}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
@@ -145,6 +277,12 @@ export default async function ClinicianDetailPage({ params, searchParams }: { pa
         <div style={S.card}>
           <div style={S.cardHead}><span style={{ fontSize: 13, fontWeight: 600, color: "#E8EDF3" }}>Contact</span></div>
           <div style={S.cardBody}>
+            {c.photo_url && (
+              <div style={{ marginBottom: 16, display: "flex", alignItems: "center", gap: 12 }}>
+                <img src={c.photo_url} alt="" style={{ width: 64, height: 64, borderRadius: "50%", objectFit: "cover", border: "1px solid #2E4055" }} />
+                <a href={c.photo_url} target="_blank" rel="noreferrer" style={{ fontSize: 12, color: "#2E8B9A", textDecoration: "none" }}>Open full size ↗</a>
+              </div>
+            )}
             <div style={S.row}>
               <div><span style={S.label}>Account email</span><span style={S.val}>{c.email ?? "—"}</span></div>
               <div><span style={S.label}>Public contact email</span><span style={S.val}>{c.contact_email ?? "—"}</span></div>
@@ -159,6 +297,17 @@ export default async function ClinicianDetailPage({ params, searchParams }: { pa
               <div><span style={S.label}>Signup IP</span><span style={{ ...S.val, fontFamily: "ui-monospace, monospace" }}>{c.signup_ip ?? "— (signed up before IP tracking)"}</span></div>
               <div><span style={S.label}>IP-detected country</span><span style={S.val}>{c.signup_country ?? "—"}</span></div>
               <div />
+            </div>
+            <div style={{ borderTop: "1px solid #2E4055", marginTop: 4, paddingTop: 14 }}>
+              <span style={S.label}>Social &amp; professional links</span>
+              <div style={{ display: "flex", flexDirection: "column", gap: 4, marginTop: 4 }}>
+                {!c.linkedin_url && !c.youtube_url && !c.tiktok_url && (
+                  <span style={{ fontSize: 13, color: "#526070" }}>None provided</span>
+                )}
+                {c.linkedin_url && <a href={c.linkedin_url} target="_blank" rel="noreferrer" style={{ fontSize: 13, color: "#2E8B9A", textDecoration: "none" }}>LinkedIn ↗</a>}
+                {c.youtube_url && <a href={c.youtube_url} target="_blank" rel="noreferrer" style={{ fontSize: 13, color: "#2E8B9A", textDecoration: "none" }}>YouTube ↗</a>}
+                {c.tiktok_url && <a href={c.tiktok_url} target="_blank" rel="noreferrer" style={{ fontSize: 13, color: "#2E8B9A", textDecoration: "none" }}>TikTok ↗</a>}
+              </div>
             </div>
 
             <div style={{ borderTop: "1px solid #2E4055", marginTop: 18, paddingTop: 18 }}>
@@ -185,12 +334,10 @@ export default async function ClinicianDetailPage({ params, searchParams }: { pa
             <div style={S.row}>
               <div><span style={S.label}>Type</span><span style={S.val}>{c.clinician_type}</span></div>
               <div><span style={S.label}>Location</span><span style={S.val}>{[c.city, c.country].filter(Boolean).join(", ")}</span></div>
-              <div><span style={S.label}>Experience</span><span style={S.val}>{c.years_experience ? `${c.years_experience} yrs` : "—"}</span></div>
-            </div>
-            <div style={S.row}>
-              <div><span style={S.label}>License</span><span style={S.val}>{c.license_number ?? "—"}</span></div>
               <div><span style={S.label}>Fee</span><span style={S.val}>{c.fee_amount ? `${c.fee_currency} ${c.fee_amount}` : "—"}</span></div>
-              <div><span style={S.label}>Accepting patients</span><span style={S.val}>{c.accepting_patients ? "Yes" : "No"}</span></div>
+            </div>
+            <div style={{ marginBottom: 16 }}>
+              <span style={S.label}>Accepting patients</span><span style={S.val}>{c.accepting_patients ? "Yes" : "No"}</span>
             </div>
             <div style={{ marginBottom: 16 }}>
               <span style={S.label}>Bio</span>
@@ -210,24 +357,6 @@ export default async function ClinicianDetailPage({ params, searchParams }: { pa
                 <div>{(c.session_formats ?? []).map((f: string) => <span key={f} style={{ fontSize: 11, padding: "2px 7px", borderRadius: 12, background: "#253347", color: "#8CA0B5", marginRight: 4, marginBottom: 4, display: "inline-block" }}>{f}</span>)}</div>
               </div>
             </div>
-          </div>
-        </div>
-
-        {/* CREDENTIALS */}
-        <div style={S.card}>
-          <div style={S.cardHead}><span style={{ fontSize: 13, fontWeight: 600, color: "#E8EDF3" }}>Uploaded credentials</span></div>
-          <div style={S.cardBody}>
-            {(c.clinician_credentials ?? []).length === 0
-              ? <div style={{ fontSize: 13, color: "#526070" }}>No files uploaded</div>
-              : (c.clinician_credentials as any[]).map((f: any, i: number) => (
-                <a key={i} href={f.file_url} target="_blank" rel="noreferrer"
-                  style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, color: "#2E8B9A", textDecoration: "none", marginBottom: 8 }}>
-                  📄 {f.file_type ?? `Document ${i + 1}`}
-                  <span style={{ fontSize: 11, color: "#526070" }}>· Uploaded {new Date(f.uploaded_at).toLocaleDateString()}</span>
-                  <span style={{ fontSize: 11 }}>↗</span>
-                </a>
-              ))
-            }
           </div>
         </div>
       </div>
