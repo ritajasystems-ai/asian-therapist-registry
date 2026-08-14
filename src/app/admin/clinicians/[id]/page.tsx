@@ -43,7 +43,11 @@ export default async function ClinicianDetailPage({ params, searchParams }: { pa
       <div style={S.topbar}>
         <Link href="/admin/clinicians" style={{ color: "#526070", textDecoration: "none", fontSize: 13 }}>← Clinicians</Link>
         <div style={{ fontSize: 15, fontWeight: 600, color: "#E8EDF3" }}>{name}</div>
-        <Link href={`/therapists/${c.slug}`} target="_blank" style={{ marginLeft: "auto", fontSize: 12, color: "#2E8B9A", textDecoration: "none" }}>View public profile ↗</Link>
+        {c.verification_status === "verified" ? (
+          <Link href={`/therapists/${c.slug}`} target="_blank" style={{ marginLeft: "auto", fontSize: 12, color: "#2E8B9A", textDecoration: "none" }}>View public profile ↗</Link>
+        ) : (
+          <span style={{ marginLeft: "auto", fontSize: 12, color: "#526070" }} title="Not public until verified">Not public yet</span>
+        )}
         <DeleteButton id={c.id} />
       </div>
 

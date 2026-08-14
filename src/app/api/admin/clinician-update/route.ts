@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin, getAdminSupabase } from "@/lib/admin-auth";
+import { applyVerificationStatusChange, isIncomplete } from "@/lib/clinician-status";
 
-const VALID_STATUSES = ["pending", "verified", "rejected", "paused"];
+const VALID_STATUSES = ["pending", "verified", "rejected", "paused"] as const;
 
 export async function POST(req: NextRequest) {
   const adminEmail = await requireAdmin();
@@ -12,34 +13,53 @@ export async function POST(req: NextRequest) {
   const verification_status = formData.get("verification_status") as string;
   const subscription_tier = formData.get("subscription_tier") as string;
 
-  if (!id || !VALID_STATUSES.includes(verification_status)) {
+  if (!id || !VALID_STATUSES.includes(verification_status as (typeof VALID_STATUSES)[number])) {
     return NextResponse.redirect(new URL("/admin/clinicians", req.url));
   }
 
-  if (verification_status === "verified") {
-    const { data: c } = await sb
-      .from("clinicians")
-      .select("bio, specialties, countries_served, serve_global")
-      .eq("id", id)
-      .single();
-    const missingBio = !c?.bio || !c.bio.trim();
-    const missingSpecs = !c?.specialties || c.specialties.length === 0;
-    const missingCountry = !c?.serve_global && (!c?.countries_served || c.countries_served.length === 0);
-    if (missingBio || missingSpecs || missingCountry) {
+  const { data: current } = await sb
+    .from("clinicians")
+    .select("verification_status, subscription_tier, bio, specialties, countries_served, serve_global")
+    .eq("id", id)
+    .single();
+
+  if (!current) {
+    return NextResponse.redirect(new URL("/admin/clinicians", req.url));
+  }
+
+  // Don't let an incomplete profile get promoted to a paid tier either — it would
+  // stay featured the moment it's later approved via a different path.
+  const tierChanging = subscription_tier !== current.subscription_tier;
+  if (tierChanging && subscription_tier !== "free" && isIncomplete(current)) {
+    const url = new URL(`/admin/clinicians/${id}`, req.url);
+    url.searchParams.set("error", "incomplete_profile");
+    return NextResponse.redirect(url);
+  }
+
+  const statusChanging = verification_status !== current.verification_status;
+  if (statusChanging) {
+    const result = await applyVerificationStatusChange({
+      id,
+      newStatus: verification_status as "pending" | "verified" | "rejected" | "paused",
+      reason: null,
+      adminEmail,
+    });
+    if (!result.ok && result.error === "incomplete_profile") {
       const url = new URL(`/admin/clinicians/${id}`, req.url);
       url.searchParams.set("error", "incomplete_profile");
       return NextResponse.redirect(url);
     }
   }
 
-  await sb.from("clinicians").update({ verification_status, subscription_tier }).eq("id", id);
-
-  await sb.from("audit_log").insert({
-    admin_email: adminEmail,
-    action: "clinician_updated",
-    target_id: id,
-    payload: { verification_status, subscription_tier },
-  });
+  if (tierChanging) {
+    await sb.from("clinicians").update({ subscription_tier }).eq("id", id);
+    await sb.from("audit_log").insert({
+      admin_email: adminEmail,
+      action: "clinician_tier_updated",
+      target_id: id,
+      payload: { subscription_tier },
+    });
+  }
 
   return NextResponse.redirect(new URL(`/admin/clinicians/${id}`, req.url));
 }

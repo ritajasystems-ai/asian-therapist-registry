@@ -117,7 +117,11 @@ export default async function CliniciansPage({ searchParams }: { searchParams: P
                   </td>
                   <td style={S.td}>
                     <Link href={`/admin/clinicians/${c.id}`} style={{ color: "#2E8B9A", fontSize: 12, textDecoration: "none", marginRight: 12 }}>Edit →</Link>
-                    <Link href={`/therapists/${c.slug}`} target="_blank" style={{ color: "#526070", fontSize: 12, textDecoration: "none" }}>View ↗</Link>
+                    {c.verification_status === "verified" ? (
+                      <Link href={`/therapists/${c.slug}`} target="_blank" style={{ color: "#526070", fontSize: 12, textDecoration: "none" }}>View ↗</Link>
+                    ) : (
+                      <span style={{ color: "#3A4A5E", fontSize: 12 }} title="Not public — only verified profiles are visible">View ↗</span>
+                    )}
                   </td>
                 </tr>
               ))}
