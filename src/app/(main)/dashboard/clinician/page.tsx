@@ -22,11 +22,11 @@ export default async function ClinicianDashboard() {
 
   const { data: c } = await admin
     .from("clinicians")
-    .select("id, full_name, slug, verification_status, subscription_tier, accepting_patients, rating, review_count, pause_reason")
+    .select("id, full_name, slug, verification_status, subscription_tier, accepting_patients, rating, review_count, pause_reason, deleted_at")
     .eq("email", user.email)
     .single();
 
-  if (!c) redirect("/login");
+  if (!c || c.deleted_at) redirect("/login");
 
   const { data: inquiries } = await admin
     .from("inquiries")

@@ -7,6 +7,7 @@ async function getData() {
   const { data } = await sb
     .from("clinicians")
     .select("id, slug, subscription_tier, country, verification_status, created_at")
+    .is("deleted_at", null)
     .order("created_at", { ascending: false });
   return data ?? [];
 }

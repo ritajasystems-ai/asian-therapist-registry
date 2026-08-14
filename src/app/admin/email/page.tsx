@@ -10,9 +10,9 @@ async function getSegmentCounts() {
     { count: pending },
     { count: allPatients },
   ] = await Promise.all([
-    sb.from("clinicians").select("*", { count: "exact", head: true }),
-    sb.from("clinicians").select("*", { count: "exact", head: true }).eq("verification_status", "verified"),
-    sb.from("clinicians").select("*", { count: "exact", head: true }).eq("verification_status", "pending"),
+    sb.from("clinicians").select("*", { count: "exact", head: true }).is("deleted_at", null),
+    sb.from("clinicians").select("*", { count: "exact", head: true }).eq("verification_status", "verified").is("deleted_at", null),
+    sb.from("clinicians").select("*", { count: "exact", head: true }).eq("verification_status", "pending").is("deleted_at", null),
     sb.from("patients").select("*", { count: "exact", head: true }),
   ]);
   return {

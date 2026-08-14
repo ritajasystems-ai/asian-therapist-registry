@@ -12,6 +12,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const { data: incompleteCandidates } = await sb
     .from("clinicians")
     .select("id, countries_served, serve_global, bio, specialties")
+    .is("deleted_at", null)
     .not("verification_status", "in", "(rejected,paused)");
   const incompleteCount = (incompleteCandidates ?? []).filter((c: any) => {
     const missingCountry = !c.serve_global && (!c.countries_served || c.countries_served.length === 0);
@@ -19,6 +20,11 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     const missingSpecs = !c.specialties || c.specialties.length === 0;
     return missingCountry || missingBio || missingSpecs;
   }).length;
+
+  const { count: deletedCount } = await sb
+    .from("clinicians")
+    .select("id", { count: "exact", head: true })
+    .not("deleted_at", "is", null);
 
   const navSections = [
     {
@@ -34,6 +40,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         { href: "/admin/upgrade-requests", icon: "⬆️", label: "Upgrade Requests", badge: pendingUpgrades ?? 0 },
         { href: "/admin/clinicians", icon: "👤", label: "All Clinicians" },
         { href: "/admin/incomplete-profiles", icon: "⚠️", label: "Incomplete Profiles", badge: incompleteCount },
+        { href: "/admin/clinicians/deleted", icon: "🗑️", label: "Deleted", badge: deletedCount ?? 0 },
       ],
     },
     {

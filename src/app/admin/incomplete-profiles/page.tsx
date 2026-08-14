@@ -3,14 +3,17 @@ import Link from "next/link";
 
 export const revalidate = 0;
 
-async function getIncomplete() {
+async function getIncomplete(tier?: string) {
   const sb = getAdminSupabase();
-  const { data } = await sb
+  let q = sb
     .from("clinicians")
     .select("id, full_name, slug, clinician_type, country, city, countries_served, serve_global, bio, specialties, verification_status, subscription_tier, created_at")
+    .is("deleted_at", null)
     .not("verification_status", "in", "(rejected,paused)")
     .order("created_at", { ascending: false })
     .limit(200);
+  if (tier) q = q.eq("subscription_tier", tier);
+  const { data } = await q;
 
   return (data ?? []).filter((c: any) => {
     const missingCountry = !c.serve_global && (!c.countries_served || c.countries_served.length === 0);
@@ -36,18 +39,40 @@ const S = {
   gapTag: { fontSize: 10, fontWeight: 600, padding: "2px 7px", borderRadius: 12, background: "rgba(244,63,94,0.12)", color: "#F43F5E", marginRight: 4, display: "inline-block" as const },
 };
 
-export default async function IncompleteProfilesPage() {
+export default async function IncompleteProfilesPage({ searchParams }: { searchParams: Promise<{ tier?: string }> }) {
   await requireAdmin();
-  const clinicians = await getIncomplete();
+  const { tier } = await searchParams;
+  const clinicians = await getIncomplete(tier);
+
+  const tierBtn = (label: string, value: string) => {
+    const active = tier === value;
+    return (
+      <Link href={`/admin/incomplete-profiles?tier=${value}`}
+        style={{ fontSize: 12, padding: "5px 12px", borderRadius: 6, border: "1px solid", textDecoration: "none",
+          borderColor: active ? "#2E8B9A" : "#2E4055",
+          background: active ? "rgba(46,139,154,0.15)" : "transparent",
+          color: active ? "#2E8B9A" : "#8CA0B5" }}>
+        {label}
+      </Link>
+    );
+  };
 
   return (
     <>
-      <div style={S.topbar}>
-        <div style={{ fontSize: 15, fontWeight: 600, color: "#E8EDF3" }}>Incomplete Profiles</div>
-        <div style={{ fontSize: 12, color: "#526070", marginTop: 2 }}>
-          {clinicians.length === 0
-            ? "All non-rejected profiles have country, bio, and specialties filled in"
-            : `${clinicians.length} profile${clinicians.length !== 1 ? "s" : ""} missing country, bio, or specialties`}
+      <div style={{ ...S.topbar, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+        <div>
+          <div style={{ fontSize: 15, fontWeight: 600, color: "#E8EDF3" }}>Incomplete Profiles</div>
+          <div style={{ fontSize: 12, color: "#526070", marginTop: 2 }}>
+            {clinicians.length === 0
+              ? "All non-rejected profiles have country, bio, and specialties filled in"
+              : `${clinicians.length} profile${clinicians.length !== 1 ? "s" : ""} missing country, bio, or specialties`}
+          </div>
+        </div>
+        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" as const }}>
+          <Link href="/admin/incomplete-profiles" style={{ fontSize: 12, padding: "5px 12px", borderRadius: 6, border: "1px solid #2E4055", textDecoration: "none", color: "#8CA0B5", background: "transparent" }}>All tiers</Link>
+          {tierBtn("Free", "free")}
+          {tierBtn("Pro", "professional")}
+          {tierBtn("Featured", "featured")}
         </div>
       </div>
 

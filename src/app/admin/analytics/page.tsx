@@ -18,13 +18,13 @@ async function getData() {
     { count: thisWeek },
     { count: lastWeek },
   ] = await Promise.all([
-    sb.from("clinicians").select("*", { count: "exact", head: true }),
-    sb.from("clinicians").select("country").neq("country", null),
-    sb.from("clinicians").select("clinician_type"),
-    sb.from("clinicians").select("verification_status"),
-    sb.from("clinicians").select("subscription_tier"),
-    sb.from("clinicians").select("*", { count: "exact", head: true }).gte("created_at", d7.toISOString()),
-    sb.from("clinicians").select("*", { count: "exact", head: true }).gte("created_at", d14.toISOString()).lt("created_at", d7.toISOString()),
+    sb.from("clinicians").select("*", { count: "exact", head: true }).is("deleted_at", null),
+    sb.from("clinicians").select("country").is("deleted_at", null).neq("country", null),
+    sb.from("clinicians").select("clinician_type").is("deleted_at", null),
+    sb.from("clinicians").select("verification_status").is("deleted_at", null),
+    sb.from("clinicians").select("subscription_tier").is("deleted_at", null),
+    sb.from("clinicians").select("*", { count: "exact", head: true }).is("deleted_at", null).gte("created_at", d7.toISOString()),
+    sb.from("clinicians").select("*", { count: "exact", head: true }).is("deleted_at", null).gte("created_at", d14.toISOString()).lt("created_at", d7.toISOString()),
   ]);
 
   function groupCount(arr: any[], key: string) {

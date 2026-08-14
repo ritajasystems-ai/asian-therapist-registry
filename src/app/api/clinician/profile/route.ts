@@ -43,9 +43,13 @@ export async function PATCH(req: NextRequest) {
   // a verified clinician must not be able to blank out required fields and stay live with junk data.
   const { data: current } = await admin
     .from("clinicians")
-    .select("verification_status, bio, specialties, countries_served, serve_global")
+    .select("verification_status, bio, specialties, countries_served, serve_global, deleted_at")
     .eq("email", user.email)
     .single();
+
+  if (!current || current.deleted_at) {
+    return NextResponse.json({ error: "Profile not found" }, { status: 404 });
+  }
 
   const nextBio = "bio" in update ? update.bio : current?.bio;
   const nextSpecs = "specialties" in update ? update.specialties : current?.specialties;

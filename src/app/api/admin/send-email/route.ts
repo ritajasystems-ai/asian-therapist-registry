@@ -8,7 +8,7 @@ async function getRecipientCount(sb: ReturnType<typeof getAdminSupabase>, segmen
     const { count } = await sb.from("patients").select("*", { count: "exact", head: true });
     return count ?? 0;
   }
-  let query = sb.from("clinicians").select("*", { count: "exact", head: true });
+  let query = sb.from("clinicians").select("*", { count: "exact", head: true }).is("deleted_at", null);
   if (segment === "verified_clinicians") query = query.eq("verification_status", "verified");
   if (segment === "pending_clinicians") query = query.eq("verification_status", "pending");
   const { count } = await query;

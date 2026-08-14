@@ -5,7 +5,7 @@ export default function DeleteButton({ id }: { id: string }) {
       action={`/api/admin/clinicians/${id}/delete`}
       method="POST"
       onSubmit={(e) => {
-        if (!confirm("Delete this clinician permanently? This cannot be undone.")) e.preventDefault();
+        if (!confirm("Delete this clinician? They'll be hidden everywhere but can be restored from the Deleted tab.")) e.preventDefault();
       }}
       style={{ marginLeft: 12 }}
     >

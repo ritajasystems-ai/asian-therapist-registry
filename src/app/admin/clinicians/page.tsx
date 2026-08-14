@@ -3,13 +3,19 @@ import Link from "next/link";
 
 export const revalidate = 0;
 
-async function getClinicians(status?: string, tier?: string) {
+async function getClinicians(status?: string, tier?: string, spam?: string) {
   const sb = getAdminSupabase();
   let q = sb.from("clinicians")
-    .select("id, full_name, slug, email, photo_url, clinician_type, country, city, signup_ip, signup_country, verification_status, subscription_tier, accepting_patients, years_experience, created_at")
+    .select("id, full_name, slug, email, photo_url, clinician_type, country, city, signup_ip, signup_country, verification_status, subscription_tier, accepting_patients, years_experience, created_at, rejection_reason")
+    .is("deleted_at", null)
     .order("created_at", { ascending: false })
     .limit(100);
-  if (status) q = q.eq("verification_status", status);
+  if (spam === "1") {
+    // Spam has no dedicated status — it's a rejection whose reason was tagged as spam/fake/test.
+    q = q.eq("verification_status", "rejected").ilike("rejection_reason", "%spam%");
+  } else if (status) {
+    q = q.eq("verification_status", status);
+  }
   if (tier) q = q.eq("subscription_tier", tier);
   const { data } = await q;
   return data ?? [];
@@ -40,10 +46,10 @@ function TierChip({ t }: { t: string }) {
   return <Chip label="free" bg="#253347" color="#8CA0B5" />;
 }
 
-export default async function CliniciansPage({ searchParams }: { searchParams: Promise<{ status?: string; tier?: string }> }) {
+export default async function CliniciansPage({ searchParams }: { searchParams: Promise<{ status?: string; tier?: string; spam?: string }> }) {
   await requireAdmin();
-  const { status, tier } = await searchParams;
-  const clinicians = await getClinicians(status, tier);
+  const { status, tier, spam } = await searchParams;
+  const clinicians = await getClinicians(status, tier, spam);
 
   const filterBtn = (label: string, param: string, value: string, current?: string) => {
     const active = current === value;
@@ -71,10 +77,13 @@ export default async function CliniciansPage({ searchParams }: { searchParams: P
           {filterBtn("Verified", "status", "verified", status)}
           {filterBtn("Paused", "status", "paused", status)}
           {filterBtn("Rejected", "status", "rejected", status)}
+          {filterBtn("Spam", "spam", "1", spam)}
           <span style={{ borderLeft: "1px solid #2E4055", margin: "0 2px" }} />
           {filterBtn("Free", "tier", "free", tier)}
           {filterBtn("Pro", "tier", "professional", tier)}
           {filterBtn("Featured", "tier", "featured", tier)}
+          <span style={{ borderLeft: "1px solid #2E4055", margin: "0 2px" }} />
+          <Link href="/admin/clinicians/deleted" style={{ fontSize: 12, padding: "5px 12px", borderRadius: 6, border: "1px solid #2E4055", textDecoration: "none", color: "#8CA0B5", background: "transparent" }}>Deleted →</Link>
         </div>
       </div>
 

@@ -9,6 +9,7 @@ async function getPending() {
     .from("clinicians")
     .select("id, slug, full_name, clinician_type, country, city, bio, license_number, license_council, years_experience, languages, specialties, session_formats, fee_amount, fee_currency, countries_served, serve_global, created_at, clinician_credentials(file_url, file_type, uploaded_at)")
     .eq("verification_status", "pending")
+    .is("deleted_at", null)
     .order("created_at", { ascending: true });
   return data ?? [];
 }
