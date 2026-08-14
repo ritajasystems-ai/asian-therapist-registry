@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin, getAdminSupabase } from "@/lib/admin-auth";
-import { sendEmail } from "@/lib/email";
+import { sendEmail, sendRejectionEmail } from "@/lib/email";
 
 export async function POST(req: NextRequest) {
   const adminEmail = await requireAdmin();
@@ -9,9 +9,11 @@ export async function POST(req: NextRequest) {
   const formData = await req.formData();
   const id = formData.get("id") as string;
   const action = formData.get("action") as string;
+  const reason = (formData.get("reason") as string | null)?.trim() || null;
+  const redirectTo = (formData.get("redirect_to") as string | null) || "/admin/verification";
 
   if (!id || !["approve", "reject"].includes(action)) {
-    return NextResponse.redirect(new URL("/admin/verification", req.url));
+    return NextResponse.redirect(new URL(redirectTo, req.url));
   }
 
   const newStatus = action === "approve" ? "verified" : "rejected";
@@ -23,14 +25,17 @@ export async function POST(req: NextRequest) {
     .eq("id", id)
     .single();
 
-  await sb.from("clinicians").update({ verification_status: newStatus }).eq("id", id);
+  await sb.from("clinicians").update({
+    verification_status: newStatus,
+    rejection_reason: action === "reject" ? reason : null,
+  }).eq("id", id);
 
   // Audit log
   await sb.from("audit_log").insert({
     admin_email: adminEmail,
     action: `clinician_${newStatus}`,
     target_id: id,
-    payload: { action },
+    payload: { action, reason },
   });
 
   // Send email notification to the clinician
@@ -48,13 +53,10 @@ export async function POST(req: NextRequest) {
 <p>— The AsianTherapist Team</p>`,
         });
       } else {
-        await sendEmail({
-          to: clinician.email,
-          subject: "Update on your AsianTherapist verification",
-          html: `<p>Hi ${clinician.full_name ?? "there"},</p>
-<p>We were unable to verify your license with the details provided. This may be because the license number or issuing council didn&rsquo;t match our records.</p>
-<p>Please <a href="https://asiantherapist.app/verify-credentials">re-submit your credentials</a> with the correct details, or reply to this email if you believe this is an error.</p>
-<p>— The AsianTherapist Team</p>`,
+        await sendRejectionEmail({
+          clinicianName: clinician.full_name ?? "there",
+          clinicianEmail: clinician.email,
+          reason,
         });
       }
     } catch (emailErr) {
@@ -63,5 +65,5 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  return NextResponse.redirect(new URL("/admin/verification", req.url));
+  return NextResponse.redirect(new URL(redirectTo, req.url));
 }

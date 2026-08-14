@@ -30,7 +30,7 @@ export default async function ClinicianDetailPage({ params }: { params: Promise<
 
   if (!c) notFound();
 
-  const name = c.slug.split("-").map((w: string) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+  const name = c.full_name || c.slug.split("-").map((w: string) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
 
   return (
     <>
@@ -68,6 +68,60 @@ export default async function ClinicianDetailPage({ params }: { params: Promise<
                 <button type="submit" style={S.btn("#2E8B9A", "#fff")}>Save changes</button>
               </div>
             </form>
+
+            <div style={{ borderTop: "1px solid #2E4055", marginTop: 18, paddingTop: 18 }}>
+              <label style={S.label}>Reject with reason</label>
+              <form action="/api/admin/verify" method="POST">
+                <input type="hidden" name="id" value={c.id} />
+                <input type="hidden" name="action" value="reject" />
+                <input type="hidden" name="redirect_to" value={`/admin/clinicians/${c.id}`} />
+                <textarea
+                  name="reason"
+                  defaultValue={c.rejection_reason ?? ""}
+                  placeholder="Why is this application being rejected? This will be emailed to the clinician."
+                  rows={3}
+                  style={{ ...S.select, width: "100%", resize: "vertical", fontFamily: "inherit", marginBottom: 10 }}
+                />
+                <button type="submit" style={S.btn("rgba(244,63,94,0.15)", "#F43F5E")}>Reject &amp; notify clinician</button>
+              </form>
+              {c.verification_status === "rejected" && c.rejection_reason && (
+                <div style={{ fontSize: 12, color: "#8CA0B5", marginTop: 10 }}>
+                  Last rejection reason: <span style={{ color: "#E8EDF3" }}>{c.rejection_reason}</span>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* CONTACT INFO */}
+        <div style={S.card}>
+          <div style={S.cardHead}><span style={{ fontSize: 13, fontWeight: 600, color: "#E8EDF3" }}>Contact</span></div>
+          <div style={S.cardBody}>
+            <div style={S.row}>
+              <div><span style={S.label}>Account email</span><span style={S.val}>{c.email ?? "—"}</span></div>
+              <div><span style={S.label}>Public contact email</span><span style={S.val}>{c.contact_email ?? "—"}</span></div>
+              <div><span style={S.label}>Phone</span><span style={S.val}>{c.contact_phone ?? "—"}</span></div>
+            </div>
+            <div style={S.row}>
+              <div><span style={S.label}>WhatsApp</span><span style={S.val}>{c.contact_whatsapp ?? "—"}</span></div>
+              <div><span style={S.label}>Countries served</span><span style={S.val}>{(c.countries_served ?? []).length ? c.countries_served.join(", ") : "—"}</span></div>
+              <div><span style={S.label}>Applied</span><span style={S.val}>{c.created_at ? new Date(c.created_at).toLocaleString() : "—"}</span></div>
+            </div>
+
+            <div style={{ borderTop: "1px solid #2E4055", marginTop: 18, paddingTop: 18 }}>
+              <label style={S.label}>Request more details from clinician</label>
+              <form action="/api/admin/request-details" method="POST">
+                <input type="hidden" name="id" value={c.id} />
+                <input type="hidden" name="redirect_to" value={`/admin/clinicians/${c.id}`} />
+                <textarea
+                  name="message"
+                  placeholder="e.g. Please upload a clearer copy of your license and confirm your practicing city."
+                  rows={3}
+                  style={{ ...S.select, width: "100%", resize: "vertical", fontFamily: "inherit", marginBottom: 10 }}
+                />
+                <button type="submit" style={S.btn("#2E8B9A", "#fff")}>Send message</button>
+              </form>
+            </div>
           </div>
         </div>
 

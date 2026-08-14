@@ -132,6 +132,46 @@ export async function sendPromoExpiredNotice({
   });
 }
 
+export async function sendRejectionEmail({
+  clinicianName,
+  clinicianEmail,
+  reason,
+}: {
+  clinicianName: string;
+  clinicianEmail: string;
+  reason: string | null;
+}) {
+  await sendEmail({
+    to: clinicianEmail,
+    subject: "Update on your AsianTherapist verification",
+    html: `<p>Hi ${clinicianName},</p>
+<p>We were unable to verify your license with the details provided.</p>
+${reason ? `<p><strong>Reason:</strong> ${reason}</p>` : ""}
+<p>Please <a href="https://asiantherapist.app/verify-credentials">re-submit your credentials</a> with the correct details, or reply to this email if you believe this is an error.</p>
+<p>— The AsianTherapist Team</p>`,
+  });
+}
+
+export async function sendDetailsRequest({
+  clinicianName,
+  clinicianEmail,
+  message,
+}: {
+  clinicianName: string;
+  clinicianEmail: string;
+  message: string;
+}) {
+  await sendEmail({
+    to: clinicianEmail,
+    subject: "We need a bit more information — AsianTherapist",
+    html: `<p>Hi ${clinicianName},</p>
+<p>Thanks for applying to join AsianTherapist. Before we can complete your review, we need some additional information:</p>
+<blockquote style="border-left:3px solid #ccc;padding-left:12px;color:#555">${message}</blockquote>
+<p>You can update your profile from your <a href="https://asiantherapist.app/dashboard/clinician">dashboard</a>, or reply directly to this email.</p>
+<p>— The AsianTherapist Team</p>`,
+  });
+}
+
 export async function sendClinicianNudge({
   clinicianName,
   clinicianEmail,
