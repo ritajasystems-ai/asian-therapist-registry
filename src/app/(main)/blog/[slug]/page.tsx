@@ -49,15 +49,8 @@ export default async function BlogPostPage({ params }: Props) {
           {post.excerpt}
         </p>
         {/* Byline */}
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <img
-            src="/founder-damber-raj-bhatta.png"
-            alt="Damber Raj Bhatta"
-            style={{ width: 36, height: 36, borderRadius: "50%", objectFit: "cover" }}
-          />
-          <div style={{ fontSize: 13, color: "#4A5568" }}>
-            By <strong style={{ color: "#1B4F5C" }}>Damber Raj Bhatta</strong> — Psychologist · Founder, AsianTherapist
-          </div>
+        <div style={{ fontSize: 13, color: "#4A5568" }}>
+          By the <strong style={{ color: "#1B4F5C" }}>AsianTherapist team</strong> — written and reviewed under the direction of a practicing Asian psychologist
         </div>
       </div>
 
@@ -75,9 +68,9 @@ export default async function BlogPostPage({ params }: Props) {
             description: post.excerpt,
             datePublished: post.date,
             author: {
-              "@type": "Person",
-              name: "Damber Raj Bhatta",
-              jobTitle: "Psychologist",
+              "@type": "Organization",
+              name: "AsianTherapist",
+              description: "Content written and reviewed under the direction of a practicing Asian psychologist",
               url: "https://www.asiantherapist.app/about",
             },
             publisher: { "@type": "Organization", name: "AsianTherapist", url: "https://asiantherapist.app" },

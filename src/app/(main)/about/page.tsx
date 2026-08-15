@@ -41,30 +41,19 @@ export default function AboutPage() {
       {/* FOUNDER */}
       <section className="py-16 px-6" style={{ background: "var(--surface)" }}>
         <div className="max-w-3xl mx-auto">
-          <h2 className="font-serif text-2xl font-normal mb-8" style={{ color: "var(--text-primary)" }}>Who's behind this</h2>
-          <div className="flex flex-col sm:flex-row gap-8 items-start">
-            <img
-              src="/founder-damber-raj-bhatta.png"
-              alt="Damber Raj Bhatta, psychologist and founder of AsianTherapist"
-              className="w-36 h-36 rounded-2xl object-cover shrink-0"
-              style={{ border: "1px solid var(--border)" }}
-            />
-            <div>
-              <div className="font-serif text-xl mb-1" style={{ color: "var(--text-primary)" }}>Damber Raj Bhatta</div>
-              <div className="text-sm mb-4" style={{ color: "var(--text-muted)" }}>Psychologist · Founder, Bhatta Psychotherapy · Kathmandu, Nepal</div>
-              <p className="text-base leading-relaxed mb-4" style={{ color: "var(--text-secondary)" }}>
-                AsianTherapist was founded by Damber Raj Bhatta, a practicing psychologist and the founder of
-                Bhatta Psychotherapy in Kathmandu. Working with Nepali clients at home and across the diaspora,
-                he saw the same problem again and again: people searching for a therapist who wouldn't need
-                their culture explained to them — and having nowhere to look.
-              </p>
-              <p className="text-base leading-relaxed" style={{ color: "var(--text-secondary)" }}>
-                This directory is his answer: a single place where Asian patients anywhere in the world can find
-                verified clinicians who share their language and lived experience, and where Asian clinicians
-                can be found without paying referral fees.
-              </p>
-            </div>
-          </div>
+          <h2 className="font-serif text-2xl font-normal mb-6" style={{ color: "var(--text-primary)" }}>Who's behind this</h2>
+          <p className="text-base leading-relaxed mb-4" style={{ color: "var(--text-secondary)" }}>
+            AsianTherapist was built by a practicing Asian psychologist based in South Asia. Working with
+            clients at home and across the diaspora, he saw the same problem again and again: people
+            searching for a therapist who wouldn't need their culture explained to them — and having
+            nowhere to look.
+          </p>
+          <p className="text-base leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+            This directory is the answer: a single place where Asian patients anywhere in the world can find
+            verified clinicians who share their language and lived experience, and where Asian clinicians
+            can be found without paying referral fees. It is run by clinicians, for clinicians — not by a
+            tech company extracting value from mental health care.
+          </p>
         </div>
       </section>
 
