@@ -44,11 +44,17 @@ function locationLabel(c: DbClinician) {
   return `${typeLabel} · ${loc} ${online}`.trim();
 }
 
-function FilterSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+function FilterSheet({ open, onClose, dbClinicians }: { open: boolean; onClose: () => void; dbClinicians: DbClinician[] | null }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const formatFilter = searchParams.get("format") ?? "";
   const acceptingFilter = searchParams.get("accepting") === "true";
+  const countryFilter = searchParams.get("country") ?? "";
+  const languageFilter = searchParams.get("language") ?? "";
+
+  const rows = dbClinicians ?? [];
+  const countries = Array.from(new Set(rows.map(c => c.country).filter(Boolean))).sort();
+  const languages = Array.from(new Set(rows.flatMap(c => c.languages ?? []).filter(Boolean))).sort();
 
   function setParam(key: string, value: string | null) {
     const params = new URLSearchParams(searchParams.toString());
@@ -65,6 +71,10 @@ function FilterSheet({ open, onClose }: { open: boolean; onClose: () => void }) 
     setParam("accepting", acceptingFilter ? null : "true");
   }
 
+  function toggleSingle(key: string, current: string, value: string) {
+    setParam(key, current === value ? null : value);
+  }
+
   if (!open) return null;
   return (
     <>
@@ -76,6 +86,40 @@ function FilterSheet({ open, onClose }: { open: boolean; onClose: () => void }) 
           <span className="font-medium text-sm" style={{ color: "var(--text-primary)" }}>Filter results</span>
           <button onClick={onClose} className="text-xl font-light" style={{ color: "var(--text-muted)" }}>✕</button>
         </div>
+
+        {countries.length > 0 && (
+          <div className="px-5 py-4 border-b" style={{ borderColor: "var(--border)" }}>
+            <div className="text-xs font-medium uppercase tracking-wider mb-3" style={{ color: "var(--text-secondary)" }}>Country / region</div>
+            <div className="flex flex-wrap gap-2">
+              {countries.map((c) => (
+                <button key={c} type="button" onClick={() => toggleSingle("country", countryFilter, c)}
+                  className="text-xs px-3 py-1.5 rounded-full border"
+                  style={countryFilter === c
+                    ? { background: "var(--teal-700)", borderColor: "var(--teal-700)", color: "white" }
+                    : { background: "rgba(46,139,154,0.12)", borderColor: "rgba(46,139,154,0.25)", color: "var(--text-primary)" }}>
+                  {c}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {languages.length > 0 && (
+          <div className="px-5 py-4 border-b" style={{ borderColor: "var(--border)" }}>
+            <div className="text-xs font-medium uppercase tracking-wider mb-3" style={{ color: "var(--text-secondary)" }}>Language</div>
+            <div className="flex flex-wrap gap-2">
+              {languages.map((l) => (
+                <button key={l} type="button" onClick={() => toggleSingle("language", languageFilter, l)}
+                  className="text-xs px-3 py-1.5 rounded-full border"
+                  style={languageFilter === l
+                    ? { background: "var(--teal-700)", borderColor: "var(--teal-700)", color: "white" }
+                    : { background: "rgba(46,139,154,0.12)", borderColor: "rgba(46,139,154,0.25)", color: "var(--text-primary)" }}>
+                  {l}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
 
         <div className="px-5 py-4 border-b" style={{ borderColor: "var(--border)" }}>
           <div className="text-xs font-medium uppercase tracking-wider mb-3" style={{ color: "var(--text-secondary)" }}>Session type</div>
@@ -115,12 +159,29 @@ export default function ResultsGrid({ dbClinicians, mobile }: { dbClinicians: Db
   const typeFilter = searchParams.get("type");
   const formatFilter = searchParams.get("format");
   const acceptingFilter = searchParams.get("accepting");
+  const countryFilter = searchParams.get("country");
+  const languageFilter = searchParams.get("language");
+  const ethnicityFilter = searchParams.get("ethnicity");
+  const queryFilter = searchParams.get("q")?.trim().toLowerCase();
+  const locationFilter = searchParams.get("location")?.trim().toLowerCase();
 
   const filteredClinicians = (dbClinicians ?? []).filter(c => {
     if (typeFilter && c.clinician_type !== typeFilter) return false;
     if (formatFilter === "online" && !c.session_formats?.includes("online")) return false;
     if (formatFilter === "in_person" && !c.session_formats?.includes("in-person") && !c.session_formats?.includes("in_person")) return false;
     if (acceptingFilter === "true" && !c.accepting_patients) return false;
+    if (countryFilter && c.country?.toLowerCase() !== countryFilter.toLowerCase()) return false;
+    if (languageFilter && !c.languages?.some(l => l.toLowerCase() === languageFilter.toLowerCase())) return false;
+    if (ethnicityFilter && !c.ethnicity?.some(e => e.toLowerCase() === ethnicityFilter.toLowerCase())) return false;
+    if (locationFilter) {
+      const loc = [c.city, c.country].filter(Boolean).join(" ").toLowerCase();
+      if (!loc.includes(locationFilter)) return false;
+    }
+    if (queryFilter) {
+      const haystack = [c.full_name, c.bio, ...(c.specialties ?? []), c.city, c.country]
+        .filter(Boolean).join(" ").toLowerCase();
+      if (!haystack.includes(queryFilter)) return false;
+    }
     return true;
   });
 
@@ -154,7 +215,7 @@ export default function ResultsGrid({ dbClinicians, mobile }: { dbClinicians: Db
   if (filteredClinicians.length > 0) {
     return (
       <div>
-        {mobile && <FilterSheet open={filterOpen} onClose={() => setFilterOpen(false)} />}
+        {mobile && <FilterSheet open={filterOpen} onClose={() => setFilterOpen(false)} dbClinicians={dbClinicians} />}
         {header(filteredClinicians.length)}
         <div className="flex flex-col gap-3">
           {filteredClinicians.map((c) => (
@@ -215,7 +276,7 @@ export default function ResultsGrid({ dbClinicians, mobile }: { dbClinicians: Db
   // No matches — either no clinicians in the directory yet, or the current filters exclude everyone
   return (
     <div>
-      {mobile && <FilterSheet open={filterOpen} onClose={() => setFilterOpen(false)} />}
+      {mobile && <FilterSheet open={filterOpen} onClose={() => setFilterOpen(false)} dbClinicians={dbClinicians} />}
       {header(0)}
       <div className="rounded-2xl border flex flex-col items-center text-center py-16 px-6" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
         <div className="text-3xl mb-3">🔍</div>

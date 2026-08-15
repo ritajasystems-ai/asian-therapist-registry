@@ -30,7 +30,7 @@ export default async function SearchPage() {
       {/* Mobile: results only (filter via header quick-filters) */}
       {/* Desktop: sidebar | results | right-sidebar */}
       <div className="hidden md:grid gap-6" style={{ gridTemplateColumns: "260px 1fr 280px", alignItems: "start" }}>
-        <Suspense fallback={null}><FilterPanel /></Suspense>
+        <Suspense fallback={null}><FilterPanel dbClinicians={dbClinicians} /></Suspense>
         <Suspense fallback={null}><ResultsGrid dbClinicians={dbClinicians} /></Suspense>
         <RightSidebar />
       </div>

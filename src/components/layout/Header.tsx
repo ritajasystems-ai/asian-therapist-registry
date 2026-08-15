@@ -17,9 +17,19 @@ export default function Header() {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const [query, setQuery] = useState("");
-  const [location, setLocation] = useState("");
+  const [query, setQuery] = useState(searchParams.get("q") ?? "");
+  const [location, setLocation] = useState(searchParams.get("location") ?? "");
   const [menuOpen, setMenuOpen] = useState(false);
+
+  function handleSearchSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    const params = new URLSearchParams(pathname === "/search" ? searchParams.toString() : "");
+    if (query.trim()) params.set("q", query.trim());
+    else params.delete("q");
+    if (location.trim()) params.set("location", location.trim());
+    else params.delete("location");
+    router.push(`/search?${params.toString()}`);
+  }
 
   // Derived from the URL on every render so back/forward and direct links
   // always keep the highlighted button in sync with what's actually filtered.
@@ -76,7 +86,7 @@ export default function Header() {
         </Link>
 
         {/* Search bar — hidden on mobile, shown md+ */}
-        <div className="hidden md:flex flex-1 max-w-xl bg-white rounded-lg overflow-hidden">
+        <form onSubmit={handleSearchSubmit} className="hidden md:flex flex-1 max-w-xl bg-white rounded-lg overflow-hidden">
           <input
             type="text"
             value={query}
@@ -93,10 +103,10 @@ export default function Header() {
             className="px-3 py-2.5 text-sm outline-none border-l"
             style={{ borderColor: "#DDE3E8", color: "#1A2530", width: 130 }}
           />
-          <button className="px-4 py-2.5 text-sm font-medium text-white shrink-0" style={{ background: "var(--saffron)" }}>
+          <button type="submit" className="px-4 py-2.5 text-sm font-medium text-white shrink-0" style={{ background: "var(--saffron)" }}>
             Search
           </button>
-        </div>
+        </form>
 
         {/* Nav — desktop */}
         <nav className="hidden md:flex items-center gap-1 ml-auto shrink-0">
