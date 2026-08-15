@@ -6,7 +6,7 @@ import PhotoUpload from "@/components/PhotoUpload";
 const ethnicities = ["Nepali","Indian","Sri Lankan","Pakistani","Bangladeshi","Chinese","Japanese","Korean","Filipino","Vietnamese","Thai","Indonesian","Malaysian","Singaporean","Other Asian"];
 const specialtiesList = ["Anxiety & stress","Depression","Trauma & PTSD","Family & couples","ADHD","Immigration stress","Cultural identity","Grief & loss","Academic pressure","Eating disorders","Addiction","Women's issues","Men's issues","LGBTQ+"];
 const therapyTypesList = ["CBT","DBT","ACT","Mindfulness-based","Psychodynamic","Narrative therapy","EMDR","Person-centred","Systemic","Solution-focused"];
-const currencies = ["NPR","USD","GBP","AUD","CAD","INR","BDT","PKR","LKR","SGD","MYR","EUR"];
+const currencies = ["NPR","USD","GBP","AUD","CAD","INR","BDT","PKR","LKR","SGD","MYR","EUR","CNY","JPY","KRW","PHP","VND","THB","IDR","MMK","KHR","MNT","TWD","HKD","MOP","BTN","MVR","AFN","KZT","UZS","Other"];
 const asianCountries = ["Nepal","India","Sri Lanka","Pakistan","Bangladesh","China","Japan","South Korea","Philippines","Vietnam","Thailand","Indonesia","Malaysia","Singapore","Myanmar","Cambodia","Bhutan","Maldives","Afghanistan","Kazakhstan","Uzbekistan","Other"];
 const weekDays = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
 const hours = ["06:00","07:00","08:00","09:00","10:00","11:00","12:00","13:00","14:00","15:00","16:00","17:00","18:00","19:00","20:00","21:00","22:00"];
@@ -132,6 +132,7 @@ export default function EditProfilePage() {
   const [countries, setCountries] = useState<string[]>([]);
   const [serveGlobal, setServeGlobal] = useState(false);
   const [currency, setCurrency] = useState("NPR");
+  const [customCurrency, setCustomCurrency] = useState("");
   const [sessionFees, setSessionFees] = useState<SessionFee[]>([]);
   const [selDays, setSelDays] = useState<string[]>([]);
   const [availFrom, setAvailFrom] = useState("09:00");
@@ -151,8 +152,10 @@ export default function EditProfilePage() {
   const isPsychiatrist = clinicianType === "psychiatrist";
   const suggestedTypes = isPsychiatrist ? PSYCHIATRIST_SESSION_TYPES : PSYCHOLOGIST_SESSION_TYPES;
 
+  const effectiveCurrency = currency === "Other" ? customCurrency : currency;
+
   function addSessionFee(type = "") {
-    setSessionFees(prev => [...prev, { type, fee: "", currency, duration_min: isPsychiatrist ? 30 : 60 }]);
+    setSessionFees(prev => [...prev, { type, fee: "", currency: effectiveCurrency, duration_min: isPsychiatrist ? 30 : 60 }]);
   }
 
   function updateSessionFee(i: number, field: keyof SessionFee, val: string | number) {
@@ -179,7 +182,13 @@ export default function EditProfilePage() {
       setSelFormats(c.session_formats ?? []);
       setCountries(c.countries_served ?? []);
       setServeGlobal(c.serve_global ?? false);
-      setCurrency(c.fee_currency ?? "NPR");
+      const savedCurrency = c.fee_currency ?? "NPR";
+      if (savedCurrency && !currencies.includes(savedCurrency)) {
+        setCurrency("Other");
+        setCustomCurrency(savedCurrency);
+      } else {
+        setCurrency(savedCurrency);
+      }
       const fees: SessionFee[] = Array.isArray(c.session_fees) && c.session_fees.length > 0
         ? c.session_fees.map((f: { type: string; fee: number; currency: string; duration_min: number }) => ({
             type: f.type ?? "",
@@ -209,9 +218,15 @@ export default function EditProfilePage() {
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
-    setSaving(true);
     setError("");
     setSuccess(false);
+
+    if (currency === "Other" && !customCurrency.trim()) {
+      setError("Currency: please enter your currency code.");
+      return;
+    }
+
+    setSaving(true);
 
     const sb = createBrowserClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -226,7 +241,7 @@ export default function EditProfilePage() {
       .map(f => ({
         type: f.type.trim(),
         fee: Number(f.fee),
-        currency,
+        currency: effectiveCurrency,
         duration_min: f.duration_min,
       }));
 
@@ -245,7 +260,7 @@ export default function EditProfilePage() {
         session_formats: selFormats,
         countries_served: countries,
         serve_global: serveGlobal,
-        fee_currency: currency,
+        fee_currency: effectiveCurrency,
         fee_amount: firstFee ? firstFee.fee : null,
         session_fees: feesPayload,
         availability_days: selDays,
@@ -379,9 +394,34 @@ export default function EditProfilePage() {
         <Section title="Fees & session types">
           <div>
             <label style={labelStyle}>Currency</label>
-            <select value={currency} onChange={e => { setCurrency(e.target.value); setSessionFees(prev => prev.map(f => ({ ...f, currency: e.target.value }))); }} style={{ ...inputStyle, width: 140 }}>
+            <select
+              value={currency}
+              onChange={e => {
+                const v = e.target.value;
+                setCurrency(v);
+                if (v !== "Other") {
+                  setCustomCurrency("");
+                  setSessionFees(prev => prev.map(f => ({ ...f, currency: v })));
+                }
+              }}
+              style={{ ...inputStyle, width: 140 }}
+            >
               {currencies.map(c => <option key={c}>{c}</option>)}
             </select>
+            {currency === "Other" && (
+              <input
+                type="text"
+                value={customCurrency}
+                onChange={e => {
+                  const v = e.target.value.toUpperCase();
+                  setCustomCurrency(v);
+                  setSessionFees(prev => prev.map(f => ({ ...f, currency: v })));
+                }}
+                placeholder="Enter your currency code (e.g. LAK, KGS…)"
+                maxLength={10}
+                style={{ ...inputStyle, width: 220, marginTop: 8 }}
+              />
+            )}
           </div>
 
           <div>
@@ -397,7 +437,7 @@ export default function EditProfilePage() {
                   key={i}
                   row={row}
                   index={i}
-                  currency={currency}
+                  currency={effectiveCurrency}
                   onUpdate={updateSessionFee}
                   onRemove={removeSessionFee}
                 />
