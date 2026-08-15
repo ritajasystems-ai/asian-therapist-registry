@@ -1,6 +1,7 @@
 "use client";
 import { useState, useEffect } from "react";
 import { createBrowserClient } from "@supabase/ssr";
+import PhotoUpload from "@/components/PhotoUpload";
 
 const ethnicities = ["Nepali","Indian","Sri Lankan","Pakistani","Bangladeshi","Chinese","Japanese","Korean","Filipino","Vietnamese","Thai","Indonesian","Malaysian","Singaporean","Other Asian"];
 const specialtiesList = ["Anxiety & stress","Depression","Trauma & PTSD","Family & couples","ADHD","Immigration stress","Cultural identity","Grief & loss","Academic pressure","Eating disorders","Addiction","Women's issues","Men's issues","LGBTQ+"];
@@ -300,9 +301,9 @@ export default function EditProfilePage() {
         {/* Photo & social */}
         <Section title="Photo & social links">
           <div>
-            <label style={labelStyle}>Professional photo URL</label>
-            <input value={photoUrl} onChange={e => setPhotoUrl(e.target.value)} placeholder="https://..." style={inputStyle} />
-            <p style={{ fontSize: 12, color: "var(--text-muted)", margin: "6px 0 0" }}>Upload to any image host (Google Drive, Cloudinary) and paste the public link. Shown on Professional and Featured plans.</p>
+            <label style={labelStyle}>Professional photo</label>
+            <PhotoUpload value={photoUrl} onChange={setPhotoUrl} />
+            <p style={{ fontSize: 12, color: "var(--text-muted)", margin: "6px 0 0" }}>Shown on Professional and Featured plans.</p>
           </div>
           <div>
             <label style={labelStyle}>LinkedIn URL</label>
