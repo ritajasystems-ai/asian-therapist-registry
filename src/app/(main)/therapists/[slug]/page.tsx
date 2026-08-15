@@ -20,6 +20,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     return {
       title: `Therapists & Psychologists in ${country.country} | AsianTherapist`,
       description: country.description,
+      alternates: { canonical: `/therapists/${slug}` },
     };
   }
   // clinician profile — fetch just the fields needed for title
@@ -38,6 +39,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return {
     title: `${c.full_name} — ${type}${location ? ` in ${location}` : ""} | AsianTherapist`,
     description: `Book a session with ${c.full_name}, a verified ${type.toLowerCase()} on AsianTherapist.`,
+    alternates: { canonical: `/therapists/${slug}` },
   };
 }
 
@@ -112,7 +114,69 @@ export default async function SlugPage({ params }: PageProps) {
       .ilike("country", country.country)
       .order("subscription_tier", { ascending: false })
       .limit(20);
-    return <CountryPage country={country} clinicians={clinicians ?? []} />;
+
+    const base = "https://www.asiantherapist.app";
+    const list = clinicians ?? [];
+    const countryJsonLd = [
+      {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Therapists", item: `${base}/therapists` },
+          { "@type": "ListItem", position: 2, name: country.country, item: `${base}/therapists/${slug}` },
+        ],
+      },
+      ...(list.length > 0
+        ? [{
+            "@context": "https://schema.org",
+            "@type": "ItemList",
+            name: `Therapists & Psychologists in ${country.country}`,
+            itemListElement: list.map((cl, i) => ({
+              "@type": "ListItem",
+              position: i + 1,
+              url: `${base}/therapists/${cl.slug}`,
+              name: cl.full_name,
+            })),
+          }]
+        : []),
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        mainEntity: [
+          {
+            "@type": "Question",
+            name: `How do I find a therapist in ${country.country}?`,
+            acceptedAnswer: {
+              "@type": "Answer",
+              text: `AsianTherapist lists verified psychologists and psychiatrists in ${country.country}, searchable by language, city and specialty. Every listed clinician has had their credentials manually reviewed before appearing in the directory.`,
+            },
+          },
+          {
+            "@type": "Question",
+            name: `Can I get therapy in ${country.primary_languages[0]}${country.primary_languages[1] ? ` or ${country.primary_languages[1]}` : ""}?`,
+            acceptedAnswer: {
+              "@type": "Answer",
+              text: `Yes — clinicians on AsianTherapist list the languages they practice in, including ${country.primary_languages.slice(0, 3).join(", ")}. You can filter search results by language to find a culturally and linguistically matched therapist.`,
+            },
+          },
+          {
+            "@type": "Question",
+            name: `Are online therapy sessions available in ${country.country}?`,
+            acceptedAnswer: {
+              "@type": "Answer",
+              text: `Many clinicians offer online video sessions in addition to in-person appointments in cities such as ${country.major_cities.slice(0, 3).join(", ")}. Each profile shows the session formats offered and how to book.`,
+            },
+          },
+        ],
+      },
+    ];
+
+    return (
+      <>
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(countryJsonLd) }} />
+        <CountryPage country={country} clinicians={list} />
+      </>
+    );
   }
 
   // ── Clinician profile ─────────────────────────────────────────────

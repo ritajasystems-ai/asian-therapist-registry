@@ -8,6 +8,12 @@ export default function robots(): MetadataRoute.Robots {
         allow: "/",
         disallow: ["/admin", "/dashboard", "/api/"],
       },
+      // Explicitly welcome AI answer-engine crawlers (GEO)
+      {
+        userAgent: ["GPTBot", "ClaudeBot", "Claude-Web", "PerplexityBot", "Google-Extended", "CCBot"],
+        allow: "/",
+        disallow: ["/admin", "/dashboard", "/api/"],
+      },
     ],
     sitemap: "https://www.asiantherapist.app/sitemap.xml",
   };

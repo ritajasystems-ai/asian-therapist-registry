@@ -73,10 +73,10 @@ export default function ForCliniciansPage() {
       <section style={{ background: "var(--teal-900)" }} className="py-8 px-6">
         <div className="max-w-screen-xl mx-auto grid grid-cols-4 gap-6 text-center">
           {[
-            { num: "1,240+", label: "Verified clinicians" },
             { num: "48", label: "Countries covered" },
             { num: "32", label: "Languages supported" },
             { num: "0%", label: "Referral commission" },
+            { num: "48h", label: "Verification turnaround" },
           ].map((s) => (
             <div key={s.label}>
               <div className="font-serif text-3xl text-white">{s.num}</div>
@@ -145,7 +145,7 @@ export default function ForCliniciansPage() {
         <div className="max-w-xl mx-auto">
           <h2 className="font-serif text-2xl font-normal text-white mb-3">Ready to grow your practice?</h2>
           <p className="text-sm mb-8 leading-relaxed" style={{ color: "rgba(255,255,255,0.7)" }}>
-            Join 1,240+ verified Asian clinicians already on the platform.
+            Be among the founding clinicians on Asia&apos;s dedicated therapist directory — early profiles get the most visibility.
           </p>
           <Link href="/signup/clinician" className="inline-block px-8 py-3.5 rounded-lg text-white font-medium text-sm no-underline" style={{ background: "var(--saffron)" }}>
             Create your free listing →

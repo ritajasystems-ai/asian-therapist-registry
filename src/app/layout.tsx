@@ -5,19 +5,46 @@ export const metadata: Metadata = {
   title: "AsianTherapist — Find your cultural match",
   description: "Global directory of verified Asian psychologists and psychiatrists. Search by ethnicity, language, location and specialty.",
   metadataBase: new URL("https://www.asiantherapist.app"),
-  alternates: {
-    canonical: "https://www.asiantherapist.app",
-  },
   verification: {
     google: "6ZiIR1o7wC9Fn1awsHG73dODRqjPRVocxpLF69iz-v4z",
     other: { "msvalidate.01": "9FE1CFF2432CB99AA2283846424694D9" },
   },
 };
 
+const siteJsonLd = [
+  {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    name: "AsianTherapist",
+    url: "https://www.asiantherapist.app",
+    logo: "https://www.asiantherapist.app/icon",
+    email: "hello@asiantherapist.app",
+    description:
+      "Global directory of verified Asian psychologists and psychiatrists. Search by ethnicity, language, location and specialty.",
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: "AsianTherapist",
+    url: "https://www.asiantherapist.app",
+    potentialAction: {
+      "@type": "SearchAction",
+      target: {
+        "@type": "EntryPoint",
+        urlTemplate: "https://www.asiantherapist.app/search?q={search_term_string}",
+      },
+      "query-input": "required name=search_term_string",
+    },
+  },
+];
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className="h-full">
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(siteJsonLd) }} />
+        {children}
+      </body>
     </html>
   );
 }
