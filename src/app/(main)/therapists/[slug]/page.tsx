@@ -3,6 +3,7 @@ import Link from "next/link";
 import InquiryForm from "@/components/InquiryForm";
 import CopyLinkButton from "@/components/CopyLinkButton";
 import { tryGetAdminSupabase } from "@/lib/admin-auth";
+import { createClient } from "@/lib/supabase/server";
 import { COUNTRY_BY_SLUG } from "@/lib/countries";
 import CountryPage from "./CountryPage";
 import { getPlatformSettings, isFreePremiumActive } from "@/lib/platform-settings";
@@ -137,6 +138,10 @@ export default async function SlugPage({ params }: PageProps) {
 
   if (!c) notFound();
 
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  const isOwnProfile = !!user?.email && user.email === c.email;
+
   const { data: revs } = await sb
     .from("reviews")
     .select("id, patient_name, rating, body, created_at")
@@ -205,6 +210,16 @@ export default async function SlugPage({ params }: PageProps) {
 
   return (
     <>
+      {isOwnProfile && (
+        <div style={{ background: "var(--teal-700)" }}>
+          <div style={{ maxWidth: 1160, margin: "0 auto", padding: "10px 16px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+            <span style={{ fontSize: 13, color: "rgba(255,255,255,0.85)" }}>You&apos;re viewing your own public profile.</span>
+            <Link href="/dashboard/clinician/edit-profile" style={{ fontSize: 13, fontWeight: 600, color: "#fff", textDecoration: "none", display: "flex", alignItems: "center", gap: 6 }}>
+              ← Back to edit profile
+            </Link>
+          </div>
+        </div>
+      )}
       <div
         style={{
           maxWidth: 1160,
