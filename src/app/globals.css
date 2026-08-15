@@ -37,6 +37,13 @@ body {
   font-family: system-ui, -apple-system, sans-serif;
 }
 
+/* Lighter, clearly-secondary placeholder text across all form inputs */
+input::placeholder,
+textarea::placeholder {
+  color: var(--text-muted);
+  opacity: 0.65;
+}
+
 /* Hide scrollbar for filter strip */
 .scrollbar-hide::-webkit-scrollbar { display: none; }
 .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }

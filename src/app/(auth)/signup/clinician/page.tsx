@@ -35,6 +35,7 @@ export default function ClinicianSignupPage() {
   const [submitting, setSubmitting] = useState(false);
   // Step 1 — Account
   const [firstName, setFirstName] = useState("");
+  const [middleName, setMiddleName] = useState("");
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -109,7 +110,7 @@ export default function ClinicianSignupPage() {
     const res = await fetch("/api/signup/patient", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name: `${firstName.trim()} ${lastName.trim()}`, email: email.trim(), password, turnstileToken }),
+      body: JSON.stringify({ name: [firstName.trim(), middleName.trim(), lastName.trim()].filter(Boolean).join(" "), email: email.trim(), password, turnstileToken }),
     });
     const json = await res.json();
     if (!res.ok) { setSubmitting(false); setStepError(json.error ?? "Signup failed."); return; }
@@ -133,6 +134,7 @@ export default function ClinicianSignupPage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         first_name: firstName.trim(),
+        middle_name: middleName.trim() || undefined,
         last_name: lastName.trim(),
         clinician_type: clinType,
         degree: selectedDegree === "Other" ? customDegree : selectedDegree,
@@ -230,16 +232,20 @@ export default function ClinicianSignupPage() {
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-medium uppercase tracking-wider mb-1.5" style={{ color: "var(--text-secondary)" }}>First name</label>
-                  <input type="text" placeholder="Riya" value={firstName} onChange={e => setFirstName(e.target.value)} required className="w-full border rounded-lg px-4 py-2.5 text-sm outline-none" style={{ borderColor: "var(--border)", background: "var(--ground)", color: "var(--text-primary)" }} />
+                  <input type="text" placeholder="First name" value={firstName} onChange={e => setFirstName(e.target.value)} required className="w-full border rounded-lg px-4 py-2.5 text-sm outline-none" style={{ borderColor: "var(--border)", background: "var(--ground)", color: "var(--text-primary)" }} />
                 </div>
                 <div>
                   <label className="block text-xs font-medium uppercase tracking-wider mb-1.5" style={{ color: "var(--text-secondary)" }}>Last name</label>
-                  <input type="text" placeholder="Pradhan" value={lastName} onChange={e => setLastName(e.target.value)} required className="w-full border rounded-lg px-4 py-2.5 text-sm outline-none" style={{ borderColor: "var(--border)", background: "var(--ground)", color: "var(--text-primary)" }} />
+                  <input type="text" placeholder="Last name" value={lastName} onChange={e => setLastName(e.target.value)} required className="w-full border rounded-lg px-4 py-2.5 text-sm outline-none" style={{ borderColor: "var(--border)", background: "var(--ground)", color: "var(--text-primary)" }} />
                 </div>
               </div>
               <div>
+                <label className="block text-xs font-medium uppercase tracking-wider mb-1.5" style={{ color: "var(--text-secondary)" }}>Middle name <span style={{ color: "var(--text-muted)", textTransform: "none", fontWeight: 400 }}>(optional)</span></label>
+                <input type="text" placeholder="Middle name" value={middleName} onChange={e => setMiddleName(e.target.value)} className="w-full border rounded-lg px-4 py-2.5 text-sm outline-none" style={{ borderColor: "var(--border)", background: "var(--ground)", color: "var(--text-primary)" }} />
+              </div>
+              <div>
                 <label className="block text-xs font-medium uppercase tracking-wider mb-1.5" style={{ color: "var(--text-secondary)" }}>Work email</label>
-                <input type="email" placeholder="you@clinic.com" value={email} onChange={e => setEmail(e.target.value)} required className="w-full border rounded-lg px-4 py-2.5 text-sm outline-none" style={{ borderColor: "var(--border)", background: "var(--ground)", color: "var(--text-primary)" }} />
+                <input type="email" placeholder="Type your email" value={email} onChange={e => setEmail(e.target.value)} required className="w-full border rounded-lg px-4 py-2.5 text-sm outline-none" style={{ borderColor: "var(--border)", background: "var(--ground)", color: "var(--text-primary)" }} />
               </div>
               <div>
                 <label className="block text-xs font-medium uppercase tracking-wider mb-1.5" style={{ color: "var(--text-secondary)" }}>Password</label>

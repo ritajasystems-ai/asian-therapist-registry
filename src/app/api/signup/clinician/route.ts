@@ -41,7 +41,7 @@ export async function POST(req: NextRequest) {
 
   const body = await req.json().catch(() => ({}));
   const {
-    first_name, last_name,
+    first_name, middle_name, last_name,
     clinician_type, degree,
     ethnicity, specialties, therapy_types, session_formats,
     fee_currency, fee_amount,
@@ -53,7 +53,7 @@ export async function POST(req: NextRequest) {
     plan, promo_code,
   } = body;
 
-  const fullName = [first_name, last_name].filter(Boolean).join(" ").trim();
+  const fullName = [first_name, middle_name, last_name].filter(Boolean).join(" ").trim();
   if (!fullName) {
     return NextResponse.json({ error: "Name is required" }, { status: 400 });
   }
