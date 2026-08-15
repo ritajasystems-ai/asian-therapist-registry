@@ -41,7 +41,7 @@ export async function POST(req: NextRequest) {
 
   const body = await req.json().catch(() => ({}));
   const {
-    first_name, middle_name, last_name,
+    title, first_name, middle_name, last_name,
     clinician_type, degree,
     ethnicity, specialties, therapy_types, session_formats,
     fee_currency, fee_amount,
@@ -53,18 +53,21 @@ export async function POST(req: NextRequest) {
     plan, promo_code,
   } = body;
 
-  const fullName = [first_name, middle_name, last_name].filter(Boolean).join(" ").trim();
-  if (!fullName) {
-    return NextResponse.json({ error: "Name is required" }, { status: 400 });
+  const fullName = [title, first_name, middle_name, last_name].filter(Boolean).join(" ").trim();
+  if (!first_name || !String(first_name).trim()) {
+    return NextResponse.json({ error: "First name is required" }, { status: 400 });
+  }
+  if (!last_name || !String(last_name).trim()) {
+    return NextResponse.json({ error: "Last name is required" }, { status: 400 });
   }
   if (!bio || !String(bio).trim()) {
-    return NextResponse.json({ error: "A short bio is required" }, { status: 400 });
+    return NextResponse.json({ error: "Short bio is required" }, { status: 400 });
   }
   if (!Array.isArray(specialties) || specialties.length === 0) {
-    return NextResponse.json({ error: "At least one specialty is required" }, { status: 400 });
+    return NextResponse.json({ error: "Specialties: at least one is required" }, { status: 400 });
   }
   if (!serve_global && (!Array.isArray(countries_served) || countries_served.length === 0)) {
-    return NextResponse.json({ error: "At least one country/region served is required, or mark as fully online" }, { status: 400 });
+    return NextResponse.json({ error: "Countries / regions you serve: at least one is required, or mark as fully online" }, { status: 400 });
   }
 
   const admin = getAdminSupabase();

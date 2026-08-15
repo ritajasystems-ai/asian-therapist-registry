@@ -28,12 +28,18 @@ const asianCountries = ["Nepal","India","Sri Lanka","Pakistan","Bangladesh","Chi
 const weekDays = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
 const hours = ["06:00","07:00","08:00","09:00","10:00","11:00","12:00","13:00","14:00","15:00","16:00","17:00","18:00","19:00","20:00","21:00","22:00"];
 const steps = ["Account","Profile","Practice","Plan"];
+const titles = ["Mr.","Ms.","Mrs.","Dr.","Prof."];
+
+function RequiredMark() {
+  return <span style={{ color: "#E53E3E" }}> *</span>;
+}
 
 export default function ClinicianSignupPage() {
   const [step, setStep] = useState(1);
   const [stepError, setStepError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   // Step 1 — Account
+  const [title, setTitle] = useState("");
   const [firstName, setFirstName] = useState("");
   const [middleName, setMiddleName] = useState("");
   const [lastName, setLastName] = useState("");
@@ -102,7 +108,9 @@ export default function ClinicianSignupPage() {
 
   async function handleStep1() {
     setStepError("");
-    if (!firstName.trim() || !lastName.trim()) { setStepError("First and last name are required."); return; }
+    if (!title) { setStepError("Please select a title."); return; }
+    if (!firstName.trim()) { setStepError("First name is required."); return; }
+    if (!lastName.trim()) { setStepError("Last name is required."); return; }
     if (!email.trim()) { setStepError("Email is required."); return; }
     if (password.length < 8) { setStepError("Password must be at least 8 characters."); return; }
     setSubmitting(true);
@@ -110,7 +118,7 @@ export default function ClinicianSignupPage() {
     const res = await fetch("/api/signup/patient", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name: [firstName.trim(), middleName.trim(), lastName.trim()].filter(Boolean).join(" "), email: email.trim(), password, turnstileToken }),
+      body: JSON.stringify({ name: [title, firstName.trim(), middleName.trim(), lastName.trim()].filter(Boolean).join(" "), email: email.trim(), password, turnstileToken }),
     });
     const json = await res.json();
     if (!res.ok) { setSubmitting(false); setStepError(json.error ?? "Signup failed."); return; }
@@ -133,6 +141,7 @@ export default function ClinicianSignupPage() {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
+        title: title || undefined,
         first_name: firstName.trim(),
         middle_name: middleName.trim() || undefined,
         last_name: lastName.trim(),
@@ -229,13 +238,22 @@ export default function ClinicianSignupPage() {
             <h2 className="font-serif text-xl font-normal mb-1" style={{ color: "var(--text-primary)" }}>Register your practice</h2>
             <p className="text-sm mb-6" style={{ color: "var(--text-muted)" }}>Start with a free listing — upgrade anytime.</p>
             <form onSubmit={(e) => { e.preventDefault(); handleStep1(); }} className="flex flex-col gap-4">
+              <div>
+                <label className="block text-xs font-medium uppercase tracking-wider mb-1.5" style={{ color: "var(--text-secondary)" }}>Title<RequiredMark /></label>
+                <select value={title} onChange={e => setTitle(e.target.value)} required
+                  className="w-full border rounded-lg px-4 py-2.5 text-sm outline-none"
+                  style={{ borderColor: "var(--border)", background: "var(--ground)", color: title ? "var(--text-primary)" : "var(--text-muted)" }}>
+                  <option value="">Select title</option>
+                  {titles.map((t) => <option key={t} value={t}>{t}</option>)}
+                </select>
+              </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-medium uppercase tracking-wider mb-1.5" style={{ color: "var(--text-secondary)" }}>First name</label>
+                  <label className="block text-xs font-medium uppercase tracking-wider mb-1.5" style={{ color: "var(--text-secondary)" }}>First name<RequiredMark /></label>
                   <input type="text" placeholder="First name" value={firstName} onChange={e => setFirstName(e.target.value)} required className="w-full border rounded-lg px-4 py-2.5 text-sm outline-none" style={{ borderColor: "var(--border)", background: "var(--ground)", color: "var(--text-primary)" }} />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium uppercase tracking-wider mb-1.5" style={{ color: "var(--text-secondary)" }}>Last name</label>
+                  <label className="block text-xs font-medium uppercase tracking-wider mb-1.5" style={{ color: "var(--text-secondary)" }}>Last name<RequiredMark /></label>
                   <input type="text" placeholder="Last name" value={lastName} onChange={e => setLastName(e.target.value)} required className="w-full border rounded-lg px-4 py-2.5 text-sm outline-none" style={{ borderColor: "var(--border)", background: "var(--ground)", color: "var(--text-primary)" }} />
                 </div>
               </div>
@@ -244,11 +262,11 @@ export default function ClinicianSignupPage() {
                 <input type="text" placeholder="Middle name" value={middleName} onChange={e => setMiddleName(e.target.value)} className="w-full border rounded-lg px-4 py-2.5 text-sm outline-none" style={{ borderColor: "var(--border)", background: "var(--ground)", color: "var(--text-primary)" }} />
               </div>
               <div>
-                <label className="block text-xs font-medium uppercase tracking-wider mb-1.5" style={{ color: "var(--text-secondary)" }}>Work email</label>
+                <label className="block text-xs font-medium uppercase tracking-wider mb-1.5" style={{ color: "var(--text-secondary)" }}>Work email<RequiredMark /></label>
                 <input type="email" placeholder="Type your email" value={email} onChange={e => setEmail(e.target.value)} required className="w-full border rounded-lg px-4 py-2.5 text-sm outline-none" style={{ borderColor: "var(--border)", background: "var(--ground)", color: "var(--text-primary)" }} />
               </div>
               <div>
-                <label className="block text-xs font-medium uppercase tracking-wider mb-1.5" style={{ color: "var(--text-secondary)" }}>Password</label>
+                <label className="block text-xs font-medium uppercase tracking-wider mb-1.5" style={{ color: "var(--text-secondary)" }}>Password<RequiredMark /></label>
                 <PasswordInput placeholder="Min 8 characters" value={password} onChange={e => setPassword(e.target.value)} required minLength={8} />
               </div>
               <TurnstileWidget onToken={onTurnstileToken} onExpire={() => setTurnstileToken("")} />
@@ -361,7 +379,7 @@ export default function ClinicianSignupPage() {
 
             <div className="mb-5">
               <div className="flex items-center justify-between mb-3">
-                <div className="text-xs font-medium uppercase tracking-wider" style={{ color: "var(--text-secondary)" }}>Specialties</div>
+                <div className="text-xs font-medium uppercase tracking-wider" style={{ color: "var(--text-secondary)" }}>Specialties<RequiredMark /></div>
                 <div className="text-xs" style={{ color: selSpecs.length >= MAX_SPECIALTIES ? "#F43F5E" : "var(--text-muted)" }}>
                   {selSpecs.length}/{MAX_SPECIALTIES} selected
                 </div>
@@ -400,7 +418,7 @@ export default function ClinicianSignupPage() {
 
             <div className="mb-5">
               <div className="flex items-center justify-between mb-3">
-                <div className="text-xs font-medium uppercase tracking-wider" style={{ color: "var(--text-secondary)" }}>Session formats</div>
+                <div className="text-xs font-medium uppercase tracking-wider" style={{ color: "var(--text-secondary)" }}>Session formats<RequiredMark /></div>
                 <div className="text-xs" style={{ color: "var(--text-muted)" }}>Select all that apply</div>
               </div>
               <div className="flex gap-3">
@@ -444,9 +462,9 @@ export default function ClinicianSignupPage() {
             <div className="flex gap-3">
               <button onClick={() => setStep(1)} className="flex-1 py-2.5 rounded-lg border text-sm" style={{ borderColor: "var(--border)", color: "var(--text-secondary)", background: "transparent" }}>← Back</button>
               <button onClick={() => {
-                if (selLanguages.length === 0) { setStepError("Please select at least one language."); return; }
-                if (selFormats.length === 0) { setStepError("Please select at least one session format."); return; }
-                if (selSpecs.length === 0 && !customSpecialty.trim()) { setStepError("Please select at least one specialty — this is what patients search by."); return; }
+                if (selSpecs.length === 0 && !customSpecialty.trim()) { setStepError("Specialties: please select at least one — this is what patients search by."); return; }
+                if (selFormats.length === 0) { setStepError("Session formats: please select at least one."); return; }
+                if (selLanguages.length === 0) { setStepError("Languages: please select at least one."); return; }
                 setStepError("");
                 setStep(3);
               }} className="flex-1 py-2.5 rounded-lg text-white font-medium text-sm" style={{ background: "var(--teal-700)" }}>Continue →</button>
@@ -462,7 +480,7 @@ export default function ClinicianSignupPage() {
 
             {/* Bio */}
             <div className="mb-5">
-              <label className="block text-xs font-medium uppercase tracking-wider mb-1.5" style={{ color: "var(--text-secondary)" }}>Short bio <span style={{ color: "var(--text-muted)", textTransform: "none", fontWeight: 400 }}>(shown on your profile)</span></label>
+              <label className="block text-xs font-medium uppercase tracking-wider mb-1.5" style={{ color: "var(--text-secondary)" }}>Short bio<RequiredMark /> <span style={{ color: "var(--text-muted)", textTransform: "none", fontWeight: 400 }}>(shown on your profile)</span></label>
               <textarea
                 rows={3} maxLength={400}
                 placeholder="e.g. I am a clinical psychologist with 10 years of experience working with anxiety, trauma, and identity issues in the South Asian diaspora…"
@@ -475,7 +493,7 @@ export default function ClinicianSignupPage() {
 
             {/* Countries served */}
             <div className="mb-5">
-              <div className="text-xs font-medium uppercase tracking-wider mb-2" style={{ color: "var(--text-secondary)" }}>Countries / regions you serve</div>
+              <div className="text-xs font-medium uppercase tracking-wider mb-2" style={{ color: "var(--text-secondary)" }}>Countries / regions you serve<RequiredMark /></div>
               <label className="flex items-center gap-2 mb-3 cursor-pointer">
                 <input type="checkbox" checked={serveGlobal} onChange={(e) => { setServeGlobal(e.target.checked); setCountries([]); }}
                   className="rounded" style={{ accentColor: "var(--teal-700)" }} />
@@ -618,8 +636,8 @@ export default function ClinicianSignupPage() {
             <div className="flex gap-3 mt-2">
               <button onClick={() => setStep(2)} className="flex-1 py-2.5 rounded-lg border text-sm" style={{ borderColor: "var(--border)", color: "var(--text-secondary)", background: "transparent" }}>← Back</button>
               <button onClick={() => {
-                if (!bio.trim()) { setStepError("Please add a short bio — patients rely on this to decide whether to reach out."); return; }
-                if (!serveGlobal && countries.length === 0) { setStepError("Please select at least one country/region you serve, or check \"I work fully online\"."); return; }
+                if (!bio.trim()) { setStepError("Short bio: please add one — patients rely on this to decide whether to reach out."); return; }
+                if (!serveGlobal && countries.length === 0) { setStepError("Countries / regions you serve: please select at least one, or check \"I work fully online\"."); return; }
                 setStepError("");
                 setStep(4);
               }} className="flex-1 py-2.5 rounded-lg text-white font-medium text-sm" style={{ background: "var(--teal-700)" }}>Continue →</button>
