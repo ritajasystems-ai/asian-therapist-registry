@@ -12,8 +12,8 @@ export default function ClinicianDashboardLayout({ children }: { children: React
     <div>
       <nav
         style={{
-          borderBottom: "1px solid var(--border)",
-          background: "var(--surface)",
+          borderBottom: "1px solid #E4DDD0",
+          background: "#FFFFFF",
           paddingLeft: 24,
           display: "flex",
           gap: 0,
