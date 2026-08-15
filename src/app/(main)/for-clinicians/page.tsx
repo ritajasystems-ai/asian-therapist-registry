@@ -19,6 +19,7 @@ const plans = [
   {
     name: "Professional",
     price: "NPR 999",
+    usd: "≈ US$7.50",
     period: "per month",
     features: ["Everything in Free", "Priority placement in search", "Booking widget on profile", "Unlimited specialties", "Patient messaging"],
     cta: "Start free trial",
@@ -28,6 +29,7 @@ const plans = [
   {
     name: "Featured",
     price: "NPR 2,499",
+    usd: "≈ US$19",
     period: "per month",
     features: ["Everything in Professional", "Featured badge & gold border", "Homepage spotlight rotation", "\"Featured this week\" sidebar", "Analytics dashboard"],
     cta: "Get featured",
@@ -121,6 +123,11 @@ export default function ForCliniciansPage() {
                   <span className="font-serif text-3xl" style={{ color: p.featured ? "white" : "var(--text-primary)" }}>{p.price}</span>
                   <span className="text-sm ml-1" style={{ color: p.featured ? "rgba(255,255,255,0.6)" : "var(--text-muted)" }}>/ {p.period}</span>
                 </div>
+                {"usd" in p && p.usd && (
+                  <div className="text-xs -mt-3 mb-4" style={{ color: p.featured ? "rgba(255,255,255,0.55)" : "var(--text-muted)" }}>
+                    {p.usd}/month — billed in NPR or local equivalent
+                  </div>
+                )}
                 <ul className="flex flex-col gap-2 mb-6 flex-1">
                   {p.features.map((f) => (
                     <li key={f} className="flex items-start gap-2 text-sm" style={{ color: p.featured ? "rgba(255,255,255,0.85)" : "var(--text-secondary)" }}>

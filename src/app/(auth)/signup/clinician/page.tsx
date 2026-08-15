@@ -184,8 +184,8 @@ export default function ClinicianSignupPage() {
 
   const planOptions = [
     { value: "free", label: "Free", price: "NPR 0", priceNote: "forever", features: ["Basic profile","Listed in search","1 specialty tag"] },
-    { value: "professional", label: "Professional", price: "NPR 999", priceNote: "/month", features: ["Full profile","Verified badge","All filters & languages","Priority ranking in search"] },
-    { value: "featured", label: "Featured", price: "NPR 2,499", priceNote: "/month", features: ["Everything in Professional","Top of search results","Homepage spotlight","Analytics dashboard"] },
+    { value: "professional", label: "Professional", price: "NPR 999", priceNote: "/month (≈ US$7.50)", features: ["Full profile","Verified badge","All filters & languages","Priority ranking in search"] },
+    { value: "featured", label: "Featured", price: "NPR 2,499", priceNote: "/month (≈ US$19)", features: ["Everything in Professional","Top of search results","Homepage spotlight","Analytics dashboard"] },
   ];
 
   return (

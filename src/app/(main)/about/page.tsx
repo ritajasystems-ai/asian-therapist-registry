@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
+import { COUNTRIES } from "@/lib/countries";
 
 export const metadata: Metadata = {
   title: "About — AsianTherapist",
@@ -37,6 +38,36 @@ export default function AboutPage() {
         </div>
       </section>
 
+      {/* FOUNDER */}
+      <section className="py-16 px-6" style={{ background: "var(--surface)" }}>
+        <div className="max-w-3xl mx-auto">
+          <h2 className="font-serif text-2xl font-normal mb-8" style={{ color: "var(--text-primary)" }}>Who's behind this</h2>
+          <div className="flex flex-col sm:flex-row gap-8 items-start">
+            <img
+              src="/founder-damber-raj-bhatta.png"
+              alt="Damber Raj Bhatta, psychologist and founder of AsianTherapist"
+              className="w-36 h-36 rounded-2xl object-cover shrink-0"
+              style={{ border: "1px solid var(--border)" }}
+            />
+            <div>
+              <div className="font-serif text-xl mb-1" style={{ color: "var(--text-primary)" }}>Damber Raj Bhatta</div>
+              <div className="text-sm mb-4" style={{ color: "var(--text-muted)" }}>Psychologist · Founder, Bhatta Psychotherapy · Kathmandu, Nepal</div>
+              <p className="text-base leading-relaxed mb-4" style={{ color: "var(--text-secondary)" }}>
+                AsianTherapist was founded by Damber Raj Bhatta, a practicing psychologist and the founder of
+                Bhatta Psychotherapy in Kathmandu. Working with Nepali clients at home and across the diaspora,
+                he saw the same problem again and again: people searching for a therapist who wouldn't need
+                their culture explained to them — and having nowhere to look.
+              </p>
+              <p className="text-base leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+                This directory is his answer: a single place where Asian patients anywhere in the world can find
+                verified clinicians who share their language and lived experience, and where Asian clinicians
+                can be found without paying referral fees.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* HOW IT WORKS */}
       <section id="how-it-works" className="py-16 px-6" style={{ background: "var(--surface)" }}>
         <div className="max-w-3xl mx-auto">
@@ -70,7 +101,7 @@ export default function AboutPage() {
               { icon: "🌏", title: "Cultural fluency first", body: "We match patients with clinicians who share their ethnicity, language, and lived experience — not just location." },
               { icon: "0%", title: "No referral fees", body: "We never take a cut of your sessions. Clinicians pay a flat listing fee. Patients search and connect for free." },
               { icon: "🔒", title: "Privacy by design", body: "Patients can inquire anonymously. We don't sell data or share your information with third parties." },
-              { icon: "🌐", title: "Global reach", body: "From Kathmandu to Toronto to Melbourne — we cover 48 countries and the diaspora communities in between." },
+              { icon: "🌐", title: "Global reach", body: "From Kathmandu to Toronto to Melbourne — we cover {COUNTRIES.length} countries and the diaspora communities in between." },
               { icon: "❤️", title: "Community, not commerce", body: "We're building a platform that serves the Asian mental health community, not one that extracts value from it." },
             ].map((v) => (
               <div key={v.title} className="rounded-2xl border p-6" style={{ borderColor: "var(--border)", background: "var(--surface)" }}>
@@ -87,7 +118,7 @@ export default function AboutPage() {
       <section style={{ background: "var(--teal-900)" }} className="py-12 px-6">
         <div className="max-w-screen-xl mx-auto grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
           {[
-            { num: "48", label: "Countries covered" },
+            { num: `${COUNTRIES.length}`, label: "Countries covered" },
             { num: "32+", label: "Languages spoken" },
             { num: "100%", label: "Manually verified" },
             { num: "0%", label: "Referral fees" },

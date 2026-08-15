@@ -28,6 +28,7 @@ const PLANS = [
     key: "professional",
     name: "Professional",
     price: "NPR 999",
+    usd: "≈ US$7.50/mo",
     period: "per month",
     tagline: "Built for clinicians actively growing their practice.",
     features: [
@@ -45,6 +46,7 @@ const PLANS = [
     key: "featured",
     name: "Featured",
     price: "NPR 2,499",
+    usd: "≈ US$19/mo",
     period: "per month",
     tagline: "Maximum visibility across the directory.",
     features: [
@@ -173,6 +175,11 @@ export default async function PricingPage() {
                       /{plan.period}
                     </span>
                   </div>
+                  {"usd" in plan && plan.usd && (
+                    <div className="text-xs mb-1" style={{ color: plan.highlight ? "rgba(255,255,255,0.55)" : "var(--text-muted)" }}>
+                      {plan.usd} — billed in NPR or local equivalent
+                    </div>
+                  )}
                   <p className="text-sm mb-6 leading-snug" style={{ color: plan.highlight ? "rgba(255,255,255,0.75)" : "var(--text-muted)" }}>
                     {plan.tagline}
                   </p>
