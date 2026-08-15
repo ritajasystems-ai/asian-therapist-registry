@@ -17,35 +17,45 @@ export default function Header() {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const [activeFilter, setActiveFilter] = useState(searchParams.get("type") ?? "all");
   const [query, setQuery] = useState("");
   const [location, setLocation] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
 
+  // Derived from the URL on every render so back/forward and direct links
+  // always keep the highlighted button in sync with what's actually filtered.
+  const activeType = searchParams.get("type") ?? "all";
+  const activeFormat = searchParams.get("format") ?? "";
+  const activeAccepting = searchParams.get("accepting") === "true";
+
+  function isActive(value: string) {
+    if (value === "all") return activeType === "all" && !activeFormat && !activeAccepting;
+    if (["psychologist", "psychiatrist", "counsellor"].includes(value)) return activeType === value;
+    if (value === "online" || value === "in_person") return activeFormat === value;
+    if (value === "accepting") return activeAccepting;
+    return false;
+  }
+
   function handleFilter(value: string) {
-    setActiveFilter(value);
     const params = new URLSearchParams(searchParams.toString());
     if (value === "all") {
       params.delete("type");
+      params.delete("format");
+      params.delete("accepting");
     } else if (["psychologist", "psychiatrist", "counsellor"].includes(value)) {
-      params.set("type", value);
-      params.delete("format");
-      params.delete("accepting");
-    } else if (value === "online") {
-      params.set("format", "online");
-      params.delete("type");
-      params.delete("accepting");
-    } else if (value === "in_person") {
-      params.set("format", "in_person");
-      params.delete("type");
-      params.delete("accepting");
+      // Toggle off if already active; otherwise switch type (only one type at a time)
+      if (activeType === value) params.delete("type");
+      else params.set("type", value);
+    } else if (value === "online" || value === "in_person") {
+      if (activeFormat === value) params.delete("format");
+      else params.set("format", value);
     } else if (value === "accepting") {
-      params.set("accepting", "true");
-      params.delete("type");
-      params.delete("format");
+      if (activeAccepting) params.delete("accepting");
+      else params.set("accepting", "true");
     }
-    // If on a country/search page keep them there, otherwise go to search
-    const base = pathname.startsWith("/therapists/") || pathname === "/search" ? pathname : "/search";
+    // Quick filters only make sense on the search results page — anywhere
+    // else (country pages, clinician profiles) they'd silently no-op since
+    // those pages don't read/apply these params at all.
+    const base = pathname === "/search" ? pathname : "/search";
     router.push(`${base}?${params.toString()}`);
   }
 
@@ -144,7 +154,7 @@ export default function Header() {
               onClick={() => handleFilter(f.value)}
               className="text-xs px-3 py-1 rounded-full border transition-colors whitespace-nowrap shrink-0"
               style={
-                activeFilter === f.value
+                isActive(f.value)
                   ? { background: "var(--saffron)", borderColor: "var(--saffron)", color: "white" }
                   : { background: "rgba(255,255,255,0.08)", borderColor: "rgba(255,255,255,0.15)", color: "rgba(255,255,255,0.75)" }
               }

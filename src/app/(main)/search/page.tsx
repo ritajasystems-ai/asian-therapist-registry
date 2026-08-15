@@ -18,8 +18,8 @@ async function getClinicians() {
     .order("subscription_tier", { ascending: false })
     .limit(50);
 
-  if (error || !data?.length) return null;
-  return data;
+  if (error) return null;
+  return data ?? [];
 }
 
 export default async function SearchPage() {
@@ -30,7 +30,7 @@ export default async function SearchPage() {
       {/* Mobile: results only (filter via header quick-filters) */}
       {/* Desktop: sidebar | results | right-sidebar */}
       <div className="hidden md:grid gap-6" style={{ gridTemplateColumns: "260px 1fr 280px", alignItems: "start" }}>
-        <FilterPanel />
+        <Suspense fallback={null}><FilterPanel /></Suspense>
         <Suspense fallback={null}><ResultsGrid dbClinicians={dbClinicians} /></Suspense>
         <RightSidebar />
       </div>

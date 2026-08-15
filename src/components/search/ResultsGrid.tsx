@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 
 type DbClinician = {
   id: string;
@@ -26,13 +26,6 @@ type DbClinician = {
   years_experience: number | null;
 };
 
-const MOCK = [
-  { initials: "RP", name: "Dr. Riya Pradhan", title: "Clinical Psychologist · Kathmandu, Nepal & Online", ethnicity: "Nepali", langs: ["नेपाली","English"], specs: ["Anxiety","Cultural identity","Trauma"], fee: "NPR 1,800", rating: 4.9, reviews: 38, accepting: true, next: "Thu 3pm", featured: true, verified: true, slug: "dr-riya-pradhan" },
-  { initials: "SA", name: "Dr. Sunita Acharya", title: "Psychiatrist · London, UK & Online", ethnicity: "South Asian", langs: ["Hindi","English"], specs: ["Depression","Immigration stress"], fee: "GBP 80", rating: 4.7, reviews: 21, accepting: true, next: "Mon 10am", featured: false, verified: true, slug: "dr-sunita-acharya" },
-  { initials: "KL", name: "Kevin Lim, MSc", title: "Counselling Psychologist · Sydney, AU & Online", ethnicity: "East Asian", langs: ["Mandarin","English"], specs: ["ADHD","Anxiety","Couples"], fee: "AUD 130", rating: 4.8, reviews: 55, accepting: false, next: "2 weeks", featured: false, verified: true, slug: "kevin-lim-msc" },
-  { initials: "NR", name: "Nadia Rahman, MPhil", title: "Clinical Counsellor · Dhaka, Bangladesh & Online", ethnicity: "South Asian", langs: ["Bengali","English"], specs: ["Family therapy","Women's issues"], fee: "BDT 1,500", rating: 4.5, reviews: 12, accepting: true, next: "Fri 2pm", featured: false, verified: false, slug: "nadia-rahman-mphil" },
-];
-
 function avatarUrl(photoUrl: string | null | undefined, name: string | null, slug: string) {
   if (photoUrl) return photoUrl;
   const n = encodeURIComponent((name ?? slug).replace(/^Dr\.?\s*/i, "").trim());
@@ -52,9 +45,25 @@ function locationLabel(c: DbClinician) {
 }
 
 function FilterSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const ethnicities = ["South Asian","East Asian","Southeast Asian","Central Asian","Diaspora"];
-  const languages = ["Nepali","Hindi","Mandarin","Cantonese","Bengali","Urdu","Punjabi","Tamil","Telugu","Korean","Japanese","Tagalog","Vietnamese","Thai","Malay","Indonesian","Sinhala","Burmese","Farsi","Marathi"];
-  const specialties = ["Anxiety & stress","Depression","Trauma & PTSD","Family & couples","ADHD","Immigration stress","Cultural identity"];
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const formatFilter = searchParams.get("format") ?? "";
+  const acceptingFilter = searchParams.get("accepting") === "true";
+
+  function setParam(key: string, value: string | null) {
+    const params = new URLSearchParams(searchParams.toString());
+    if (value === null) params.delete(key);
+    else params.set(key, value);
+    router.push(`/search?${params.toString()}`);
+  }
+
+  function toggleFormat(value: "online" | "in_person") {
+    setParam("format", formatFilter === value ? null : value);
+  }
+
+  function toggleAccepting() {
+    setParam("accepting", acceptingFilter ? null : "true");
+  }
 
   if (!open) return null;
   return (
@@ -69,42 +78,25 @@ function FilterSheet({ open, onClose }: { open: boolean; onClose: () => void }) 
         </div>
 
         <div className="px-5 py-4 border-b" style={{ borderColor: "var(--border)" }}>
-          <div className="text-xs font-medium uppercase tracking-wider mb-3" style={{ color: "var(--text-secondary)" }}>Clinician ethnicity</div>
-          <div className="flex flex-wrap gap-2">
-            {ethnicities.map((e) => (
-              <button key={e} className="text-xs px-3 py-1.5 rounded-full border" style={{ background: "rgba(46,139,154,0.12)", borderColor: "rgba(46,139,154,0.25)", color: "var(--text-primary)" }}>{e}</button>
-            ))}
-          </div>
-        </div>
-
-        <div className="px-5 py-4 border-b" style={{ borderColor: "var(--border)" }}>
-          <div className="text-xs font-medium uppercase tracking-wider mb-3" style={{ color: "var(--text-secondary)" }}>Language</div>
-          <div className="flex flex-wrap gap-2">
-            {languages.map((l) => (
-              <button key={l} className="text-xs px-3 py-1.5 rounded-full border" style={{ background: "rgba(46,139,154,0.12)", borderColor: "rgba(46,139,154,0.25)", color: "var(--text-primary)" }}>{l}</button>
-            ))}
-          </div>
-        </div>
-
-        <div className="px-5 py-4 border-b" style={{ borderColor: "var(--border)" }}>
-          <div className="text-xs font-medium uppercase tracking-wider mb-3" style={{ color: "var(--text-secondary)" }}>Specialty</div>
-          <div className="flex flex-wrap gap-2">
-            {specialties.map((s) => (
-              <button key={s} className="text-xs px-3 py-1.5 rounded-full border" style={{ background: "rgba(46,139,154,0.12)", borderColor: "rgba(46,139,154,0.25)", color: "var(--text-primary)" }}>{s}</button>
-            ))}
+          <div className="text-xs font-medium uppercase tracking-wider mb-3" style={{ color: "var(--text-secondary)" }}>Session type</div>
+          <div className="flex gap-3">
+            <label className="flex items-center gap-2 text-sm cursor-pointer" style={{ color: "var(--text-secondary)" }}>
+              <input type="checkbox" checked={formatFilter === "online"} onChange={() => toggleFormat("online")} className="w-4 h-4" style={{ accentColor: "var(--teal-500)" }} />
+              Online video
+            </label>
+            <label className="flex items-center gap-2 text-sm cursor-pointer" style={{ color: "var(--text-secondary)" }}>
+              <input type="checkbox" checked={formatFilter === "in_person"} onChange={() => toggleFormat("in_person")} className="w-4 h-4" style={{ accentColor: "var(--teal-500)" }} />
+              In-person
+            </label>
           </div>
         </div>
 
         <div className="px-5 py-4">
-          <div className="text-xs font-medium uppercase tracking-wider mb-3" style={{ color: "var(--text-secondary)" }}>Session type</div>
-          <div className="flex gap-3">
-            {["Online video","In-person","Phone"].map((t) => (
-              <label key={t} className="flex items-center gap-2 text-sm cursor-pointer" style={{ color: "var(--text-secondary)" }}>
-                <input type="checkbox" className="w-4 h-4" style={{ accentColor: "var(--teal-500)" }} />
-                {t}
-              </label>
-            ))}
-          </div>
+          <div className="text-xs font-medium uppercase tracking-wider mb-3" style={{ color: "var(--text-secondary)" }}>Availability</div>
+          <label className="flex items-center gap-2 text-sm cursor-pointer" style={{ color: "var(--text-secondary)" }}>
+            <input type="checkbox" checked={acceptingFilter} onChange={toggleAccepting} className="w-4 h-4" style={{ accentColor: "var(--teal-500)" }} />
+            Accepting new patients
+          </label>
         </div>
 
         <div className="px-5 pb-8 pt-2">
@@ -220,56 +212,19 @@ export default function ResultsGrid({ dbClinicians, mobile }: { dbClinicians: Db
     );
   }
 
-  // Fallback mock
+  // No matches — either no clinicians in the directory yet, or the current filters exclude everyone
   return (
     <div>
       {mobile && <FilterSheet open={filterOpen} onClose={() => setFilterOpen(false)} />}
-      {header("4")}
-      <div className="flex flex-col gap-3">
-        {MOCK.map((c) => (
-          <Link key={c.name} href={`/therapists/${c.slug}`} className="no-underline block">
-            <div className="rounded-2xl border transition-shadow hover:shadow-md"
-              style={{
-                background: "var(--surface)",
-                borderColor: c.featured ? "var(--saffron)" : "var(--border)",
-                borderLeft: c.featured ? "4px solid var(--saffron)" : undefined,
-              }}>
-              <div className="p-4 flex gap-3">
-                <div className="relative shrink-0">
-                  <div className="w-14 h-14 rounded-full flex items-center justify-center font-serif text-xl" style={{ background: "var(--teal-200)", color: "var(--teal-700)" }}>
-                    {c.initials}
-                  </div>
-                  {c.verified && (
-                    <div className="absolute bottom-0 right-0 w-5 h-5 rounded-full border-2 flex items-center justify-center text-white" style={{ background: "var(--teal-500)", borderColor: "var(--surface)", fontSize: 10 }}>✓</div>
-                  )}
-                </div>
-                <div className="flex-1 min-w-0">
-                  {c.featured && <div className="text-xs font-medium tracking-wider uppercase mb-0.5" style={{ color: "var(--saffron)" }}>⭐ Featured</div>}
-                  <div className="font-serif text-base mb-0.5 truncate" style={{ color: "var(--text-primary)" }}>{c.name}</div>
-                  <div className="text-xs mb-2 truncate" style={{ color: "var(--text-muted)" }}>{c.title}</div>
-                  <div className="flex flex-wrap gap-1 mb-2">
-                    <span className="text-xs px-2 py-0.5 rounded-full" style={{ background: "rgba(232,160,74,0.12)", color: "var(--text-primary)" }}>{c.ethnicity}</span>
-                    {c.langs.slice(0,2).map((l) => <span key={l} className="text-xs px-2 py-0.5 rounded-full" style={{ background: "rgba(99,102,241,0.1)", color: "var(--text-primary)" }}>{l}</span>)}
-                    {c.specs.slice(0,2).map((s) => <span key={s} className="text-xs px-2 py-0.5 rounded-full" style={{ background: "rgba(46,139,154,0.12)", color: "var(--text-primary)" }}>{s}</span>)}
-                  </div>
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs" style={{ color: "var(--text-muted)" }}>
-                    <span className="flex items-center gap-1">
-                      <span className="w-1.5 h-1.5 rounded-full" style={{ background: c.accepting ? "#48BB78" : "#FC8181", display: "inline-block" }} />
-                      {c.accepting ? "Accepting" : "Limited"}
-                    </span>
-                    <span>{c.fee} / session</span>
-                    <span><span style={{ color: "var(--saffron)" }}>★</span> {c.rating} ({c.reviews})</span>
-                  </div>
-                </div>
-                <div className="hidden sm:flex flex-col gap-2 items-end justify-start shrink-0">
-                  <span className="text-sm font-medium text-white px-4 py-2 rounded-lg" style={{ background: "var(--teal-700)" }}>
-                    View profile
-                  </span>
-                </div>
-              </div>
-            </div>
-          </Link>
-        ))}
+      {header(0)}
+      <div className="rounded-2xl border flex flex-col items-center text-center py-16 px-6" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
+        <div className="text-3xl mb-3">🔍</div>
+        <div className="font-serif text-lg mb-1" style={{ color: "var(--text-primary)" }}>No therapists found</div>
+        <p className="text-sm max-w-sm" style={{ color: "var(--text-muted)" }}>
+          {(dbClinicians?.length ?? 0) > 0
+            ? "No one matches your current filters. Try clearing a filter to see more results."
+            : "No verified clinicians are listed yet — check back soon."}
+        </p>
       </div>
     </div>
   );
