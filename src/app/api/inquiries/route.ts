@@ -1,5 +1,9 @@
 import { getAdminSupabase } from "@/lib/admin-auth";
-import { sendInquiryConfirmation } from "@/lib/email";
+import { sendInquiryConfirmation, sendNewInquiryNotification } from "@/lib/email";
+
+function escapeHtml(s: string): string {
+  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
 import { NextRequest, NextResponse } from "next/server";
 
 export async function POST(req: NextRequest) {
@@ -54,12 +58,28 @@ export async function POST(req: NextRequest) {
       // Non-fatal — inquiry already created
     }
 
-    // Fetch clinician name for the confirmation email
+    // Fetch clinician details for the notification emails
     const { data: clinician } = await supabase
       .from("clinicians")
-      .select("full_name")
+      .select("full_name, email, contact_email")
       .eq("id", clinician_id)
       .single();
+
+    // Notify the clinician of the new inquiry — non-fatal if it fails
+    const clinicianEmail = clinician?.contact_email || clinician?.email;
+    if (clinicianEmail) {
+      try {
+        await sendNewInquiryNotification({
+          clinicianName: clinician?.full_name ?? "there",
+          clinicianEmail,
+          patientName: escapeHtml(patient_name),
+          topic: topic ? escapeHtml(topic) : null,
+          messageSnippet: escapeHtml(String(message).slice(0, 400)),
+        });
+      } catch (emailErr) {
+        console.error("new inquiry clinician notification failed", emailErr);
+      }
+    }
 
     // Send confirmation to patient — non-fatal if it fails
     try {

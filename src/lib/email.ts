@@ -49,6 +49,30 @@ export async function sendInquiryConfirmation({
   });
 }
 
+export async function sendNewInquiryNotification({
+  clinicianName,
+  clinicianEmail,
+  patientName,
+  topic,
+  messageSnippet,
+}: {
+  clinicianName: string;
+  clinicianEmail: string;
+  patientName: string;
+  topic: string | null;
+  messageSnippet: string;
+}) {
+  await sendEmail({
+    to: clinicianEmail,
+    subject: `New patient enquiry from ${patientName} — AsianTherapist`,
+    html: `<p>Hi ${clinicianName},</p>
+<p>You have a new enquiry from <strong>${patientName}</strong>${topic ? ` about <strong>${topic}</strong>` : ""}:</p>
+<blockquote style="border-left:3px solid #ccc;padding-left:12px;color:#555">${messageSnippet}</blockquote>
+<p><a href="https://www.asiantherapist.app/dashboard/clinician">Reply from your dashboard</a> — patients who hear back within 24 hours are far more likely to book.</p>
+<p>— The AsianTherapist Team</p>`,
+  });
+}
+
 export async function sendReplyNotification({
   patientName,
   patientEmail,

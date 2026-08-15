@@ -4,7 +4,8 @@ import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "Find an Asian Therapist — Directory by Country | AsianTherapist",
-  description: "Browse verified Asian psychologists and psychiatrists by country. Covering 48 countries across South Asia, Southeast Asia, East Asia, Central Asia, and West Asia.",
+  description: `Browse verified Asian psychologists and psychiatrists by country. Covering ${COUNTRIES.length} countries across South Asia, Southeast Asia, East Asia, Central Asia, and West Asia.`,
+  alternates: { canonical: "/therapists" },
 };
 
 export default function TherapistsIndexPage() {

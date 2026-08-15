@@ -155,6 +155,7 @@ function FilterSheet({ open, onClose, dbClinicians }: { open: boolean; onClose: 
 
 export default function ResultsGrid({ dbClinicians, mobile }: { dbClinicians: DbClinician[] | null; mobile?: boolean }) {
   const [filterOpen, setFilterOpen] = useState(false);
+  const [sortBy, setSortBy] = useState<"match" | "rating" | "fee">("match");
   const searchParams = useSearchParams();
   const typeFilter = searchParams.get("type");
   const formatFilter = searchParams.get("format");
@@ -185,6 +186,12 @@ export default function ResultsGrid({ dbClinicians, mobile }: { dbClinicians: Db
     return true;
   });
 
+  if (sortBy === "rating") {
+    filteredClinicians.sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0));
+  } else if (sortBy === "fee") {
+    filteredClinicians.sort((a, b) => (a.fee_amount ?? Infinity) - (b.fee_amount ?? Infinity));
+  }
+
   const header = (count: number | string) => (
     <div className="flex items-center justify-between mb-4 gap-3">
       <p className="text-sm" style={{ color: "var(--text-secondary)" }}>
@@ -203,10 +210,15 @@ export default function ResultsGrid({ dbClinicians, mobile }: { dbClinicians: Db
             Filter
           </button>
         )}
-        <select className="border rounded-lg px-3 py-1.5 text-sm outline-none" style={{ borderColor: "var(--border)", background: "var(--surface)", color: "var(--text-secondary)" }}>
-          <option>Best match</option>
-          <option>Highest rated</option>
-          <option>Fee: low to high</option>
+        <select
+          value={sortBy}
+          onChange={(e) => setSortBy(e.target.value as "match" | "rating" | "fee")}
+          className="border rounded-lg px-3 py-1.5 text-sm outline-none"
+          style={{ borderColor: "var(--border)", background: "var(--surface)", color: "var(--text-secondary)" }}
+        >
+          <option value="match">Best match</option>
+          <option value="rating">Highest rated</option>
+          <option value="fee">Fee: low to high</option>
         </select>
       </div>
     </div>

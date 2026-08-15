@@ -3,6 +3,7 @@ import Link from "next/link";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import { tryGetAdminSupabase } from "@/lib/admin-auth";
+import { COUNTRIES } from "@/lib/countries";
 
 const ethnicities: { label: string; flag: string }[] = [
   { label: "South Asian",     flag: "🇮🇳" },
@@ -62,7 +63,7 @@ export default async function HomePage() {
   ]);
   const featured = featuredClinicians ?? [];
   const stats = [
-    { num: "48", label: "Countries covered" },
+    { num: `${COUNTRIES.length}`, label: "Countries covered" },
     { num: "20+", label: "Languages" },
     { num: "Free", label: "For patients" },
     { num: clinicianCount ? `${clinicianCount}` : "Growing", label: "Clinicians listed" },
@@ -81,20 +82,20 @@ export default async function HomePage() {
               Find verified Asian psychologists and psychiatrists who speak your language — literally and culturally.
             </p>
             {/* Mobile: single search input */}
-            <div className="md:hidden flex bg-white rounded-xl overflow-hidden shadow-xl mb-4">
-              <input type="text" placeholder="Specialty, name, or location…" className="flex-1 px-4 py-3.5 text-sm outline-none" style={{ color: "#1A2530" }} />
-              <Link href="/search" className="px-5 py-3.5 text-sm font-medium text-white shrink-0 no-underline flex items-center" style={{ background: "var(--saffron)" }}>
+            <form action="/search" method="GET" className="md:hidden flex bg-white rounded-xl overflow-hidden shadow-xl mb-4">
+              <input type="text" name="q" placeholder="Specialty, name, or location…" className="flex-1 px-4 py-3.5 text-sm outline-none" style={{ color: "#1A2530" }} />
+              <button type="submit" className="px-5 py-3.5 text-sm font-medium text-white shrink-0 flex items-center border-0 cursor-pointer" style={{ background: "var(--saffron)" }}>
                 Search
-              </Link>
-            </div>
+              </button>
+            </form>
             {/* Desktop: two-field search */}
-            <div className="hidden md:flex max-w-2xl mx-auto bg-white rounded-xl overflow-hidden shadow-xl mb-4">
-              <input type="text" placeholder="Anxiety, depression, trauma…" className="flex-1 px-5 py-4 text-sm outline-none" style={{ color: "#1A2530" }} />
-              <input type="text" placeholder="London, Nepal, Online…" className="px-4 py-4 text-sm outline-none border-l" style={{ borderColor: "#DDE3E8", color: "#1A2530", width: 180 }} />
-              <Link href="/search" className="px-6 py-4 text-sm font-medium text-white shrink-0 no-underline flex items-center" style={{ background: "var(--saffron)" }}>
+            <form action="/search" method="GET" className="hidden md:flex max-w-2xl mx-auto bg-white rounded-xl overflow-hidden shadow-xl mb-4">
+              <input type="text" name="q" placeholder="Anxiety, depression, trauma…" className="flex-1 px-5 py-4 text-sm outline-none" style={{ color: "#1A2530" }} />
+              <input type="text" name="location" placeholder="London, Nepal, Online…" className="px-4 py-4 text-sm outline-none border-l" style={{ borderColor: "#DDE3E8", color: "#1A2530", width: 180 }} />
+              <button type="submit" className="px-6 py-4 text-sm font-medium text-white shrink-0 flex items-center border-0 cursor-pointer" style={{ background: "var(--saffron)" }}>
                 Find therapist
-              </Link>
-            </div>
+              </button>
+            </form>
             <div className="flex justify-center mt-5">
               <Link href="/start" className="text-sm no-underline flex items-center gap-2 px-5 py-2.5 rounded-full border transition-colors hover:bg-white/10" style={{ borderColor: "rgba(255,255,255,0.3)", color: "rgba(255,255,255,0.85)" }}>
                 🤔 Not sure who to see? &nbsp;<strong>Help me find the right therapist →</strong>
@@ -212,7 +213,7 @@ export default async function HomePage() {
                     Are you a psychologist or psychiatrist?<br className="hidden md:block" /> List your practice free.
                   </h3>
                   <p className="text-sm leading-relaxed mb-5" style={{ color: "rgba(255,255,255,0.7)" }}>
-                    Patients across 48 countries are actively searching for culturally matched care in your language. Be among the first verified clinicians in your area — your profile goes live within 24 hours.
+                    Patients across {COUNTRIES.length} countries are actively searching for culturally matched care in your language. Be among the first verified clinicians in your area — your profile goes live within 24 hours.
                   </p>
                   <div className="flex flex-wrap gap-x-6 gap-y-2 mb-6">
                     {["Profile live in 24 hrs", "Found by language & ethnicity", "Free forever · upgrade anytime"].map(pt => (
@@ -232,7 +233,7 @@ export default async function HomePage() {
                 {/* Right: stat pills */}
                 <div className="flex md:flex-col gap-3 flex-wrap justify-center">
                   {[
-                    { num: "48", label: "Countries" },
+                    { num: `${COUNTRIES.length}`, label: "Countries" },
                     { num: "20+", label: "Languages" },
                     { num: "Free", label: "Always" },
                   ].map(s => (
@@ -283,7 +284,7 @@ export default async function HomePage() {
             <div>
               <h2 className="font-serif text-2xl font-normal text-white mb-2">Are you a psychologist or psychiatrist?</h2>
               <p className="text-sm max-w-lg leading-relaxed" style={{ color: "rgba(255,255,255,0.7)" }}>
-                Join Asia&apos;s most trusted cultural mental health directory. Free basic listing, upgrade when you&apos;re ready. Reach patients across 48 countries who are actively looking for someone like you.
+                Join Asia&apos;s most trusted cultural mental health directory. Free basic listing, upgrade when you&apos;re ready. Reach patients across {COUNTRIES.length} countries who are actively looking for someone like you.
               </p>
             </div>
             <Link href="/signup/clinician" className="shrink-0 px-6 py-3 rounded-lg text-white font-medium text-sm no-underline" style={{ background: "var(--saffron)" }}>
