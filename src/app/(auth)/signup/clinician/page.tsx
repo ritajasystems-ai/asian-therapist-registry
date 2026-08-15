@@ -317,6 +317,7 @@ export default function ClinicianSignupPage() {
                 const ct = clinicianTypes.find((c) => c.value === clinType)!;
                 return (
                   <div className="mt-3 flex flex-col gap-2">
+                    <label className="block text-xs font-medium uppercase tracking-wider mb-1.5" style={{ color: "var(--text-secondary)" }}>Degree / qualification<RequiredMark /></label>
                     <select
                       value={selectedDegree}
                       onChange={(e) => { setSelectedDegree(e.target.value); setCustomDegree(""); }}
@@ -363,7 +364,7 @@ export default function ClinicianSignupPage() {
             </div>
 
             <div className="mb-5">
-              <div className="text-xs font-medium uppercase tracking-wider mb-3" style={{ color: "var(--text-secondary)" }}>Languages you offer therapy in</div>
+              <div className="text-xs font-medium uppercase tracking-wider mb-3" style={{ color: "var(--text-secondary)" }}>Languages you offer therapy in<RequiredMark /></div>
               <div className="flex flex-wrap gap-2">
                 {allLanguages.map((l) => (
                   <button key={l} onClick={() => toggle(selLanguages, setSelLanguages, l)}
@@ -462,9 +463,11 @@ export default function ClinicianSignupPage() {
             <div className="flex gap-3">
               <button onClick={() => setStep(1)} className="flex-1 py-2.5 rounded-lg border text-sm" style={{ borderColor: "var(--border)", color: "var(--text-secondary)", background: "transparent" }}>← Back</button>
               <button onClick={() => {
+                if (!selectedDegree) { setStepError("Degree / qualification: please select one."); return; }
+                if (selectedDegree === "Other" && !customDegree.trim()) { setStepError("Degree / qualification: please enter your degree."); return; }
+                if (selLanguages.length === 0) { setStepError("Languages: please select at least one."); return; }
                 if (selSpecs.length === 0 && !customSpecialty.trim()) { setStepError("Specialties: please select at least one — this is what patients search by."); return; }
                 if (selFormats.length === 0) { setStepError("Session formats: please select at least one."); return; }
-                if (selLanguages.length === 0) { setStepError("Languages: please select at least one."); return; }
                 setStepError("");
                 setStep(3);
               }} className="flex-1 py-2.5 rounded-lg text-white font-medium text-sm" style={{ background: "var(--teal-700)" }}>Continue →</button>

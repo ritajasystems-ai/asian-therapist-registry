@@ -60,6 +60,12 @@ export async function POST(req: NextRequest) {
   if (!last_name || !String(last_name).trim()) {
     return NextResponse.json({ error: "Last name is required" }, { status: 400 });
   }
+  if (!degree || !String(degree).trim()) {
+    return NextResponse.json({ error: "Degree / qualification is required" }, { status: 400 });
+  }
+  if (!Array.isArray(body.languages) || body.languages.length === 0) {
+    return NextResponse.json({ error: "Languages: at least one is required" }, { status: 400 });
+  }
   if (!bio || !String(bio).trim()) {
     return NextResponse.json({ error: "Short bio is required" }, { status: 400 });
   }
