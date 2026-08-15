@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { createClient } from "@/lib/supabase/server";
+import { redirect } from "next/navigation";
 
 const saved = [
   { initials: "RP", name: "Dr. Riya Pradhan", title: "Clinical Psychologist · Kathmandu & Online", rating: 4.9, accepting: true },
@@ -9,7 +11,20 @@ const appointments = [
   { initials: "RP", name: "Dr. Riya Pradhan", date: "Mon 21 Jul 2026", time: "3:00 PM", format: "Online video", status: "completed" },
 ];
 
-export default function PatientDashboard() {
+export default async function PatientDashboard() {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("account_type")
+    .eq("id", user.id)
+    .single();
+
+  if (!profile) redirect("/login");
+  if (profile.account_type === "clinician") redirect("/dashboard/clinician");
+
   return (
     <div className="max-w-screen-lg mx-auto px-6 py-8">
       <div className="flex items-center justify-between mb-8">

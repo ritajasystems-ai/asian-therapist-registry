@@ -20,13 +20,31 @@ function LoginForm() {
     setError("");
     setLoading(true);
     const supabase = createClient();
-    const { error: err } = await supabase.auth.signInWithPassword({ email, password });
+    const { data, error: err } = await supabase.auth.signInWithPassword({ email, password });
     if (err) {
       setError(err.message);
       setLoading(false);
       return;
     }
-    router.push(next);
+
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("account_type")
+      .eq("id", data.user.id)
+      .single();
+
+    if (profile?.account_type && profile.account_type !== tab) {
+      await supabase.auth.signOut();
+      setError(
+        profile.account_type === "clinician"
+          ? "This email is registered as a clinician account. Please use the \"I'm a clinician\" tab to log in."
+          : "This email is registered as a patient account. Please use the \"I'm a patient\" tab to log in."
+      );
+      setLoading(false);
+      return;
+    }
+
+    router.push(next === "/" ? (profile?.account_type === "clinician" ? "/dashboard/clinician" : "/dashboard/patient") : next);
   }
 
   async function handleGoogle() {
