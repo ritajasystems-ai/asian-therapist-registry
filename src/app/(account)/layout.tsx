@@ -16,7 +16,7 @@ export default async function AccountLayout({ children }: { children: React.Reac
   }
 
   return (
-    <div style={{ minHeight: "100vh", background: "#F4F1EC" }}>
+    <div style={{ minHeight: "100vh", background: "var(--ground)" }}>
       <AccountHeader name={displayName} />
       <main>{children}</main>
     </div>
