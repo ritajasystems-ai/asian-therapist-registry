@@ -301,7 +301,7 @@ export default function ClinicianSignupPage() {
             <p className="text-sm mb-6" style={{ color: "var(--text-muted)" }}>This appears on your public profile. Edit anytime.</p>
 
             <div className="mb-5">
-              <div className="text-xs font-medium uppercase tracking-wider mb-3" style={{ color: "var(--text-secondary)" }}>Clinician type</div>
+              <div className="text-xs font-medium uppercase tracking-wider mb-3" style={{ color: "var(--text-secondary)" }}>Clinician type<RequiredMark /></div>
               <div className="grid grid-cols-2 gap-3">
                 {clinicianTypes.map((ct) => (
                   <button key={ct.value} onClick={() => { setClinType(ct.value); setSelectedDegree(""); setCustomDegree(""); }}
@@ -439,7 +439,7 @@ export default function ClinicianSignupPage() {
             </div>
 
             <div className="mb-6">
-              <div className="text-xs font-medium uppercase tracking-wider mb-2" style={{ color: "var(--text-secondary)" }}>Session fee</div>
+              <div className="text-xs font-medium uppercase tracking-wider mb-2" style={{ color: "var(--text-secondary)" }}>Session fee<RequiredMark /></div>
               <div className="flex gap-2">
                 <select value={currency} onChange={(e) => { setCurrency(e.target.value); setCustomCurrency(""); }} className="border rounded-lg px-3 py-2.5 text-sm outline-none" style={{ borderColor: "var(--border)", background: "var(--ground)", color: "var(--text-primary)", width: 100 }}>
                   {currencies.map((c) => <option key={c}>{c}</option>)}
@@ -468,6 +468,8 @@ export default function ClinicianSignupPage() {
                 if (selLanguages.length === 0) { setStepError("Languages: please select at least one."); return; }
                 if (selSpecs.length === 0 && !customSpecialty.trim()) { setStepError("Specialties: please select at least one — this is what patients search by."); return; }
                 if (selFormats.length === 0) { setStepError("Session formats: please select at least one."); return; }
+                if (!feeAmount || Number(feeAmount) <= 0) { setStepError("Session fee: please enter your fee amount."); return; }
+                if (currency === "Other" && !customCurrency.trim()) { setStepError("Session fee: please enter your currency code."); return; }
                 setStepError("");
                 setStep(3);
               }} className="flex-1 py-2.5 rounded-lg text-white font-medium text-sm" style={{ background: "var(--teal-700)" }}>Continue →</button>

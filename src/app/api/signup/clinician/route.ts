@@ -66,6 +66,9 @@ export async function POST(req: NextRequest) {
   if (!Array.isArray(body.languages) || body.languages.length === 0) {
     return NextResponse.json({ error: "Languages: at least one is required" }, { status: 400 });
   }
+  if (fee_amount === null || fee_amount === undefined || Number(fee_amount) <= 0) {
+    return NextResponse.json({ error: "Session fee: please enter your fee amount" }, { status: 400 });
+  }
   if (!bio || !String(bio).trim()) {
     return NextResponse.json({ error: "Short bio is required" }, { status: 400 });
   }
