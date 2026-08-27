@@ -62,10 +62,16 @@ export async function POST(
       return NextResponse.json({ error: "Failed to save reply." }, { status: 500 });
     }
 
-    // Update inquiry status
+    // Update inquiry status; keep the FIRST replied_at so response-time
+    // metrics measure time to first response, not the latest message
     await adminSupabase
       .from("inquiries")
       .update({ status: "replied", replied_at: new Date().toISOString() })
+      .eq("id", id)
+      .is("replied_at", null);
+    await adminSupabase
+      .from("inquiries")
+      .update({ status: "replied" })
       .eq("id", id);
 
     // Notify patient by email — non-fatal

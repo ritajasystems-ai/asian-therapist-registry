@@ -53,12 +53,16 @@ export async function sendNewInquiryNotification({
   clinicianName,
   clinicianEmail,
   patientName,
+  patientEmail,
+  patientPhone,
   topic,
   messageSnippet,
 }: {
   clinicianName: string;
   clinicianEmail: string;
   patientName: string;
+  patientEmail?: string;
+  patientPhone?: string;
   topic: string | null;
   messageSnippet: string;
 }) {
@@ -68,7 +72,8 @@ export async function sendNewInquiryNotification({
     html: `<p>Hi ${clinicianName},</p>
 <p>You have a new enquiry from <strong>${patientName}</strong>${topic ? ` about <strong>${topic}</strong>` : ""}:</p>
 <blockquote style="border-left:3px solid #ccc;padding-left:12px;color:#555">${messageSnippet}</blockquote>
-<p><a href="https://www.asiantherapist.app/dashboard/clinician">Reply from your dashboard</a> — patients who hear back within 24 hours are far more likely to book.</p>
+${patientEmail || patientPhone ? `<p>Contact details:${patientEmail ? ` ✉️ ${patientEmail}` : ""}${patientPhone ? ` · 📞 ${patientPhone}` : ""}</p>` : ""}
+<p><a href="https://www.asiantherapist.app/dashboard/clinician">Reply from your dashboard</a> so your response time is recorded — patients who hear back within 24 hours are far more likely to book.</p>
 <p>— The AsianTherapist Team</p>`,
   });
 }

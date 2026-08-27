@@ -9,11 +9,11 @@ import { NextRequest, NextResponse } from "next/server";
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const { clinician_id, patient_name, patient_email, topic, message, session_format } = body;
+    const { clinician_id, patient_name, patient_email, patient_phone, topic, message, session_format } = body;
 
-    // Validate required fields
-    if (!clinician_id || !patient_name || !patient_email || !message) {
-      return NextResponse.json({ error: "Missing required fields." }, { status: 400 });
+    // Validate required fields — no half-filled inquiries
+    if (!clinician_id || !patient_name || !patient_email || !patient_phone || !message) {
+      return NextResponse.json({ error: "Missing required fields — name, email, phone and message are all required." }, { status: 400 });
     }
 
     // Validate email format
@@ -21,23 +21,38 @@ export async function POST(req: NextRequest) {
     if (!emailRe.test(patient_email)) {
       return NextResponse.json({ error: "Invalid email address." }, { status: 400 });
     }
+    if (String(patient_phone).replace(/\D/g, "").length < 7) {
+      return NextResponse.json({ error: "Invalid phone number." }, { status: 400 });
+    }
+    if (String(message).trim().length < 20) {
+      return NextResponse.json({ error: "Please write at least a short message (20+ characters)." }, { status: 400 });
+    }
 
     const supabase = getAdminSupabase();
 
-    // Insert inquiry
-    const { data: inquiry, error: inqErr } = await supabase
+    // Insert inquiry (retry without patient_phone if the column
+    // migration has not been applied yet — never lose a lead)
+    const baseRow = {
+      clinician_id,
+      patient_name,
+      patient_email,
+      topic: topic || null,
+      message,
+      session_format: session_format || "Online video",
+      status: "new",
+    };
+    let { data: inquiry, error: inqErr } = await supabase
       .from("inquiries")
-      .insert({
-        clinician_id,
-        patient_name,
-        patient_email,
-        topic: topic || null,
-        message,
-        session_format: session_format || "Online video",
-        status: "new",
-      })
+      .insert({ ...baseRow, patient_phone })
       .select("id")
       .single();
+    if (inqErr) {
+      ({ data: inquiry, error: inqErr } = await supabase
+        .from("inquiries")
+        .insert(baseRow)
+        .select("id")
+        .single());
+    }
 
     if (inqErr || !inquiry) {
       console.error("inquiry insert error", inqErr);
@@ -73,6 +88,8 @@ export async function POST(req: NextRequest) {
           clinicianName: clinician?.full_name ?? "there",
           clinicianEmail,
           patientName: escapeHtml(patient_name),
+          patientEmail: escapeHtml(patient_email),
+          patientPhone: escapeHtml(String(patient_phone)),
           topic: topic ? escapeHtml(topic) : null,
           messageSnippet: escapeHtml(String(message).slice(0, 400)),
         });

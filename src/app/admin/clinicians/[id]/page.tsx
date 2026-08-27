@@ -2,6 +2,7 @@ import { requireAdmin, getAdminSupabase } from "@/lib/admin-auth";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import DeleteButton from "./DeleteButton";
+import { getClinicianInquiryStats, formatResponseTime } from "@/lib/inquiry-stats";
 
 export const revalidate = 0;
 
@@ -76,6 +77,7 @@ export default async function ClinicianDetailPage({ params, searchParams }: { pa
   const isIncomplete = missingBio || missingSpecs || missingCountry;
 
   const licenseFlagged = looksImplausible(c.license_number);
+  const inquiryStats = await getClinicianInquiryStats(c.id);
 
   return (
     <>
@@ -98,6 +100,13 @@ export default async function ClinicianDetailPage({ params, searchParams }: { pa
       </div>
 
       <div style={S.content}>
+        {/* Platform-tracked engagement metrics */}
+        <div style={{ display: "flex", gap: 20, flexWrap: "wrap", background: "#1A2634", border: "1px solid #2E4055", borderRadius: 10, padding: "12px 18px", marginBottom: 16, fontSize: 13, color: "#9FB0C3" }}>
+          <span>📥 Enquiries: <strong style={{ color: "#E8EDF3" }}>{inquiryStats.received}</strong></span>
+          <span>✅ Responded: <strong style={{ color: "#E8EDF3" }}>{inquiryStats.responded}</strong>{inquiryStats.responseRate !== null ? ` (${inquiryStats.responseRate}%)` : ""}</span>
+          <span>⏳ Awaiting reply: <strong style={{ color: inquiryStats.notResponded > 0 ? "#F59E0B" : "#E8EDF3" }}>{inquiryStats.notResponded}</strong></span>
+          <span>⚡ Median response: <strong style={{ color: "#E8EDF3" }}>{inquiryStats.medianResponseHours !== null ? formatResponseTime(inquiryStats.medianResponseHours) : "—"}</strong></span>
+        </div>
         {error === "incomplete_profile" && (
           <div style={{ background: "rgba(244,63,94,0.1)", border: "1px solid rgba(244,63,94,0.35)", borderRadius: 8, padding: "12px 16px", marginBottom: 16, fontSize: 13, color: "#F43F5E" }}>
             Can&apos;t approve — this profile is missing {[missingBio && "bio", missingSpecs && "specialties", missingCountry && "country/region"].filter(Boolean).join(", ")}.

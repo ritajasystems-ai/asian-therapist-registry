@@ -5,6 +5,7 @@ import CopyLinkButton from "@/components/CopyLinkButton";
 import { tryGetAdminSupabase } from "@/lib/admin-auth";
 import { createClient } from "@/lib/supabase/server";
 import { COUNTRY_BY_SLUG } from "@/lib/countries";
+import { getClinicianInquiryStats, formatResponseTime } from "@/lib/inquiry-stats";
 import CountryPage from "./CountryPage";
 import type { Metadata } from "next";
 
@@ -213,6 +214,7 @@ export default async function SlugPage({ params }: PageProps) {
     .order("created_at", { ascending: false });
 
   const publishedReviews = revs ?? [];
+  const inquiryStats = await getClinicianInquiryStats(c.id);
   const aggRating = c.rating ?? null;
   const reviewCount = c.review_count ?? publishedReviews.length;
   const ini = initials(c.full_name ?? "?");
@@ -452,44 +454,12 @@ export default async function SlugPage({ params }: PageProps) {
                 {availStr && (
                   <DetailRow icon="📅" label="Availability">{availStr}</DetailRow>
                 )}
-                {(c.booking_methods ?? []).length > 0 && (
-                  <div style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
-                    <span style={{ fontSize: 16, width: 24, flexShrink: 0, marginTop: 1 }}>📬</span>
-                    <div>
-                      <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--text-muted)", marginBottom: 8 }}>
-                        How to book
-                      </div>
-                      <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-                        {(c.booking_methods ?? []).map((m: string) => (
-                          <span key={m} style={{ fontSize: 13, padding: "4px 12px", borderRadius: 20, background: "rgba(46,139,154,0.12)", color: "var(--text-primary)", border: "1px solid rgba(46,139,154,0.25)" }}>
-                            {BOOKING_ICONS[m] ?? "•"} {BOOKING_LABELS[m] ?? m}
-                          </span>
-                        ))}
-                      </div>
-                      {c.contact_email && (
-                        <div style={{ fontSize: 13, color: "var(--text-secondary)", marginTop: 8 }}>
-                          ✉️ <a href={`mailto:${c.contact_email}`} style={{ color: "#2E7D8E", textDecoration: "none" }}>{c.contact_email}</a>
-                        </div>
-                      )}
-                      {c.contact_phone && (
-                        <div style={{ fontSize: 13, color: "var(--text-secondary)", marginTop: 4 }}>
-                          📞 {c.contact_phone}
-                        </div>
-                      )}
-                      {c.contact_whatsapp && (
-                        <div style={{ fontSize: 13, color: "var(--text-secondary)", marginTop: 4 }}>
-                          📱 <a
-                            href={`https://wa.me/${c.contact_whatsapp.replace(/\D/g, "")}`}
-                            target="_blank" rel="noopener noreferrer"
-                            style={{ color: "#2E7D8E", textDecoration: "none" }}
-                          >
-                            WhatsApp {c.contact_whatsapp}
-                          </a>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                )}
+                {/* Contact details are never shown publicly — all first contact
+                    goes through the platform inquiry form so response metrics
+                    are tracked and clinicians aren't spammed. */}
+                <DetailRow icon="📬" label="How to book">
+                  Send an inquiry below — {firstName(c.full_name)} receives it instantly by email and replies to your email or phone.
+                </DetailRow>
               </div>
             </div>
           )}
@@ -609,40 +579,18 @@ export default async function SlugPage({ params }: PageProps) {
                 </div>
               )}
 
-              {/* Direct booking methods + contact — shown for all verified clinicians (free-forever) */}
-              <>
-                  {(c.booking_methods ?? []).length > 0 && (
-                    <div>
-                      <Label>How to book</Label>
-                      <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 8 }}>
-                        {(c.booking_methods ?? []).map((m: string) => (
-                          <span key={m} style={{ fontSize: 12, padding: "4px 10px", borderRadius: 20, background: "#EBF4F6", color: "#1B4F5C", border: "1px solid #B8D8DE" }}>
-                            {BOOKING_ICONS[m] ?? "•"} {BOOKING_LABELS[m] ?? m}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                  {(c.contact_email || c.contact_phone || c.contact_whatsapp) && (
-                    <div style={{ fontSize: 13, color: "var(--text-secondary)", display: "flex", flexDirection: "column", gap: 5 }}>
-                      {c.contact_email && (
-                        <a href={`mailto:${c.contact_email}`} style={{ color: "#2E7D8E", textDecoration: "none" }}>
-                          ✉️ {c.contact_email}
-                        </a>
-                      )}
-                      {c.contact_phone && <span>📞 {c.contact_phone}</span>}
-                      {c.contact_whatsapp && (
-                        <a href={`https://wa.me/${c.contact_whatsapp.replace(/\D/g, "")}`} target="_blank" rel="noopener noreferrer" style={{ color: "#2E7D8E", textDecoration: "none" }}>
-                          📱 WhatsApp {c.contact_whatsapp}
-                        </a>
-                      )}
-                    </div>
-                  )}
-              </>
+              {/* Clinician contact details are intentionally never rendered —
+                  first contact always goes through the platform inquiry form. */}
 
               {/* Divider + inquiry form */}
               <div style={{ borderTop: "1px solid var(--border)", paddingTop: 16 }}>
                 <Label>Send an inquiry</Label>
+                {inquiryStats.responded > 0 && inquiryStats.medianResponseHours !== null && (
+                  <div style={{ fontSize: 12, color: "var(--teal-500)", margin: "6px 0 0", fontWeight: 600 }}>
+                    ⚡ Usually responds in {formatResponseTime(inquiryStats.medianResponseHours)}
+                    {inquiryStats.received >= 3 && inquiryStats.responseRate !== null ? ` · replies to ${inquiryStats.responseRate}% of enquiries` : ""}
+                  </div>
+                )}
                 <p style={{ fontSize: 12, color: "var(--text-muted)", margin: "6px 0 12px", lineHeight: 1.5 }}>
                   No account needed. We&apos;ll notify {firstName(c.full_name)} and track the conversation for you.
                 </p>

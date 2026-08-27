@@ -11,6 +11,7 @@ export default function InquiryForm({ clinicianId, clinicianName }: Props) {
   const [form, setForm] = useState({
     patient_name: "",
     patient_email: "",
+    patient_phone: "",
     topic: "",
     message: "",
     session_format: "Online video",
@@ -25,6 +26,10 @@ export default function InquiryForm({ clinicianId, clinicianName }: Props) {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.consent) { setError("Please confirm your consent to proceed."); return; }
+    if (form.patient_name.trim().length < 2) { setError("Please enter your full name."); return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.patient_email.trim())) { setError("Please enter a valid email address."); return; }
+    if (form.patient_phone.replace(/\D/g, "").length < 7) { setError("Please enter a valid phone number (with country code)."); return; }
+    if (form.message.trim().length < 20) { setError("Please write a short message (at least 20 characters) so the therapist can understand what you're looking for."); return; }
     setLoading(true);
     setError("");
     try {
@@ -35,6 +40,7 @@ export default function InquiryForm({ clinicianId, clinicianName }: Props) {
           clinician_id: clinicianId,
           patient_name: form.patient_name,
           patient_email: form.patient_email,
+          patient_phone: form.patient_phone,
           topic: form.topic,
           message: form.message,
           session_format: form.session_format,
@@ -81,6 +87,10 @@ export default function InquiryForm({ clinicianId, clinicianName }: Props) {
         <div>
           <label style={label}>Your email *</label>
           <input style={input} type="email" required value={form.patient_email} onChange={(e) => set("patient_email", e.target.value)} placeholder="you@example.com" />
+        </div>
+        <div>
+          <label style={label}>Your phone (with country code) *</label>
+          <input style={input} type="tel" required value={form.patient_phone} onChange={(e) => set("patient_phone", e.target.value)} placeholder="+977 98XXXXXXXX" />
         </div>
         <div>
           <label style={label}>Topic</label>

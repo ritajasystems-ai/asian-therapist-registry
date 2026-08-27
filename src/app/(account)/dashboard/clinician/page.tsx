@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getAdminSupabase } from "@/lib/admin-auth";
 import { redirect } from "next/navigation";
 import Link from "next/link";
+import { getClinicianInquiryStats, formatResponseTime } from "@/lib/inquiry-stats";
 
 function timeAgo(dateStr: string): string {
   const diff = Date.now() - new Date(dateStr).getTime();
@@ -46,17 +47,12 @@ export default async function ClinicianDashboard() {
   const inqRows = inquiries ?? [];
   const revRows = reviews ?? [];
   const unread = inqRows.filter(r => r.status === "new").length;
+  const stats = await getClinicianInquiryStats(c.id);
 
   const tierLabel = c.subscription_tier === "featured"
     ? "Featured"
     : c.subscription_tier === "professional"
     ? "Professional"
-    : "Free";
-
-  const tierPrice = c.subscription_tier === "featured"
-    ? "NPR 2,499/mo"
-    : c.subscription_tier === "professional"
-    ? "NPR 999/mo"
     : "Free";
 
   const profileSlug = c.slug ?? c.full_name?.toLowerCase().replace(/\s+/g, "-");
@@ -88,13 +84,25 @@ export default async function ClinicianDashboard() {
         </div>
       </div>
 
-      {/* Stats row */}
+      {/* Stats row — platform-tracked engagement metrics */}
       <div className="grid grid-cols-4 gap-4 mb-6">
         {[
-          { label: "Inquiries", value: String(inqRows.length), change: unread > 0 ? `${unread} unread` : "All read" },
-          { label: "Reviews", value: String(c.review_count ?? revRows.length), change: c.rating ? `${c.rating} avg rating` : "No rating yet" },
-          { label: "Plan", value: tierLabel, change: tierPrice },
-          { label: "Status", value: c.verification_status === "verified" ? "Verified" : "Pending", change: c.accepting_patients ? "Accepting" : "Paused" },
+          { label: "Enquiries received", value: String(stats.received), change: unread > 0 ? `${unread} unread` : "All read" },
+          {
+            label: "Responded",
+            value: `${stats.responded}`,
+            change: stats.responseRate !== null ? `${stats.responseRate}% response rate` : "No enquiries yet",
+          },
+          {
+            label: "Awaiting reply",
+            value: String(stats.notResponded),
+            change: stats.notResponded > 0 ? "Patients are waiting" : "Nothing pending",
+          },
+          {
+            label: "Response time",
+            value: stats.medianResponseHours !== null ? formatResponseTime(stats.medianResponseHours).replace("~", "") : "—",
+            change: stats.medianResponseHours !== null ? "median, shown on your profile" : "reply to your first enquiry",
+          },
         ].map((s) => (
           <div key={s.label} className="rounded-2xl border p-4" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
             <div className="text-xs mb-1" style={{ color: "var(--text-muted)" }}>{s.label}</div>
