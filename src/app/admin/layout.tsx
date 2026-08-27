@@ -4,10 +4,11 @@ import { requireAdmin, getAdminSupabase } from "@/lib/admin-auth";
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const email = await requireAdmin();
   const sb = getAdminSupabase();
-  const { count: pendingUpgrades } = await sb
-    .from("upgrade_requests")
+  const { count: unansweredInquiries } = await sb
+    .from("inquiries")
     .select("id", { count: "exact", head: true })
-    .eq("status", "pending");
+    .is("replied_at", null)
+    .neq("status", "closed");
 
   const { data: incompleteCandidates } = await sb
     .from("clinicians")
@@ -37,7 +38,6 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       label: "Clinicians",
       items: [
         { href: "/admin/verification", icon: "✓", label: "Verification Queue" },
-        { href: "/admin/upgrade-requests", icon: "⬆️", label: "Upgrade Requests", badge: pendingUpgrades ?? 0 },
         { href: "/admin/clinicians", icon: "👤", label: "All Clinicians" },
         { href: "/admin/incomplete-profiles", icon: "⚠️", label: "Incomplete Profiles", badge: incompleteCount },
         { href: "/admin/clinicians/deleted", icon: "🗑️", label: "Deleted", badge: deletedCount ?? 0 },
@@ -46,14 +46,17 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     {
       label: "Patients",
       items: [
+        { href: "/admin/inquiries", icon: "📥", label: "Inquiries", badge: unansweredInquiries ?? 0 },
+        { href: "/admin/waitlist", icon: "⏳", label: "Waitlist" },
         { href: "/admin/patients", icon: "🙍", label: "Patient Accounts" },
-        { href: "/admin/reviews", icon: "🚩", label: "Flagged Reviews" },
+        { href: "/admin/reviews", icon: "🚩", label: "Review Moderation" },
       ],
     },
     {
-      label: "Revenue",
+      // Paid tiers are shelved (free-forever launch) — /admin/billing and
+      // /admin/upgrade-requests still exist by URL but are hidden from nav.
+      label: "Platform",
       items: [
-        { href: "/admin/billing", icon: "💳", label: "Billing & Tiers" },
         { href: "/admin/promotions", icon: "🎁", label: "Promotions" },
       ],
     },

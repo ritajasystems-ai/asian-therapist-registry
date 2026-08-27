@@ -17,7 +17,7 @@ async function getStats() {
     sb.from("clinicians").select("*", { count: "exact", head: true }).is("deleted_at", null),
     sb.from("clinicians").select("*", { count: "exact", head: true }).eq("verification_status", "pending").is("deleted_at", null),
     sb.from("profiles").select("*", { count: "exact", head: true }).eq("account_type", "patient"),
-    sb.from("reviews").select("*", { count: "exact", head: true }).eq("status", "flagged"),
+    sb.from("reviews").select("*", { count: "exact", head: true }).in("status", ["pending", "flagged"]),
     sb.from("clinicians")
       .select("id, slug, clinician_type, country, verification_status, subscription_tier, created_at")
       .is("deleted_at", null)

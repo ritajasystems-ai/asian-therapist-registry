@@ -23,7 +23,7 @@ export default async function ReviewsPage() {
   const { data: reviews } = await sb
     .from("reviews")
     .select("id, rating, body, status, patient_name, created_at, clinician_id, clinicians(full_name, slug)")
-    .eq("status", "pending")
+    .in("status", ["pending", "flagged"])
     .order("created_at", { ascending: false });
 
   return (
