@@ -6,7 +6,6 @@ import { tryGetAdminSupabase } from "@/lib/admin-auth";
 import { createClient } from "@/lib/supabase/server";
 import { COUNTRY_BY_SLUG } from "@/lib/countries";
 import CountryPage from "./CountryPage";
-import { getPlatformSettings, isFreePremiumActive } from "@/lib/platform-settings";
 import type { Metadata } from "next";
 
 interface PageProps {
@@ -48,6 +47,11 @@ function stars(n: number, total = 5) {
   return "★".repeat(full) + "☆".repeat(total - full);
 }
 
+function firstName(name: string | null): string {
+  const stripped = (name ?? "").replace(/^(Dr|Mr|Mrs|Ms|Mx|Prof)\.?\s+/i, "").trim();
+  return stripped.split(/\s+/)[0] || "the clinician";
+}
+
 function maskName(name: string): string {
   const parts = (name ?? "Anonymous").trim().split(/\s+/);
   if (parts.length === 1) return parts[0];
@@ -63,17 +67,12 @@ function formatAvailability(days: string[], from: string, to: string): string {
 
 function initials(name: string): string {
   return name
+    .replace(/^(Dr|Mr|Mrs|Ms|Mx|Prof)\.?\s+/i, "")
     .split(/\s+/)
     .filter(Boolean)
     .slice(0, 2)
     .map((w) => w[0].toUpperCase())
     .join("");
-}
-
-function avatarUrl(photoUrl: string | null, name: string | null): string {
-  if (photoUrl) return photoUrl;
-  const n = encodeURIComponent((name ?? "?").replace(/^Dr\.?\s*/i, "").trim());
-  return `https://ui-avatars.com/api/?name=${n}&background=1B4F5C&color=ffffff&size=200&bold=true&font-size=0.4&rounded=true&format=png`;
 }
 
 const FORMAT_ICONS: Record<string, string> = {
@@ -218,11 +217,6 @@ export default async function SlugPage({ params }: PageProps) {
   const reviewCount = c.review_count ?? publishedReviews.length;
   const ini = initials(c.full_name ?? "?");
   const isVerified = c.verification_status === "verified";
-  const platformSettings = await getPlatformSettings();
-  const isPremium =
-    isFreePremiumActive(platformSettings) ||
-    c.subscription_tier === "professional" ||
-    c.subscription_tier === "featured";
 
   const availStr = formatAvailability(
     c.availability_days ?? [],
@@ -238,7 +232,8 @@ export default async function SlugPage({ params }: PageProps) {
       ? c.clinician_type.charAt(0).toUpperCase() + c.clinician_type.slice(1)
       : null,
     c.years_experience ? `${c.years_experience} yrs experience` : null,
-    isVerified && c.license_number ? `Lic. ${c.license_number}` : null,
+    // License number is verified by admins but never shown publicly
+    locationStr ? `📍 ${locationStr}` : null,
   ].filter(Boolean);
 
   // Normalise session fees — fall back to flat fee_amount if no session_fees set
@@ -300,13 +295,19 @@ export default async function SlugPage({ params }: PageProps) {
             {/* Gradient band */}
             <div style={{ height: 96, background: "linear-gradient(135deg, #1B4F5C 0%, #2E7D8E 100%)" }} />
             <div style={{ padding: "0 28px 28px" }}>
-              {/* Avatar */}
+              {/* Avatar — local initials fallback, no external avatar service */}
               <div style={{ marginTop: -40, marginBottom: 14 }}>
-                <img
-                  src={avatarUrl(c.photo_url, c.full_name)}
-                  alt={c.full_name ?? "Clinician"}
-                  style={{ width: 80, height: 80, borderRadius: "50%", objectFit: "cover", border: "4px solid var(--surface)", display: "block" }}
-                />
+                {c.photo_url ? (
+                  <img
+                    src={c.photo_url}
+                    alt={c.full_name ?? "Clinician"}
+                    style={{ width: 80, height: 80, borderRadius: "50%", objectFit: "cover", border: "4px solid var(--surface)", display: "block" }}
+                  />
+                ) : (
+                  <div style={{ width: 80, height: 80, borderRadius: "50%", border: "4px solid var(--surface)", background: "#1B4F5C", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "Georgia, serif", fontSize: 26 }}>
+                    {ini}
+                  </div>
+                )}
               </div>
 
               {/* Name */}
@@ -346,7 +347,7 @@ export default async function SlugPage({ params }: PageProps) {
               </div>
 
               {/* Social links — premium only */}
-              {isPremium && (c.linkedin_url || c.youtube_url || c.tiktok_url) && (
+              {(c.linkedin_url || c.youtube_url || c.tiktok_url) && (
                 <div style={{ display: "flex", gap: 12, marginTop: 16, flexWrap: "wrap" }}>
                   {c.linkedin_url && (
                     <a href={c.linkedin_url} target="_blank" rel="noopener noreferrer"
@@ -451,7 +452,7 @@ export default async function SlugPage({ params }: PageProps) {
                 {availStr && (
                   <DetailRow icon="📅" label="Availability">{availStr}</DetailRow>
                 )}
-                {isPremium && (c.booking_methods ?? []).length > 0 && (
+                {(c.booking_methods ?? []).length > 0 && (
                   <div style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
                     <span style={{ fontSize: 16, width: 24, flexShrink: 0, marginTop: 1 }}>📬</span>
                     <div>
@@ -608,9 +609,8 @@ export default async function SlugPage({ params }: PageProps) {
                 </div>
               )}
 
-              {/* Premium: direct booking methods + contact */}
-              {isPremium ? (
-                <>
+              {/* Direct booking methods + contact — shown for all verified clinicians (free-forever) */}
+              <>
                   {(c.booking_methods ?? []).length > 0 && (
                     <div>
                       <Label>How to book</Label>
@@ -638,18 +638,13 @@ export default async function SlugPage({ params }: PageProps) {
                       )}
                     </div>
                   )}
-                </>
-              ) : (
-                <div style={{ fontSize: 12, color: "var(--text-muted)", background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 10, padding: "10px 14px", lineHeight: 1.55 }}>
-                  💬 Contact this clinician via the inquiry form below. Direct booking and contact details are available for premium-listed clinicians.
-                </div>
-              )}
+              </>
 
               {/* Divider + inquiry form */}
               <div style={{ borderTop: "1px solid var(--border)", paddingTop: 16 }}>
                 <Label>Send an inquiry</Label>
                 <p style={{ fontSize: 12, color: "var(--text-muted)", margin: "6px 0 12px", lineHeight: 1.5 }}>
-                  No account needed. We&apos;ll notify {c.full_name?.split(" ")[0]} and track the conversation for you.
+                  No account needed. We&apos;ll notify {firstName(c.full_name)} and track the conversation for you.
                 </p>
                 <InquiryForm clinicianId={c.id} clinicianName={c.full_name} />
               </div>
