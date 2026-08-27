@@ -8,33 +8,20 @@ export const metadata: Metadata = {
 
 const plans = [
   {
-    name: "Free",
+    name: "Free forever",
     price: "NPR 0",
     period: "forever",
-    features: ["Basic profile listing", "Searchable by specialty & language", "Verified badge after credential check", "Up to 3 specialties"],
-    cta: "Get started free",
+    features: [
+      "Full profile — bio, photo, specialties, languages",
+      "Verified badge after credential check",
+      "Listed in search & your country page",
+      "Patients contact you directly — no middleman",
+      "Instant email alerts for new enquiries",
+      "AI-ready structured profile (see below)",
+    ],
+    cta: "Create your free listing",
     href: "/signup/clinician",
-    featured: false,
-  },
-  {
-    name: "Professional",
-    price: "NPR 999",
-    usd: "≈ US$7.50",
-    period: "per month",
-    features: ["Everything in Free", "Priority placement in search", "Booking widget on profile", "Unlimited specialties", "Patient messaging"],
-    cta: "Start free trial",
-    href: "/signup/clinician?plan=professional",
     featured: true,
-  },
-  {
-    name: "Featured",
-    price: "NPR 2,499",
-    usd: "≈ US$19",
-    period: "per month",
-    features: ["Everything in Professional", "Featured badge & gold border", "Homepage spotlight rotation", "\"Featured this week\" sidebar", "Analytics dashboard"],
-    cta: "Get featured",
-    href: "/signup/clinician?plan=featured",
-    featured: false,
   },
 ];
 
@@ -58,7 +45,7 @@ export default function ForCliniciansPage() {
             Reach patients who are looking for someone like you
           </h1>
           <p className="text-lg mb-10 leading-relaxed" style={{ color: "rgba(255,255,255,0.75)" }}>
-            AsianTherapist connects culturally-matched patients with verified Asian clinicians across 48 countries. Free to join. No referral fees. Ever.
+            A free-forever directory connecting culturally-matched patients with verified Asian clinicians across 48 countries — and built so AI assistants like ChatGPT and Perplexity can find and recommend you. No fees. No commissions. Ever.
           </p>
           <div className="flex items-center justify-center gap-4">
             <Link href="/signup/clinician" className="px-8 py-3.5 rounded-lg text-white font-medium text-sm no-underline" style={{ background: "var(--saffron)" }}>
@@ -105,12 +92,40 @@ export default function ForCliniciansPage() {
         </div>
       </section>
 
+      {/* AI VISIBILITY */}
+      <section className="py-16 px-6" style={{ background: "var(--ground)" }}>
+        <div className="max-w-3xl mx-auto text-center">
+          <div className="text-xs font-medium tracking-wider uppercase mb-3" style={{ color: "var(--saffron)" }}>New — AI discoverability</div>
+          <h2 className="font-serif text-2xl font-normal mb-4" style={{ color: "var(--text-primary)" }}>
+            Built to be found by AI assistants
+          </h2>
+          <p className="text-base leading-relaxed mb-10" style={{ color: "var(--text-secondary)" }}>
+            When people ask ChatGPT, Claude, Perplexity or Google&apos;s AI to recommend a therapist in their
+            city or language, those assistants read structured, crawlable directories. Every profile on
+            AsianTherapist is engineered for exactly that.
+          </p>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 text-left">
+            {[
+              { icon: "🗂️", title: "Structured profile data", body: "Your credentials, languages, specialties, city and fees are published in the machine-readable schema AI assistants and search engines rely on." },
+              { icon: "🤖", title: "Open to AI crawlers", body: "We explicitly welcome the crawlers behind ChatGPT, Claude, Perplexity and Google AI, and list every verified profile in our sitemap so they can find you." },
+              { icon: "📍", title: "Found by location & language", body: "Country, city and language pages are structured so an AI asked for \"a Nepali-speaking therapist in Kathmandu\" can surface your profile." },
+            ].map((f) => (
+              <div key={f.title} className="rounded-2xl border p-5" style={{ borderColor: "var(--border)", background: "var(--surface)" }}>
+                <div className="text-2xl mb-2">{f.icon}</div>
+                <div className="font-medium mb-1 text-sm" style={{ color: "var(--text-primary)" }}>{f.title}</div>
+                <div className="text-sm leading-relaxed" style={{ color: "var(--text-muted)" }}>{f.body}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* PRICING */}
       <section className="py-16 px-6" style={{ background: "var(--surface)" }}>
         <div className="max-w-screen-xl mx-auto">
-          <h2 className="font-serif text-2xl font-normal mb-2 text-center" style={{ color: "var(--text-primary)" }}>Simple, transparent pricing</h2>
-          <p className="text-sm text-center mb-12" style={{ color: "var(--text-muted)" }}>No referral fees. No hidden charges. Cancel anytime.</p>
-          <div className="grid grid-cols-3 gap-6 max-w-4xl mx-auto">
+          <h2 className="font-serif text-2xl font-normal mb-2 text-center" style={{ color: "var(--text-primary)" }}>Free. Forever.</h2>
+          <p className="text-sm text-center mb-12" style={{ color: "var(--text-muted)" }}>No listing fees. No referral fees. No hidden charges. This is a directory built by clinicians, for clinicians.</p>
+          <div className="grid grid-cols-1 gap-6 max-w-md mx-auto">
             {plans.map((p) => (
               <div key={p.name} className="rounded-2xl border p-6 flex flex-col"
                 style={{
@@ -123,11 +138,6 @@ export default function ForCliniciansPage() {
                   <span className="font-serif text-3xl" style={{ color: p.featured ? "white" : "var(--text-primary)" }}>{p.price}</span>
                   <span className="text-sm ml-1" style={{ color: p.featured ? "rgba(255,255,255,0.6)" : "var(--text-muted)" }}>/ {p.period}</span>
                 </div>
-                {"usd" in p && p.usd && (
-                  <div className="text-xs -mt-3 mb-4" style={{ color: p.featured ? "rgba(255,255,255,0.55)" : "var(--text-muted)" }}>
-                    {p.usd}/month — billed in NPR or local equivalent
-                  </div>
-                )}
                 <ul className="flex flex-col gap-2 mb-6 flex-1">
                   {p.features.map((f) => (
                     <li key={f} className="flex items-start gap-2 text-sm" style={{ color: p.featured ? "rgba(255,255,255,0.85)" : "var(--text-secondary)" }}>

@@ -216,7 +216,7 @@ export default async function HomePage() {
                     Patients across {COUNTRIES.length} countries are actively searching for culturally matched care in your language. Be among the first verified clinicians in your area — your profile goes live within 24 hours.
                   </p>
                   <div className="flex flex-wrap gap-x-6 gap-y-2 mb-6">
-                    {["Profile live in 24 hrs", "Found by language & ethnicity", "Free forever · upgrade anytime"].map(pt => (
+                    {["Profile live in 24 hrs", "Found by language & ethnicity", "Free forever — no paid tiers", "Discoverable by ChatGPT, Claude & Perplexity"].map(pt => (
                       <div key={pt} className="flex items-center gap-2 text-xs" style={{ color: "rgba(255,255,255,0.75)" }}>
                         <span style={{ color: "#68D391", fontWeight: 700 }}>✓</span> {pt}
                       </div>

@@ -1,7 +1,8 @@
 import { MetadataRoute } from "next";
 import { COUNTRIES } from "@/lib/countries";
+import { tryGetAdminSupabase } from "@/lib/admin-auth";
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = "https://www.asiantherapist.app";
   const now = new Date();
 
@@ -27,5 +28,27 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.8,
   }));
 
-  return [...staticPages, ...countryPages];
+  // Verified clinician profiles — the pages we most want search engines
+  // and AI crawlers to index. Degrades gracefully if the DB is unreachable.
+  let clinicianPages: MetadataRoute.Sitemap = [];
+  try {
+    const sb = tryGetAdminSupabase();
+    if (sb) {
+      const { data } = await sb
+        .from("clinicians")
+        .select("slug, updated_at")
+        .eq("verification_status", "verified")
+        .not("slug", "is", null);
+      clinicianPages = (data ?? []).map((c) => ({
+        url: `${base}/therapists/${c.slug}`,
+        lastModified: c.updated_at ? new Date(c.updated_at) : now,
+        changeFrequency: "weekly" as const,
+        priority: 0.9,
+      }));
+    }
+  } catch {
+    // sitemap must never fail the build — ship without profile URLs
+  }
+
+  return [...staticPages, ...countryPages, ...clinicianPages];
 }

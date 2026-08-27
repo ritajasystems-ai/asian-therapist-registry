@@ -6,59 +6,26 @@ import UpgradeRequestButton from "@/components/UpgradeRequestButton";
 
 export const metadata: Metadata = {
   title: "Pricing — AsianTherapist",
-  description: "Free to browse. Simple plans for clinicians who want more visibility.",
+  description: "Free forever for clinicians. No listing fees, no referral fees, no commissions.",
 };
 
 const PLANS = [
   {
     key: "free",
-    name: "Free",
+    name: "Free forever",
     price: "NPR 0",
     period: "forever",
-    tagline: "List your practice at no cost.",
+    tagline: "Everything you need to be found — at no cost, always.",
     features: [
-      "Basic profile with bio & specialties",
-      "Visible in directory search",
-      "Patients can send enquiries",
-      "1 country listing",
-    ],
-    highlight: false,
-  },
-  {
-    key: "professional",
-    name: "Professional",
-    price: "NPR 999",
-    usd: "≈ US$7.50/mo",
-    period: "per month",
-    tagline: "Built for clinicians actively growing their practice.",
-    features: [
-      "Everything in Free",
-      "Professional photo on profile",
-      "LinkedIn, YouTube & TikTok links",
-      "Up to 5 countries listed",
-      "Priority placement in search",
-      "Review badge on profile",
-      "Monthly performance stats",
+      "Full profile with bio, photo & specialties",
+      "Verified badge after credential check",
+      "Visible in directory search & country pages",
+      "Patients contact you directly — no middleman",
+      "Instant email alerts for new enquiries",
+      "AI-ready structured profile — discoverable by ChatGPT, Claude, Perplexity & Google AI",
+      "Social links (LinkedIn, YouTube, TikTok)",
     ],
     highlight: true,
-  },
-  {
-    key: "featured",
-    name: "Featured",
-    price: "NPR 2,499",
-    usd: "≈ US$19/mo",
-    period: "per month",
-    tagline: "Maximum visibility across the directory.",
-    features: [
-      "Everything in Professional",
-      "Featured in homepage spotlight",
-      "Featured in search sidebar",
-      "Global / all-countries listing",
-      "Verified badge on profile",
-      "Priority support",
-      "Quarterly profile review call",
-    ],
-    highlight: false,
   },
 ];
 
@@ -101,7 +68,7 @@ export default async function PricingPage() {
           </p>
         ) : (
           <p className="text-base max-w-xl mx-auto" style={{ color: "var(--text-muted)" }}>
-            Free to browse for patients. Free to list for clinicians. Upgrade when you want more visibility.
+            Free to browse for patients. Free forever to list for clinicians. No referral fees, no commissions, no hidden charges.
           </p>
         )}
       </div>
@@ -119,7 +86,7 @@ export default async function PricingPage() {
           </Link>
         </div>
       ) : (
-        <div className="grid md:grid-cols-3 gap-6 items-start">
+        <div className="grid gap-6 items-start max-w-md mx-auto">
           {PLANS.map((plan) => {
             const isCurrent = currentTier === plan.key;
             const isUpgrade = currentTier ? TIER_RANK[plan.key] > TIER_RANK[currentTier] : plan.key !== "free";
@@ -175,11 +142,6 @@ export default async function PricingPage() {
                       /{plan.period}
                     </span>
                   </div>
-                  {"usd" in plan && plan.usd && (
-                    <div className="text-xs mb-1" style={{ color: plan.highlight ? "rgba(255,255,255,0.55)" : "var(--text-muted)" }}>
-                      {plan.usd} — billed in NPR or local equivalent
-                    </div>
-                  )}
                   <p className="text-sm mb-6 leading-snug" style={{ color: plan.highlight ? "rgba(255,255,255,0.75)" : "var(--text-muted)" }}>
                     {plan.tagline}
                   </p>
