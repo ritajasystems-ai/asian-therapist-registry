@@ -22,7 +22,7 @@ const PLANS = [
       "Visible in directory search & country pages",
       "Patients contact you directly — no middleman",
       "Instant email alerts for new enquiries",
-      "AI-ready structured profile — discoverable by ChatGPT, Claude, Perplexity & Google AI",
+      "AI-ready structured profile — discoverable by ChatGPT, Gemini, Claude & Perplexity",
       "Social links (LinkedIn, YouTube, TikTok)",
     ],
     highlight: true,

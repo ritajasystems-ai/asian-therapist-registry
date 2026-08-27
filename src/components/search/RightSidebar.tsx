@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getAdminSupabase } from "@/lib/admin-auth";
+import { COUNTRIES } from "@/lib/countries";
 
 async function getStats() {
   const admin = getAdminSupabase();
@@ -27,7 +28,7 @@ export default async function RightSidebar() {
   const [stats, featured] = await Promise.all([getStats(), getFeatured()]);
 
   const statCards = [
-    { num: "48", label: "Countries" },
+    { num: `${COUNTRIES.length}`, label: "Countries" },
     { num: "32", label: "Languages" },
   ];
 

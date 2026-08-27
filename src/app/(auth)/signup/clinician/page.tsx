@@ -183,7 +183,7 @@ export default function ClinicianSignupPage() {
   }
 
   const planOptions = [
-    { value: "free", label: "Free forever", price: "NPR 0", priceNote: "forever", features: ["Full profile — bio, photo, specialties, languages","Verified badge after credential check","Listed in search & country pages","Direct patient enquiries with instant email alerts","AI-ready structured profile — discoverable by ChatGPT, Claude & Perplexity"] },
+    { value: "free", label: "Free forever", price: "NPR 0", priceNote: "forever", features: ["Full profile — bio, photo, specialties, languages","Verified badge after credential check","Listed in search & country pages","Direct patient enquiries with instant email alerts","AI-ready structured profile — discoverable by ChatGPT, Gemini, Claude & Perplexity"] },
   ];
 
   return (

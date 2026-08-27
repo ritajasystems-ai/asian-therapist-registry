@@ -72,7 +72,7 @@ function LoginForm() {
           Connect with verified Asian psychologists and psychiatrists who speak your language — literally and culturally.
         </p>
         <div className="flex flex-col gap-3">
-          {["Culturally informed care in 32+ languages", "Verified credentials, genuine patient reviews", "Online and in-person across 48 countries", "AI-discoverable — find us via ChatGPT & Google"].map((item) => (
+          {["Culturally informed care in 32+ languages", "Verified credentials, genuine patient reviews", "Online and in-person across 49 countries", "AI-discoverable — find us via ChatGPT, Gemini & Perplexity"].map((item) => (
             <div key={item} className="flex items-center gap-3 text-sm" style={{ color: "rgba(255,255,255,0.85)" }}>
               <div className="w-2 h-2 rounded-full shrink-0" style={{ background: "var(--saffron)" }} />
               {item}

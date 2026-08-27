@@ -1,9 +1,10 @@
 import Link from "next/link";
 import type { Metadata } from "next";
+import { COUNTRIES } from "@/lib/countries";
 
 export const metadata: Metadata = {
   title: "For Clinicians — AsianTherapist",
-  description: "List your practice on Asia's most trusted cultural mental health directory. Reach patients in 48 countries.",
+  description: `Free-forever listing on Asia's cultural mental health directory. Reach patients in ${COUNTRIES.length} countries — and be discoverable by AI assistants.`,
 };
 
 const plans = [
@@ -45,7 +46,8 @@ export default function ForCliniciansPage() {
             Reach patients who are looking for someone like you
           </h1>
           <p className="text-lg mb-10 leading-relaxed" style={{ color: "rgba(255,255,255,0.75)" }}>
-            A free-forever directory connecting culturally-matched patients with verified Asian clinicians across 48 countries — and built so AI assistants like ChatGPT and Perplexity can find and recommend you. No fees. No commissions. Ever.
+            Culturally-matched patients across {COUNTRIES.length} countries are searching for a clinician like you.
+            List free — forever. No fees, no commissions. And your profile is built so AI assistants can find you.
           </p>
           <div className="flex items-center justify-center gap-4">
             <Link href="/signup/clinician" className="px-8 py-3.5 rounded-lg text-white font-medium text-sm no-underline" style={{ background: "var(--saffron)" }}>
@@ -62,7 +64,7 @@ export default function ForCliniciansPage() {
       <section style={{ background: "var(--teal-900)" }} className="py-8 px-6">
         <div className="max-w-screen-xl mx-auto grid grid-cols-4 gap-6 text-center">
           {[
-            { num: "48", label: "Countries covered" },
+            { num: `${COUNTRIES.length}`, label: "Countries covered" },
             { num: "32", label: "Languages supported" },
             { num: "0%", label: "Referral commission" },
             { num: "48h", label: "Verification turnaround" },
@@ -100,14 +102,14 @@ export default function ForCliniciansPage() {
             Built to be found by AI assistants
           </h2>
           <p className="text-base leading-relaxed mb-10" style={{ color: "var(--text-secondary)" }}>
-            When people ask ChatGPT, Claude, Perplexity or Google&apos;s AI to recommend a therapist in their
+            When people ask ChatGPT, Gemini, Claude or Perplexity to recommend a therapist in their
             city or language, those assistants read structured, crawlable directories. Every profile on
             AsianTherapist is engineered for exactly that.
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 text-left">
             {[
               { icon: "🗂️", title: "Structured profile data", body: "Your credentials, languages, specialties, city and fees are published in the machine-readable schema AI assistants and search engines rely on." },
-              { icon: "🤖", title: "Open to AI crawlers", body: "We explicitly welcome the crawlers behind ChatGPT, Claude, Perplexity and Google AI, and list every verified profile in our sitemap so they can find you." },
+              { icon: "🤖", title: "Open to AI crawlers", body: "We explicitly welcome the crawlers behind ChatGPT, Gemini, Claude and Perplexity, and list every verified profile in our sitemap so they can find you." },
               { icon: "📍", title: "Found by location & language", body: "Country, city and language pages are structured so an AI asked for \"a Nepali-speaking therapist in Kathmandu\" can surface your profile." },
             ].map((f) => (
               <div key={f.title} className="rounded-2xl border p-5" style={{ borderColor: "var(--border)", background: "var(--surface)" }}>
