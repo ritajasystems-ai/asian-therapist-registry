@@ -182,8 +182,9 @@ export default async function ClinicianDashboard() {
           <div className="rounded-2xl border p-5" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
             <h3 className="font-serif text-base font-normal mb-3" style={{ color: "var(--text-primary)" }}>Current plan</h3>
             <div className="text-sm font-medium mb-1" style={{ color: "var(--teal-500)" }}>{tierLabel}</div>
-            <div className="text-xs mb-3" style={{ color: "var(--text-muted)" }}>{tierPrice}</div>
-            {c.subscription_tier !== "featured" && (
+            <div className="text-xs mb-3" style={{ color: "var(--text-muted)" }}>Free forever — no listing fees, no commissions</div>
+            {/* Upgrade CTA hidden while paid tiers are shelved (free-forever launch) */}
+            {c.subscription_tier === "never" && (
               <Link href="/pricing" className="block w-full text-center text-xs py-2 rounded-lg no-underline" style={{ background: "var(--saffron)", color: "white" }}>
                 Upgrade plan →
               </Link>
