@@ -13,7 +13,7 @@ async function getSegmentCounts() {
     sb.from("clinicians").select("*", { count: "exact", head: true }).is("deleted_at", null),
     sb.from("clinicians").select("*", { count: "exact", head: true }).eq("verification_status", "verified").is("deleted_at", null),
     sb.from("clinicians").select("*", { count: "exact", head: true }).eq("verification_status", "pending").is("deleted_at", null),
-    sb.from("patients").select("*", { count: "exact", head: true }),
+    sb.from("profiles").select("*", { count: "exact", head: true }).eq("account_type", "patient"),
   ]);
   return {
     all_clinicians: allClinicians ?? 0,
@@ -44,7 +44,7 @@ async function getEmailAuditLog() {
     const { data } = await sb
       .from("audit_log")
       .select("id, created_at, admin_email, payload")
-      .eq("action", "email_sent")
+      .in("action", ["email_sent", "email_blast_sent"])
       .order("created_at", { ascending: false })
       .limit(20);
     return (data ?? []).map((row: any) => ({
@@ -94,7 +94,8 @@ export default async function EmailPage() {
           <div style={S.cardHead}>
             <div style={{ fontSize: 13, fontWeight: 600, color: "#E8EDF3" }}>Compose Email</div>
             <div style={{ fontSize: 11, color: "#526070", marginTop: 3 }}>
-              Note: emails are logged only (no SMTP configured). Connect an email provider to enable sending.
+              Sends via Gmail SMTP (hello@asiantherapist.app), capped at 200 recipients per blast. Gmail's ~500/day
+              limit is shared with signup &amp; verification emails — use Brevo for large marketing campaigns.
             </div>
           </div>
           <div style={{ padding: "20px" }}>
@@ -134,9 +135,9 @@ export default async function EmailPage() {
               </div>
 
               <button type="submit" style={{ background: "#2E8B9A", border: "none", color: "#fff", fontSize: 13, fontWeight: 600, padding: "10px 24px", borderRadius: 6, cursor: "pointer" }}>
-                ✉️ Log Email Blast
+                ✉️ Send Email Blast
               </button>
-              <span style={{ marginLeft: 12, fontSize: 12, color: "#526070" }}>Will log to audit trail — actual delivery requires SMTP</span>
+              <span style={{ marginLeft: 12, fontSize: 12, color: "#526070" }}>Sends immediately — there is no undo. Logged to the audit trail.</span>
             </form>
           </div>
         </div>

@@ -1,18 +1,30 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin, getAdminSupabase } from "@/lib/admin-auth";
+import { sendEmail } from "@/lib/email";
+
+export const maxDuration = 60;
 
 const VALID_SEGMENTS = ["all_clinicians", "verified_clinicians", "pending_clinicians", "all_patients"];
 
-async function getRecipientCount(sb: ReturnType<typeof getAdminSupabase>, segment: string): Promise<number> {
+// Hard cap per blast: Gmail SMTP is a transactional channel with daily
+// limits (~500/day) shared with signup/verification emails. Large
+// marketing sends should go through Brevo, not this route.
+const MAX_RECIPIENTS = 200;
+
+async function getRecipients(sb: ReturnType<typeof getAdminSupabase>, segment: string): Promise<string[]> {
   if (segment === "all_patients") {
-    const { count } = await sb.from("patients").select("*", { count: "exact", head: true });
-    return count ?? 0;
+    const { data } = await sb.from("profiles").select("email").eq("account_type", "patient").not("email", "is", null);
+    return (data ?? []).map((r) => r.email as string);
   }
-  let query = sb.from("clinicians").select("*", { count: "exact", head: true }).is("deleted_at", null);
+  let query = sb.from("clinicians").select("email").is("deleted_at", null).not("email", "is", null);
   if (segment === "verified_clinicians") query = query.eq("verification_status", "verified");
   if (segment === "pending_clinicians") query = query.eq("verification_status", "pending");
-  const { count } = await query;
-  return count ?? 0;
+  const { data } = await query;
+  return (data ?? []).map((r) => r.email as string);
+}
+
+function escapeHtml(s: string): string {
+  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
 export async function POST(req: NextRequest) {
@@ -28,23 +40,32 @@ export async function POST(req: NextRequest) {
     return NextResponse.redirect(new URL("/admin/email", req.url));
   }
 
-  const recipient_count = await getRecipientCount(sb, segment);
+  const all = [...new Set(await getRecipients(sb, segment))];
+  const recipients = all.slice(0, MAX_RECIPIENTS);
+  const html = `<p style="white-space:pre-line">${escapeHtml(body)}</p><p>— The AsianTherapist Team</p>`;
 
-  // Log to audit_log — no actual SMTP sending
+  // Send in chunks of 10 concurrent to stay inside the function timeout
+  let sent = 0;
+  let failed = 0;
+  for (let i = 0; i < recipients.length; i += 10) {
+    const chunk = recipients.slice(i, i + 10);
+    const results = await Promise.allSettled(chunk.map((to) => sendEmail({ to, subject, html })));
+    for (const r of results) r.status === "fulfilled" ? sent++ : failed++;
+  }
+
   await sb.from("audit_log").insert({
     admin_email: adminEmail,
-    action: "email_sent",
+    action: "email_blast_sent",
     target_id: null,
-    payload: { segment, subject, body: body.slice(0, 500), recipient_count },
+    payload: { segment, subject, body: body.slice(0, 500), recipient_count: recipients.length, sent, failed, truncated: all.length > MAX_RECIPIENTS },
   });
 
-  // Optionally also log to email_log if it exists
   try {
     await sb.from("email_log").insert({
       sent_by: adminEmail,
       segment,
       subject,
-      recipient_count,
+      recipient_count: sent,
     });
   } catch {
     // email_log table may not exist — silent fail

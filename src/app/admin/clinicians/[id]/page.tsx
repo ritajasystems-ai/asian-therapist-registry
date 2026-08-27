@@ -79,6 +79,13 @@ export default async function ClinicianDetailPage({ params, searchParams }: { pa
   const licenseFlagged = looksImplausible(c.license_number);
   const inquiryStats = await getClinicianInquiryStats(c.id);
 
+  // Separate query so a not-yet-migrated column can never break this page
+  let detailsRequestedAt: string | null = null;
+  try {
+    const { data: dr } = await sb.from("clinicians").select("details_requested_at").eq("id", c.id).single();
+    detailsRequestedAt = (dr as { details_requested_at?: string | null } | null)?.details_requested_at ?? null;
+  } catch { /* pre-migration */ }
+
   return (
     <>
       <div style={S.topbar}>
@@ -100,6 +107,11 @@ export default async function ClinicianDetailPage({ params, searchParams }: { pa
       </div>
 
       <div style={S.content}>
+        {detailsRequestedAt && (
+          <div style={{ background: "rgba(245,158,11,0.1)", border: "1px solid rgba(245,158,11,0.35)", borderRadius: 8, padding: "10px 16px", marginBottom: 16, fontSize: 13, color: "#F59E0B" }}>
+            📨 Details requested on {new Date(detailsRequestedAt).toLocaleDateString("en-GB", { dateStyle: "medium" })} — awaiting the clinician&apos;s response. Clears automatically when they resubmit credentials or you change their status.
+          </div>
+        )}
         {/* Platform-tracked engagement metrics */}
         <div style={{ display: "flex", gap: 20, flexWrap: "wrap", background: "#1A2634", border: "1px solid #2E4055", borderRadius: 10, padding: "12px 18px", marginBottom: 16, fontSize: 13, color: "#9FB0C3" }}>
           <span>📥 Enquiries: <strong style={{ color: "#E8EDF3" }}>{inquiryStats.received}</strong></span>

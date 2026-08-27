@@ -33,6 +33,11 @@ export async function POST(req: NextRequest) {
     }
   }
 
+  // Mark as awaiting response (tolerates the column not existing yet)
+  try {
+    await sb.from("clinicians").update({ details_requested_at: new Date().toISOString() }).eq("id", id);
+  } catch { /* pre-migration — tracking silently skipped */ }
+
   await sb.from("audit_log").insert({
     admin_email: adminEmail,
     action: "clinician_details_requested",

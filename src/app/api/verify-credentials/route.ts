@@ -32,6 +32,11 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 
+  // Resubmitting credentials answers an outstanding details request
+  try {
+    await admin.from("clinicians").update({ details_requested_at: null }).eq("id", clinician.id);
+  } catch { /* pre-migration — skip */ }
+
   // Notify admins about new credential submission
   const adminEmails = (process.env.ADMIN_EMAILS ?? "").split(",").map(e => e.trim()).filter(Boolean);
   if (adminEmails.length > 0) {

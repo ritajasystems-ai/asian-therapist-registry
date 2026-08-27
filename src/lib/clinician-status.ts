@@ -58,6 +58,12 @@ export async function applyVerificationStatusChange({
 
   await sb.from("clinicians").update(update).eq("id", id);
 
+  // Any admin status decision resolves an outstanding "details requested"
+  // flag. Separate update so a missing column never breaks verification.
+  try {
+    await sb.from("clinicians").update({ details_requested_at: null }).eq("id", id);
+  } catch { /* pre-migration — skip */ }
+
   await sb.from("audit_log").insert({
     admin_email: adminEmail,
     action: `clinician_${newStatus}`,
