@@ -183,6 +183,14 @@ export const COUNTRIES: CountryData[] = [
     description: "China has a large and rapidly expanding private mental health sector. The Chinese diaspora — Mandarin and Cantonese speakers — is one of the largest globally, with significant communities in the UK, US, Australia, and Canada seeking culturally matched therapists.",
   },
   {
+    country: "Hong Kong", slug: "hong-kong", sub_region: "East Asia",
+    capital: "Hong Kong", major_cities: ["Central", "Kowloon", "Causeway Bay", "Tsim Sha Tsui", "Sha Tin"],
+    primary_languages: ["Cantonese", "English", "Mandarin"],
+    approximate_population: 7500000, private_mental_health_practice: "yes", diaspora_significance: "high",
+    flag: "🇭🇰",
+    description: "Hong Kong has a well-developed private mental health sector serving both local residents and a large international community. Cantonese and English-speaking therapists are in strong demand, and the Hong Kong diaspora across Canada, the UK, and Australia actively seeks culturally matched care.",
+  },
+  {
     country: "Japan", slug: "japan", sub_region: "East Asia",
     capital: "Tokyo", major_cities: ["Tokyo", "Osaka", "Yokohama", "Nagoya", "Sapporo"],
     primary_languages: ["Japanese", "Ryukyuan", "Korean"],
