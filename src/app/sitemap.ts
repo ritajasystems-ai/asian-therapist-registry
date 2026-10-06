@@ -1,6 +1,7 @@
 import { MetadataRoute } from "next";
 import { COUNTRIES } from "@/lib/countries";
 import { tryGetAdminSupabase } from "@/lib/admin-auth";
+import { getAllNeighbourhoodParams } from "@/lib/neighbourhoods";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = "https://www.asiantherapist.app";
@@ -28,6 +29,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.8,
   }));
 
+  // Hyperlocal neighbourhood pages — high-intent local SEO targets
+  const neighbourhoodPages: MetadataRoute.Sitemap = getAllNeighbourhoodParams().map((n) => ({
+    url: `${base}/therapists/${n.slug}/${n.city}/${n.neighbourhood}`,
+    lastModified: now,
+    changeFrequency: "weekly" as const,
+    priority: 0.6,
+  }));
+
   // Verified clinician profiles — the pages we most want search engines
   // and AI crawlers to index. Degrades gracefully if the DB is unreachable.
   let clinicianPages: MetadataRoute.Sitemap = [];
@@ -50,5 +59,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // sitemap must never fail the build — ship without profile URLs
   }
 
-  return [...staticPages, ...countryPages, ...clinicianPages];
+  return [...staticPages, ...countryPages, ...neighbourhoodPages, ...clinicianPages];
 }
