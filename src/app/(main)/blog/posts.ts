@@ -1733,4 +1733,102 @@ Financial dependence on a partner or family member limits options in practical w
 <p>One option for diaspora communities: online therapy with a psychologist based in your home country. A session with a Nepal-based psychologist at NPR 2,000 is significantly cheaper than a UK private session, with potentially stronger cultural match. Check the practitioner's qualifications and insurance carefully before proceeding.</p>
     `.trim(),
   },
+
+  {
+    slug: "ai-discoverability-therapist-practice-growth",
+    title: "Why ChatGPT, Claude, and Perplexity are becoming a referral channel for therapists",
+    excerpt: "People now ask AI assistants for therapist recommendations the way they used to ask a friend. Here's how to make sure your practice is one of the answers.",
+    category: "For Clinicians",
+    readMin: 6,
+    date: "October 2026",
+    content: `
+<p>A growing share of people looking for a therapist start not with a Google search, but with a question to ChatGPT, Claude, Gemini, or Perplexity: "Can you recommend a Nepali-speaking therapist near me?" or "Who treats intergenerational trauma in South Asian families?"</p>
+
+<p>These assistants don't have a built-in directory of therapists. When they answer a question like this well, it's because they retrieved information from a page that was written to be read by both humans and machines — structured clearly, with real facts (languages, location, specialties, credentials) that can be extracted and cited.</p>
+
+<h2>Why this matters more for Asian-heritage clinicians specifically</h2>
+
+<p>Generic therapist directories are large, SEO-dominant, and almost never structured around ethnicity, language, or diaspora-specific cultural context — the exact filters someone searching for a culturally matched therapist actually needs. That's a gap AI assistants notice too: if no well-structured source answers "Bengali-speaking therapist in Toronto," the assistant either gives a vague non-answer or recommends whatever generic directory ranks highest, culturally matched or not.</p>
+
+<p>This is an opportunity. A smaller, well-structured, specific source can out-perform a much larger generic one for narrow, specific queries — which is most of how real patients actually search.</p>
+
+<h2>What "AI-readable" actually means in practice</h2>
+
+<p><strong>Structured data, not just prose.</strong> A profile that states your languages, specialties, city, and credentials in machine-readable fields (not just a paragraph bio) is far easier for a model to extract and cite accurately.</p>
+
+<p><strong>Being crawlable at all.</strong> Many clinician websites block AI crawlers without realising it, either through a restrictive robots.txt inherited from a website builder, or simply by never being indexed in the first place because the site has no sitemap and few inbound links.</p>
+
+<p><strong>Specificity beats polish.</strong> A sparse but accurate profile with your real languages and specialties clearly listed is more useful to an AI assistant — and more likely to be cited — than a beautifully designed but vague "About Me" page.</p>
+
+<h2>What this means for you right now</h2>
+
+<p>If you have your own practice website, check whether it blocks AI crawlers (look for <code>Disallow: /</code> under user-agents like GPTBot, ClaudeBot, Google-Extended, or PerplexityBot in your robots.txt) and whether it states your languages and specialties in plain, specific text rather than only in images or vague marketing copy.</p>
+
+<p>Listing on a directory built for this from the ground up — one that explicitly welcomes AI crawlers and structures every profile with schema.org data — is the fastest way to be part of these answers without having to re-engineer your own site. It's also free to try: list your practice on AsianTherapist and your profile is published in a format designed to be found by patients and AI assistants alike.</p>
+    `.trim(),
+  },
+
+  {
+    slug: "why-list-asiantherapist-vs-generic-directories",
+    title: "Generic therapist directories vs. a culturally specific one: what actually gets you clients",
+    excerpt: "Psychology Today and similar directories are large but crowded and generic. Here's what a directory built specifically for Asian-heritage clinicians can do that a general one can't.",
+    category: "For Clinicians",
+    readMin: 6,
+    date: "October 2026",
+    content: `
+<p>If you're a psychologist or psychiatrist deciding where to list your practice online, you've likely already got a profile on a large general directory. The question isn't whether to use those — it's whether a second, more specific listing is worth the five minutes it takes.</p>
+
+<h2>The problem with general directories for culturally specific practice</h2>
+
+<p>Large directories are built around postcode and specialty, not around ethnicity, language, or diaspora-specific cultural experience. A patient looking specifically for a Filipino therapist who understands the dynamics of a Filipino-British household has to read through dozens of unrelated profiles to find one that fits — if they can find one at all. You end up competing on the same page as hundreds of therapists who don't share the specific thing that makes you the right fit for that patient.</p>
+
+<p>This isn't a flaw in general directories — it's just not what they're designed for. A specific directory is designed around exactly this: filtering by ethnicity, language spoken, and cultural specialty, so patients who are specifically looking for someone like you can actually find you quickly.</p>
+
+<h2>What a narrower, specific listing gets you</h2>
+
+<p><strong>Less competition for the right patients.</strong> You're not one of 400 psychologists in a city — you're one of a handful of verified Nepali-speaking, or Bengali-speaking, or Vietnamese-speaking clinicians in that country. The patients who find you have already self-selected for exactly what you offer.</p>
+
+<p><strong>Higher-intent patients.</strong> Someone searching a general directory for "therapist near me" might be comparing a dozen options on price and convenience. Someone searching a culturally specific directory for a "Tamil-speaking psychologist" has already decided that cultural and language match matters to them — they're closer to booking.</p>
+
+<p><strong>No referral fees, ever.</strong> Several platforms that connect patients to therapists take a cut of every session or charge recurring subscription fees for visibility. A free-forever model means every patient who finds you through the listing is pure upside — nothing comes out of your fee.</p>
+
+<h2>It isn't a replacement — it's additive</h2>
+
+<p>None of this means leaving a general directory. The two serve different searches: general directories catch broad, local, specialty-based searches; a specific one catches patients who already know cultural or language match is non-negotiable for them. Being listed on both costs nothing but a few minutes, and each one reaches patients the other doesn't.</p>
+
+<p>Listing takes about five minutes, your profile is verified and published within roughly 24 hours, and it costs nothing — list your practice free on AsianTherapist and start showing up for the specific searches a general directory will never surface you for.</p>
+    `.trim(),
+  },
+
+  {
+    slug: "telehealth-licensing-cross-border-diaspora-clients",
+    title: "Telehealth across borders: what Asian-heritage clinicians need to know before seeing diaspora clients",
+    excerpt: "Online therapy makes it possible to serve diaspora clients anywhere in the world — but licensing and insurance rules vary sharply by country. Here's what to check before you say yes.",
+    category: "For Clinicians",
+    readMin: 7,
+    date: "October 2026",
+    content: `
+<p>Online therapy has made something possible that wasn't realistic a decade ago: a psychologist in Kathmandu seeing a Nepali client in Melbourne, or a Filipino counsellor in Manila supporting a Filipino nurse working nights in London. For diaspora clients, this can be the difference between finding a culturally matched therapist and finding none at all. But the rules about who can legally provide that care, and under what conditions, are not the same everywhere — and getting this wrong carries real professional risk.</p>
+
+<h2>The general principle</h2>
+
+<p>In most jurisdictions, the rule that matters is where the <em>client</em> is physically located at the time of the session, not where you are. If you're licensed in Nepal and your client is physically in Australia during the session, you may be practising across a regulatory line even though the appointment feels routine on both ends. This catches many clinicians off guard, because it's counter-intuitive — the service feels local to wherever you're sitting.</p>
+
+<h2>What to check before taking on a cross-border client</h2>
+
+<p><strong>Your own licensing body's position on cross-border telehealth.</strong> Bodies like the UK's HCPC, Australia's AHPRA, and India's RCI each have different stances on whether and how a locally licensed clinician can see clients abroad. Some permit it for continuity of care with existing clients but not for new ones; others are stricter.</p>
+
+<p><strong>The client's local regulations, not just your own.</strong> Some countries restrict who can provide mental health treatment to residents, regardless of where the provider is licensed. This is more often enforced for prescribing psychiatrists than for talk therapy, but it varies.</p>
+
+<p><strong>Your professional indemnity insurance's territorial scope.</strong> Many policies only cover you for clients located in specific countries or regions. Seeing a client outside that scope without checking first can leave you personally exposed if anything goes wrong.</p>
+
+<p><strong>Crisis and duty-of-care protocols across time zones and emergency systems.</strong> If a client discloses risk during a session, you need a plan for their local emergency services — which differ by country — not just your own.</p>
+
+<h2>Where this is most straightforward</h2>
+
+<p>Serving clients who've temporarily relocated (students, short-term workers) while remaining registered with and primarily practising under your home licensing body is generally the most defensible position, and is common practice for diaspora-serving clinicians. Taking on long-term clients permanently settled abroad, especially if it becomes a significant part of your caseload, is where it's worth getting direct guidance from your licensing body rather than assuming.</p>
+
+<p>None of this should discourage serving diaspora clients — it's exactly the kind of culturally matched care that's otherwise very hard for them to find. It just means doing the five minutes of checking before, not after, you've built a caseload around it.</p>
+    `.trim(),
+  },
 ];
