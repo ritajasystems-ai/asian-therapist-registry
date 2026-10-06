@@ -66,7 +66,7 @@ export default async function HomePage() {
     { num: `${COUNTRIES.length}`, label: "Countries covered" },
     { num: "20+", label: "Languages" },
     { num: "Free", label: "For patients" },
-    { num: clinicianCount ? `${clinicianCount}` : "Growing", label: "Clinicians listed" },
+    { num: "100%", label: "Verified" },
   ];
   return (
     <>

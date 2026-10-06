@@ -90,7 +90,7 @@ export default function AboutPage() {
               { icon: "🌏", title: "Cultural fluency first", body: "We match patients with clinicians who share their ethnicity, language, and lived experience — not just location." },
               { icon: "0%", title: "No referral fees", body: "We never take a cut of your sessions. Clinicians pay a flat listing fee. Patients search and connect for free." },
               { icon: "🔒", title: "Privacy by design", body: "Patients can inquire anonymously. We don't sell data or share your information with third parties." },
-              { icon: "🌐", title: "Global reach", body: "From Kathmandu to Toronto to Melbourne — we cover {COUNTRIES.length} countries and the diaspora communities in between." },
+              { icon: "🌐", title: "Global reach", body: `From Kathmandu to Toronto to Melbourne — we cover ${COUNTRIES.length} countries and the diaspora communities in between.` },
               { icon: "❤️", title: "Community, not commerce", body: "We're building a platform that serves the Asian mental health community, not one that extracts value from it." },
             ].map((v) => (
               <div key={v.title} className="rounded-2xl border p-6" style={{ borderColor: "var(--border)", background: "var(--surface)" }}>
