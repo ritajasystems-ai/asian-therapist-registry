@@ -292,12 +292,23 @@ export default function ResultsGrid({ dbClinicians, mobile }: { dbClinicians: Db
       {header(0)}
       <div className="rounded-2xl border flex flex-col items-center text-center py-16 px-6" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
         <div className="text-3xl mb-3">🔍</div>
-        <div className="font-serif text-lg mb-1" style={{ color: "var(--text-primary)" }}>No therapists found</div>
-        <p className="text-sm max-w-sm" style={{ color: "var(--text-muted)" }}>
+        <div className="font-serif text-lg mb-1" style={{ color: "var(--text-primary)" }}>
+          {(dbClinicians?.length ?? 0) > 0 ? "No therapists found" : "Be the first therapist listed here"}
+        </div>
+        <p className="text-sm max-w-sm mb-5" style={{ color: "var(--text-muted)" }}>
           {(dbClinicians?.length ?? 0) > 0
             ? "No one matches your current filters. Try clearing a filter to see more results."
-            : "No verified clinicians are listed yet — check back soon."}
+            : "AsianTherapist is a new and growing directory. Clinicians matching this search haven't joined yet — list your practice free and be the first patients find."}
         </p>
+        {(dbClinicians?.length ?? 0) === 0 && (
+          <Link
+            href="/for-clinicians"
+            className="text-sm font-medium text-white px-5 py-2.5 rounded-lg no-underline"
+            style={{ background: "var(--teal-700)" }}
+          >
+            List your practice free →
+          </Link>
+        )}
       </div>
     </div>
   );
