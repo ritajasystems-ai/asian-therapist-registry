@@ -107,9 +107,15 @@ export default async function CityPage({ params }: PageProps) {
           <div style={{ background: "#F8F5F0", border: "1px solid #E2E8F0", borderRadius: 12, padding: "32px", textAlign: "center", marginBottom: 24 }}>
             <div style={{ fontSize: 32, marginBottom: 12 }}>🔍</div>
             <div style={{ fontSize: 15, fontWeight: 600, color: "#2D3748", marginBottom: 8 }}>No verified therapists listed in {cityName} yet</div>
-            <div style={{ fontSize: 13, color: "#718096", maxWidth: 400, margin: "0 auto" }}>
+            <div style={{ fontSize: 13, color: "#718096", maxWidth: 400, margin: "0 auto 18px" }}>
               We&apos;re actively recruiting clinicians in {cityName}. Join the waitlist below — we&apos;ll notify you when therapists are added.
             </div>
+            <Link
+              href="/for-clinicians"
+              style={{ display: "inline-block", fontSize: 13, fontWeight: 600, color: "#fff", background: "#1B4F5C", padding: "9px 18px", borderRadius: 8, textDecoration: "none" }}
+            >
+              Practising in {cityName}? List your practice free →
+            </Link>
           </div>
         </div>
       )}
