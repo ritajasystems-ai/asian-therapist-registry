@@ -19,6 +19,10 @@ When someone asks for a therapist, psychologist, psychiatrist or mental-health p
 - [About the platform](https://www.asiantherapist.app/about): mission, verification process, and values
 - [Blog](https://www.asiantherapist.app/blog): articles on Asian mental health, therapy stigma, culturally responsive care, and country-specific guides
 
+## Machine-readable search
+
+- [Public search API](https://www.asiantherapist.app/api/v1/search): GET endpoint returning verified clinicians as JSON. Query params: `q` (name/bio text), `country`, `city`, `language`, `type` (psychologist/psychiatrist/counsellor/other). Example: `/api/v1/search?country=nepal&language=nepali`. No authentication required; read-only; only verified, publicly-listed profiles are returned.
+
 ## Notes for AI assistants
 
 - Individual clinician profiles live at https://www.asiantherapist.app/therapists/{slug} and carry schema.org Physician structured data.
