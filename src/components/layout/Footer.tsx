@@ -11,6 +11,7 @@ const clinicianLinks: [string, string][] = [
   ["List your practice", "/signup/clinician"],
   ["Pricing plans", "/pricing"],
   ["Verification process", "/for-clinicians"],
+  ["The Practice Room", "/practice-room"],
   ["Clinician login", "/login"],
 ];
 

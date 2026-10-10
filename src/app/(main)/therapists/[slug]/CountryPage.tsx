@@ -2,6 +2,9 @@
 import Link from "next/link";
 import { useState } from "react";
 import type { CountryData } from "@/lib/countries";
+import PracticeRoomBanner from "@/components/PracticeRoomBanner";
+
+const PRACTICE_ROOM_COUNTRIES = ["nepal", "india"];
 
 interface Clinician {
   id: string;
@@ -69,6 +72,8 @@ export default function CountryPage({ country, clinicians }: Props) {
         <span>›</span>
         <span>{country.country}</span>
       </div>
+
+      {PRACTICE_ROOM_COUNTRIES.includes(country.slug) && <PracticeRoomBanner />}
 
       {/* Hero */}
       <div style={{ display: "grid", gridTemplateColumns: "1fr 300px", gap: 24, alignItems: "start", marginBottom: 40 }}>

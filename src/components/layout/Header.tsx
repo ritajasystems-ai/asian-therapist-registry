@@ -113,6 +113,9 @@ export default function Header() {
           <Link href="/for-clinicians" className="text-sm px-3 py-1.5 rounded text-white/80 hover:bg-white/10 transition-colors">
             For clinicians
           </Link>
+          <Link href="/practice-room" className="text-sm px-3 py-1.5 rounded text-white/80 hover:bg-white/10 transition-colors">
+            Practice Room
+          </Link>
           <Link href="/about" className="text-sm px-3 py-1.5 rounded text-white/80 hover:bg-white/10 transition-colors">
             About
           </Link>
@@ -183,6 +186,9 @@ export default function Header() {
           </Link>
           <Link href="/for-clinicians" className="text-sm py-3 text-white/80 border-b no-underline" style={{ borderColor: "rgba(255,255,255,0.1)" }}>
             For clinicians
+          </Link>
+          <Link href="/practice-room" className="text-sm py-3 text-white/80 border-b no-underline" style={{ borderColor: "rgba(255,255,255,0.1)" }}>
+            Practice Room
           </Link>
           <Link href="/about" className="text-sm py-3 text-white/80 border-b no-underline" style={{ borderColor: "rgba(255,255,255,0.1)" }}>
             About
