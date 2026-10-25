@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
 import { getAdminSupabase } from "@/lib/admin-auth";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { getSignupSessionUser } from "@/lib/signup-auth";
+import { profilePhotoValidationError } from "@/lib/clinician-avatar";
 
 function slugify(name: string): string {
   return name
@@ -23,9 +24,13 @@ async function uniqueSlug(base: string, admin: ReturnType<typeof getAdminSupabas
 }
 
 export async function POST(req: NextRequest) {
-  // Rate limit: 3 clinician profile creations per IP per hour
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0].trim() ?? "unknown";
-  const rl = checkRateLimit(`signup:clinician:${ip}`, 3);
+  const user = await getSignupSessionUser(req);
+  if (!user?.email) {
+    return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
+  }
+
+  // Rate limit authenticated profile submissions (3 per user per hour)
+  const rl = checkRateLimit(`signup:clinician:${user.id}`, 3);
   if (!rl.allowed) {
     return NextResponse.json(
       { error: "Too many signup attempts. Please try again later." },
@@ -33,11 +38,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user?.email) {
-    return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
-  }
+  const ip = req.headers.get("x-forwarded-for")?.split(",")[0].trim() ?? "unknown";
 
   const body = await req.json().catch(() => ({}));
   const {
@@ -78,6 +79,8 @@ export async function POST(req: NextRequest) {
   if (!serve_global && (!Array.isArray(countries_served) || countries_served.length === 0)) {
     return NextResponse.json({ error: "Countries / regions you serve: at least one is required, or mark as fully online" }, { status: 400 });
   }
+  const photoErr = profilePhotoValidationError(typeof photo_url === "string" ? photo_url : null);
+  if (photoErr) return NextResponse.json({ error: photoErr }, { status: 400 });
 
   const admin = getAdminSupabase();
   const baseSlug = slugify(fullName);

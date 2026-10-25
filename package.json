@@ -6,17 +6,26 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "a11y:contrast": "node scripts/a11y-contrast.mjs",
+    "signup:smoke": "node scripts/signup-smoke.mjs",
+    "signup:smoke:live": "node scripts/signup-smoke.mjs --live",
+    "photos:ensure-bucket": "node scripts/ensure-photo-bucket.mjs",
+    "photos:apply-policies": "node scripts/apply-photo-storage-policies.mjs",
+    "photos:mirror": "node scripts/mirror-clinician-photos.mjs",
+    "photos:reencode": "node scripts/reencode-clinician-photo.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.4",
     "@supabase/supabase-js": "^2.112.0",
     "@types/nodemailer": "^8.0.1",
+    "heic-convert": "^2.1.0",
     "next": "16.3.0",
     "nodemailer": "^9.0.4",
     "react": "19.2.8",
     "react-dom": "19.2.8",
-    "resend": "^6.18.1"
+    "resend": "^6.18.1",
+    "sharp": "^0.35.5"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",

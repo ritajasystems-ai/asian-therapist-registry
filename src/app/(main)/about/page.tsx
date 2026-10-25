@@ -2,11 +2,14 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { COUNTRIES } from "@/lib/countries";
 
-export const metadata: Metadata = {
-  title: "About — AsianTherapist",
+import { pageMetadata } from "@/lib/site-metadata";
+
+export const metadata: Metadata = pageMetadata({
+  title: "About AsianTherapist — How We Verify Clinicians",
   description:
-    "Verified directory of Asian psychologists and psychiatrists worldwide. Free for patients to search. Free forever for clinicians to list — no monthly fees, no referral cuts. Built by a clinician.",
-};
+    "How AsianTherapist verifies licenses, why cultural match matters, and how patients search for Asian therapists for free — with no referral fees for clinicians.",
+  pathname: "/about",
+});
 
 const PATIENT_STEPS = [
   {
@@ -33,7 +36,7 @@ const PATIENT_STEPS = [
 
 const CLINICIAN_STEPS = [
   { step: "A", title: "Create your profile", body: "Sign up and add your bio, languages, specialties, and how patients can reach you." },
-  { step: "B", title: "Submit credentials", body: "Upload license and degree documents. We verify manually — usually within 48 hours." },
+  { step: "B", title: "Submit credentials", body: "Upload license and degree documents. We verify manually — typically within 2–3 business days. See our verification checklist." },
   { step: "C", title: "Go live at no cost", body: "Your full listing appears in search and country pages. NPR 0 / $0 — not a trial, not a teaser tier." },
   { step: "D", title: "Patients contact you directly", body: "Enquiries go to you. We don't take a cut of your sessions or charge monthly rent for your name on a list." },
 ];
@@ -57,7 +60,7 @@ const FAQ = [
   },
   {
     q: "Who verifies clinician credentials?",
-    a: "Our team manually reviews licenses and degrees before a profile goes live. Listings are verified, not self-attested.",
+    a: "Our team manually reviews licenses and degrees before a profile goes live. Listings are verified, not self-attested. See the Verification process page for the full checklist.",
   },
   {
     q: "Who is AsianTherapist for?",
@@ -129,13 +132,13 @@ export default function AboutPage() {
             className="rounded-2xl border p-6"
             style={{ borderColor: "var(--teal-200)", background: "var(--teal-50)" }}
           >
-            <div className="font-medium mb-2" style={{ color: "var(--teal-900)" }}>
+            <div className="font-medium mb-2" style={{ color: "var(--link)" }}>
               Clinician pledge
             </div>
             <p className="text-sm leading-relaxed m-0" style={{ color: "var(--text-secondary)" }}>
-              A verified listing on AsianTherapist is not a freemium hook. We don&apos;t plan to introduce paid tiers
-              for basic visibility. If anything material ever changed, it would be stated here clearly — not sprung
-              through a surprise paywall.
+              Basic listing and search visibility stay free. Optional Featured placement may be offered for clinicians
+              who want extra reach — it is never required to be found. If anything material ever changed, it would be
+              stated here clearly — not sprung through a surprise paywall.
             </p>
           </div>
         </div>
@@ -198,7 +201,7 @@ export default function AboutPage() {
             For patients and for clinicians listing a practice
           </p>
 
-          <h3 className="text-sm font-medium tracking-wide uppercase mb-5" style={{ color: "var(--teal-700)" }}>
+          <h3 className="text-sm font-medium tracking-wide uppercase mb-5" style={{ color: "var(--link)" }}>
             For patients
           </h3>
           <div className="flex flex-col gap-6 mb-14">
@@ -219,7 +222,7 @@ export default function AboutPage() {
             ))}
           </div>
 
-          <h3 className="text-sm font-medium tracking-wide uppercase mb-5" style={{ color: "var(--teal-700)" }}>
+          <h3 className="text-sm font-medium tracking-wide uppercase mb-5" style={{ color: "var(--link)" }}>
             For clinicians
           </h3>
           <div className="flex flex-col gap-6">
@@ -291,7 +294,7 @@ export default function AboutPage() {
                 className="rounded-2xl border p-6"
                 style={{ borderColor: "var(--border)", background: "var(--ground)" }}
               >
-                <div className="font-serif text-2xl mb-3" style={{ color: "var(--teal-700)" }}>
+                <div className="font-serif text-2xl mb-3" style={{ color: "var(--link)" }}>
                   {v.icon}
                 </div>
                 <div className="font-medium mb-2" style={{ color: "var(--text-primary)" }}>
@@ -307,7 +310,7 @@ export default function AboutPage() {
       </section>
 
       {/* STATS */}
-      <section style={{ background: "var(--teal-900)" }} className="py-12 px-6">
+      <section style={{ background: "var(--brand-deep)" }} className="py-12 px-6">
         <div className="max-w-screen-xl mx-auto grid grid-cols-2 md:grid-cols-5 gap-6 text-center">
           {[
             { num: `${COUNTRIES.length}`, label: "Countries covered" },
@@ -374,7 +377,7 @@ export default function AboutPage() {
             <Link
               href="/signup/clinician"
               className="px-8 py-3.5 rounded-lg text-sm font-medium no-underline"
-              style={{ background: "var(--teal-50)", color: "var(--teal-700)", border: "1px solid var(--teal-200)" }}
+              style={{ background: "var(--teal-50)", color: "var(--on-accent-soft)", border: "1px solid var(--border)" }}
             >
               List your practice free — forever
             </Link>

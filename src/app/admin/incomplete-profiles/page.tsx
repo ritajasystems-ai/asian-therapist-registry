@@ -1,5 +1,6 @@
 import { requireAdmin, getAdminSupabase } from "@/lib/admin-auth";
 import Link from "next/link";
+import { getProfileGaps } from "@/lib/clinician-status";
 
 export const revalidate = 0;
 
@@ -7,7 +8,7 @@ async function getIncomplete(tier?: string) {
   const sb = getAdminSupabase();
   let q = sb
     .from("clinicians")
-    .select("id, full_name, slug, clinician_type, country, city, countries_served, serve_global, bio, specialties, verification_status, subscription_tier, created_at")
+    .select("id, full_name, slug, clinician_type, country, city, countries_served, serve_global, bio, specialties, photo_url, verification_status, subscription_tier, created_at")
     .is("deleted_at", null)
     .not("verification_status", "in", "(rejected,paused)")
     .order("created_at", { ascending: false })
@@ -15,19 +16,12 @@ async function getIncomplete(tier?: string) {
   if (tier) q = q.eq("subscription_tier", tier);
   const { data } = await q;
 
-  return (data ?? []).filter((c: any) => {
-    const missingCountry = !c.serve_global && (!c.countries_served || c.countries_served.length === 0);
-    const missingBio = !c.bio || !c.bio.trim();
-    const missingSpecs = !c.specialties || c.specialties.length === 0;
-    return missingCountry || missingBio || missingSpecs;
-  }).map((c: any) => ({
-    ...c,
-    gaps: [
-      !c.serve_global && (!c.countries_served || c.countries_served.length === 0) ? "country" : null,
-      !c.bio || !c.bio.trim() ? "bio" : null,
-      !c.specialties || c.specialties.length === 0 ? "specialties" : null,
-    ].filter(Boolean) as string[],
-  }));
+  return (data ?? [])
+    .map((c: Parameters<typeof getProfileGaps>[0] & Record<string, unknown>) => ({
+      ...c,
+      gaps: getProfileGaps(c),
+    }))
+    .filter((c) => c.gaps.length > 0);
 }
 
 const S = {
@@ -64,8 +58,8 @@ export default async function IncompleteProfilesPage({ searchParams }: { searchP
           <div style={{ fontSize: 15, fontWeight: 600, color: "#E8EDF3" }}>Incomplete Profiles</div>
           <div style={{ fontSize: 12, color: "#526070", marginTop: 2 }}>
             {clinicians.length === 0
-              ? "All non-rejected profiles have country, bio, and specialties filled in"
-              : `${clinicians.length} profile${clinicians.length !== 1 ? "s" : ""} missing country, bio, or specialties`}
+              ? "All non-rejected profiles have country, bio, specialties, and photo filled in"
+              : `${clinicians.length} profile${clinicians.length !== 1 ? "s" : ""} missing required publish fields`}
           </div>
         </div>
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap" as const }}>

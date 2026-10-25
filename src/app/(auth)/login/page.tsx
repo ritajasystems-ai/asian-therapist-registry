@@ -60,7 +60,7 @@ function LoginForm() {
   return (
     <div className="min-h-screen grid" style={{ gridTemplateColumns: "1fr 1fr" }}>
       {/* Left — brand panel */}
-      <div className="flex flex-col justify-center px-16 py-12" style={{ background: `linear-gradient(160deg, var(--teal-700), var(--teal-900))` }}>
+      <div className="flex flex-col justify-center px-16 py-12" style={{ background: `linear-gradient(160deg, var(--teal-700), var(--brand-deep))` }}>
         <Link href="/" className="flex items-center gap-2 mb-12 no-underline">
           <div className="w-9 h-9 rounded-full flex items-center justify-center text-lg" style={{ background: "var(--saffron)" }}>🌏</div>
           <span className="font-serif text-xl text-white">AsianTherapist</span>

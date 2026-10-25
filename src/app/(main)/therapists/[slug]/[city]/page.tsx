@@ -46,6 +46,7 @@ export default async function CityPage({ params }: PageProps) {
     .from("clinicians")
     .select("id, slug, full_name, clinician_type, bio, city, country, languages, specialties, session_formats, fee_amount, fee_currency, accepting_patients, subscription_tier, verification_status, rating, review_count")
     .eq("verification_status", "verified")
+    .is("deleted_at", null)
     .ilike("city", cityName)
     .order("subscription_tier", { ascending: false })
     .limit(30);

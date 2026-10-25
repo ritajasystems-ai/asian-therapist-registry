@@ -1,11 +1,19 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { COUNTRIES } from "@/lib/countries";
+import {
+  CLINICIAN_LISTING_FREE,
+  CLINICIAN_OPTIONAL_UPGRADE,
+  CLINICIAN_VERIFY_TIMELINE,
+  DIRECTORY_SCALE_LINE,
+} from "@/lib/marketing-copy";
+import { pageMetadata } from "@/lib/site-metadata";
 
-export const metadata: Metadata = {
-  title: "For Clinicians — AsianTherapist",
-  description: `Free-forever listing on Asia's cultural mental health directory. Reach patients in ${COUNTRIES.length} countries — and be discoverable by AI assistants.`,
-};
+export const metadata: Metadata = pageMetadata({
+  title: "For Clinicians — Free Directory Listing",
+  description:
+    "Psychologists and psychiatrists: list your practice free on AsianTherapist. Full profile, verified badge, patient enquiries — no monthly fees or session commission.",
+  pathname: "/for-clinicians",
+});
 
 const plans = [
   {
@@ -29,7 +37,7 @@ const plans = [
 const steps = [
   { n: "1", title: "Create your account", body: "Sign up with your work email. Takes 2 minutes." },
   { n: "2", title: "Build your profile", body: "Add your bio, languages, specialties, and session formats." },
-  { n: "3", title: "Submit credentials", body: "Upload your license and degree. We verify within 48 hours." },
+  { n: "3", title: "Submit credentials", body: "Upload your license and degree. We manually verify (typically 2–3 business days)." },
   { n: "4", title: "Go live", body: "Your profile is published and patients can find and contact you." },
 ];
 
@@ -46,12 +54,14 @@ export default function ForCliniciansPage() {
             Reach patients who are looking for someone like you
           </h1>
           <p className="text-lg mb-10 leading-relaxed" style={{ color: "rgba(255,255,255,0.75)" }}>
-            Culturally-matched patients across {COUNTRIES.length} countries are searching for a clinician like you.
-            List free — forever. No fees, no commissions. And your profile is built so AI assistants can find you.
+            {DIRECTORY_SCALE_LINE} {CLINICIAN_LISTING_FREE} {CLINICIAN_OPTIONAL_UPGRADE}
           </p>
-          <div className="flex items-center justify-center gap-4">
+          <div className="flex items-center justify-center gap-4 flex-wrap">
             <Link href="/signup/clinician" className="px-8 py-3.5 rounded-lg text-white font-medium text-sm no-underline" style={{ background: "var(--saffron)" }}>
               List your practice free →
+            </Link>
+            <Link href="/resources" className="px-8 py-3.5 rounded-lg text-sm no-underline" style={{ background: "rgba(255,255,255,0.12)", color: "white" }}>
+              Free resource library
             </Link>
             <Link href="/search" className="px-8 py-3.5 rounded-lg text-sm no-underline" style={{ background: "rgba(255,255,255,0.12)", color: "white" }}>
               See how profiles look
@@ -61,13 +71,13 @@ export default function ForCliniciansPage() {
       </section>
 
       {/* STATS */}
-      <section style={{ background: "var(--teal-900)" }} className="py-8 px-6">
+      <section style={{ background: "var(--brand-deep)" }} className="py-8 px-6">
         <div className="max-w-screen-xl mx-auto grid grid-cols-4 gap-6 text-center">
           {[
-            { num: `${COUNTRIES.length}`, label: "Countries covered" },
+            { num: "Asia+", label: "Diaspora focus" },
             { num: "32", label: "Languages supported" },
             { num: "0%", label: "Referral commission" },
-            { num: "48h", label: "Verification turnaround" },
+            { num: "2–3d", label: "Typical verification" },
           ].map((s) => (
             <div key={s.label}>
               <div className="font-serif text-3xl text-white">{s.num}</div>
@@ -150,7 +160,7 @@ export default function ForCliniciansPage() {
                 <Link href={p.href} className="block text-center py-2.5 rounded-lg text-sm font-medium no-underline"
                   style={p.featured
                     ? { background: "var(--saffron)", color: "white" }
-                    : { background: "var(--teal-50)", color: "var(--teal-700)", border: "1px solid var(--teal-200)" }}>
+                    : { background: "var(--teal-50)", color: "var(--on-accent-soft)", border: "1px solid var(--teal-200)" }}>
                   {p.cta}
                 </Link>
               </div>

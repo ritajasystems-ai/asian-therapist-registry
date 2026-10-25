@@ -10,16 +10,23 @@ const S = {
   td: { padding: "11px 16px", fontSize: 12, color: "#8CA0B5", borderBottom: "1px solid #2E4055", verticalAlign: "middle" as const },
 };
 
+const ADMIN_EMAILS = (process.env.ADMIN_EMAILS ?? "bhattapsychotherapy@gmail.com,ritajasystems@gmail.com")
+  .split(",")
+  .map((e) => e.trim().toLowerCase())
+  .filter(Boolean);
+
 export default async function PatientsPage() {
   await requireAdmin();
   const sb = getAdminSupabase();
 
-  const { data: patients } = await sb
+  const { data: rows } = await sb
     .from("profiles")
     .select("id, full_name, email, created_at")
     .eq("account_type", "patient")
     .order("created_at", { ascending: false })
     .limit(100);
+
+  const patients = (rows ?? []).filter((p) => !ADMIN_EMAILS.includes((p.email ?? "").toLowerCase()));
 
   return (
     <>

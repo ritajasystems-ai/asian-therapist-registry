@@ -15,7 +15,7 @@ export default function PracticeRoomBanner() {
           <strong>The Practice Room</strong> — a monthly mentorship session for early-career
           private practitioners. Learn how senior clinicians built their practice.
         </span>
-        <span className="text-sm font-medium ml-auto" style={{ color: "var(--teal-700)" }}>
+        <span className="text-sm font-medium ml-auto" style={{ color: "var(--link)" }}>
           Join free →
         </span>
       </div>

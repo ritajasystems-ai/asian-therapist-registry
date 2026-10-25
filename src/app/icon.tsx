@@ -3,6 +3,7 @@ import { ImageResponse } from "next/og";
 export const size = { width: 32, height: 32 };
 export const contentType = "image/png";
 
+/** Avoid emoji in ImageResponse — many crawlers render them as broken glyphs. */
 export default function Icon() {
   return new ImageResponse(
     (
@@ -15,12 +16,15 @@ export default function Icon() {
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          fontSize: 20,
+          color: "#E8A04A",
+          fontSize: 13,
+          fontWeight: 700,
+          letterSpacing: -0.5,
         }}
       >
-        🌏
+        AT
       </div>
     ),
-    size
+    size,
   );
 }

@@ -7,7 +7,15 @@ import { createClient } from "@/lib/supabase/server";
 import { COUNTRY_BY_SLUG } from "@/lib/countries";
 import { getClinicianInquiryStats, formatResponseTime } from "@/lib/inquiry-stats";
 import CountryPage from "./CountryPage";
+import ProfileBreadcrumbs from "@/components/profile/ProfileBreadcrumbs";
+import ProfileSectionNav from "@/components/profile/ProfileSectionNav";
+import ProfileHeroActions from "@/components/profile/ProfileHeroActions";
+import ProfileAtGlance from "@/components/profile/ProfileAtGlance";
+import SimilarTherapists from "@/components/profile/SimilarTherapists";
+import ClinicianAvatar from "@/components/ClinicianAvatar";
 import type { Metadata } from "next";
+import type { CSSProperties, ReactNode } from "react";
+import { clinicianProfileBreadcrumbJsonLd } from "@/lib/breadcrumb-jsonld";
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -28,10 +36,10 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   if (!sb) return { title: "AsianTherapist" };
   const { data: c } = await sb
     .from("clinicians")
-    .select("full_name, clinician_type, city, country")
+    .select("full_name, clinician_type, city, country, verification_status, deleted_at")
     .eq("slug", slug)
     .single();
-  if (!c) return { title: "AsianTherapist" };
+  if (!c || c.deleted_at || c.verification_status !== "verified") return { title: "AsianTherapist" };
   const location = [c.city, c.country].filter(Boolean).join(", ");
   const type = c.clinician_type
     ? c.clinician_type.charAt(0).toUpperCase() + c.clinician_type.slice(1)
@@ -66,14 +74,33 @@ function formatAvailability(days: string[], from: string, to: string): string {
   return sorted.join(", ") + (from && to ? ` · ${from}–${to}` : "");
 }
 
-function initials(name: string): string {
-  return name
-    .replace(/^(Dr|Mr|Mrs|Ms|Mx|Prof)\.?\s+/i, "")
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0].toUpperCase())
-    .join("");
+function StatusPill({
+  children,
+  tone,
+}: {
+  children: ReactNode;
+  tone: "green" | "blue" | "amber" | "purple" | "gold";
+}) {
+  const tones: Record<string, CSSProperties> = {
+    green: { background: "#ECFDF5", color: "#065F46", border: "1px solid #A7F3D0" },
+    blue: { background: "#EFF6FF", color: "#1E40AF", border: "1px solid #BFDBFE" },
+    amber: { background: "#FFFBEB", color: "#92400E", border: "1px solid #FDE68A" },
+    purple: { background: "#F5F3FF", color: "#5B21B6", border: "1px solid #DDD6FE" },
+    gold: { background: "#FAE8C8", color: "#92400E", border: "1px solid #E8A04A" },
+  };
+  return (
+    <span
+      style={{
+        fontSize: 12,
+        fontWeight: 500,
+        padding: "4px 12px",
+        borderRadius: 20,
+        ...tones[tone],
+      }}
+    >
+      {children}
+    </span>
+  );
 }
 
 const FORMAT_ICONS: Record<string, string> = {
@@ -111,6 +138,7 @@ export default async function SlugPage({ params }: PageProps) {
       .from("clinicians")
       .select("id, slug, full_name, clinician_type, bio, city, country, languages, specialties, session_formats, fee_amount, fee_currency, accepting_patients, subscription_tier, verification_status, rating, review_count")
       .eq("verification_status", "verified")
+      .is("deleted_at", null)
       .ilike("country", country.country)
       .order("subscription_tier", { ascending: false })
       .limit(20);
@@ -186,7 +214,7 @@ export default async function SlugPage({ params }: PageProps) {
   const { data: c } = await sb
     .from("clinicians")
     .select(`
-      id, full_name, slug, clinician_type, degree, bio, email,
+      id, full_name, slug, clinician_type, degree, bio, email, deleted_at,
       ethnicity, languages, specialties, therapy_types, session_formats,
       fee_amount, fee_currency, session_fees, accepting_patients,
       verification_status, subscription_tier,
@@ -200,11 +228,14 @@ export default async function SlugPage({ params }: PageProps) {
     .eq("slug", slug)
     .single();
 
-  if (!c) notFound();
+  if (!c || c.deleted_at) notFound();
 
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   const isOwnProfile = !!user?.email && user.email === c.email;
+  if (c.verification_status !== "verified" && !isOwnProfile) {
+    notFound();
+  }
 
   const { data: revs } = await sb
     .from("reviews")
@@ -215,9 +246,29 @@ export default async function SlugPage({ params }: PageProps) {
 
   const publishedReviews = revs ?? [];
   const inquiryStats = await getClinicianInquiryStats(c.id);
+
+  let similarClinicians: {
+    slug: string;
+    full_name: string | null;
+    clinician_type: string;
+    city: string | null;
+    country: string;
+    photo_url: string | null;
+  }[] = [];
+  if (c.country) {
+    const { data: similar } = await sb
+      .from("clinicians")
+      .select("slug, full_name, clinician_type, city, country, photo_url")
+      .eq("verification_status", "verified")
+      .is("deleted_at", null)
+      .neq("id", c.id)
+      .ilike("country", c.country)
+      .order("subscription_tier", { ascending: false })
+      .limit(4);
+    similarClinicians = similar ?? [];
+  }
   const aggRating = c.rating ?? null;
   const reviewCount = c.review_count ?? publishedReviews.length;
-  const ini = initials(c.full_name ?? "?");
   const isVerified = c.verification_status === "verified";
 
   const availStr = formatAvailability(
@@ -255,10 +306,20 @@ export default async function SlugPage({ params }: PageProps) {
     ? ["Global (online)"]
     : (c.countries_served ?? []);
 
-  const jsonLd = {
+  const siteBase = "https://www.asiantherapist.app";
+  const breadcrumbJsonLd = clinicianProfileBreadcrumbJsonLd(siteBase, {
+    slug: c.slug,
+    fullName: c.full_name ?? c.slug,
+    city: c.city,
+    country: c.country,
+  });
+  const physicianJsonLd = {
     "@context": "https://schema.org",
     "@type": "Physician",
+    "@id": `${siteBase}/therapists/${c.slug}`,
     name: c.full_name,
+    url: `${siteBase}/therapists/${c.slug}`,
+    ...(c.photo_url ? { image: c.photo_url.split("?")[0] } : {}),
     description: c.bio,
     medicalSpecialty: c.specialties,
     availableLanguage: c.languages,
@@ -268,9 +329,17 @@ export default async function SlugPage({ params }: PageProps) {
       ? { aggregateRating: { "@type": "AggregateRating", ratingValue: aggRating, reviewCount } }
       : {}),
   };
+  const jsonLd = [breadcrumbJsonLd, physicianJsonLd];
+
+  const typeLabel = c.clinician_type
+    ? c.clinician_type.charAt(0).toUpperCase() + c.clinician_type.slice(1)
+    : "Therapist";
+  const hasOnline = (c.session_formats ?? []).includes("online");
+  const isFeatured = c.subscription_tier === "featured" || c.subscription_tier === "professional";
+  const feeSummary = feeStr ? `${feeStr} / session` : null;
 
   return (
-    <>
+    <div className="profile-directory-page">
       {isOwnProfile && (
         <div style={{ background: "var(--teal-700)" }}>
           <div style={{ maxWidth: 1160, margin: "0 auto", padding: "10px 16px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
@@ -287,96 +356,107 @@ export default async function SlugPage({ params }: PageProps) {
           margin: "0 auto",
           padding: "24px 16px 64px",
         }}
-        className="profile-grid"
       >
+        <ProfileBreadcrumbs fullName={c.full_name ?? slug} city={c.city} country={c.country} />
+        <ProfileSectionNav />
+        <div className="profile-grid">
         {/* ── LEFT COLUMN ── */}
         <div className="profile-left" style={{ display: "flex", flexDirection: "column", gap: 16 }}>
 
-          {/* 1. HERO */}
-          <div style={{ borderRadius: 16, border: "1px solid var(--border)", overflow: "hidden", background: "var(--surface)" }}>
-            {/* Gradient band */}
-            <div style={{ height: 96, background: "linear-gradient(135deg, #1B4F5C 0%, #2E7D8E 100%)" }} />
-            <div style={{ padding: "0 28px 28px" }}>
-              {/* Avatar — local initials fallback, no external avatar service */}
-              <div style={{ marginTop: -40, marginBottom: 14 }}>
-                {c.photo_url ? (
-                  <img
-                    src={c.photo_url}
-                    alt={c.full_name ?? "Clinician"}
-                    style={{ width: 80, height: 80, borderRadius: "50%", objectFit: "cover", border: "4px solid var(--surface)", display: "block" }}
-                  />
-                ) : (
-                  <div style={{ width: 80, height: 80, borderRadius: "50%", border: "4px solid var(--surface)", background: "#1B4F5C", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "Georgia, serif", fontSize: 26 }}>
-                    {ini}
+          {/* 1. HERO — photo-forward (GT-style) */}
+          <div
+            className="profile-hero-card"
+            style={{ borderRadius: 16, border: "1px solid var(--border)", background: "var(--surface)", padding: "24px 28px" }}
+          >
+            <div className="profile-hero-layout" style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 16, marginBottom: 16 }}>
+              <div className="profile-hero-photo-row" style={{ display: "flex", flexDirection: "row", gap: 20, flex: 1, minWidth: 0 }}>
+                <ClinicianAvatar
+                  photoUrl={c.photo_url}
+                  name={c.full_name}
+                  slug={c.slug}
+                  size={400}
+                  className="profile-hero-photo"
+                  style={{
+                    width: 140,
+                    height: 140,
+                    borderRadius: 12,
+                    objectFit: "cover",
+                    border: "1px solid var(--border)",
+                    flexShrink: 0,
+                    background: "#ebf4f6",
+                  }}
+                />
+                <div style={{ minWidth: 0, flex: 1 }}>
+                  <h1 style={{ fontFamily: "Georgia, serif", fontSize: 30, fontWeight: 400, color: "var(--text-primary)", margin: "0 0 8px", lineHeight: 1.15 }}>
+                    {c.full_name}
+                  </h1>
+                  {locationStr && (
+                    <p style={{ fontSize: 14, color: "var(--text-secondary)", margin: "0 0 10px" }}>
+                      📍 {locationStr}
+                    </p>
+                  )}
+                  <div style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 13, color: "var(--text-secondary)", marginBottom: 12 }}>
+                    <span><strong style={{ color: "var(--text-primary)", fontWeight: 600 }}>Profession:</strong> {typeLabel}{c.degree ? ` · ${c.degree}` : ""}</span>
+                    {(c.languages ?? []).length > 0 && (
+                      <span><strong style={{ color: "var(--text-primary)", fontWeight: 600 }}>Languages:</strong> {(c.languages ?? []).join(", ")}</span>
+                    )}
                   </div>
-                )}
-              </div>
-
-              {/* Name */}
-              <h1 style={{ fontFamily: "Georgia, serif", fontSize: 28, fontWeight: 400, color: "var(--text-primary)", margin: "0 0 6px", lineHeight: 1.15 }}>
-                {c.full_name}
-              </h1>
-
-              {/* Credential line */}
-              {credentialParts.length > 0 && (
-                <p style={{ fontSize: 13, color: "var(--text-muted)", margin: "0 0 14px" }}>
-                  {credentialParts.join(" · ")}
-                </p>
-              )}
-
-              {/* Badges row */}
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-                {isVerified && (
-                  <span style={{ fontSize: 12, fontWeight: 500, padding: "4px 12px", borderRadius: 20, background: "#ECFDF5", color: "#065F46", border: "1px solid #A7F3D0" }}>
-                    ✓ Verified
-                  </span>
-                )}
-                {locationStr && (
-                  <span style={{ fontSize: 12, padding: "4px 12px", borderRadius: 20, background: "rgba(46,139,154,0.12)", color: "var(--text-primary)", border: "1px solid rgba(46,139,154,0.25)" }}>
-                    📍 {locationStr}
-                  </span>
-                )}
-                {(c.ethnicity ?? []).map((e: string) => (
-                  <span key={e} style={{ fontSize: 12, padding: "4px 12px", borderRadius: 20, background: "rgba(232,160,74,0.12)", color: "var(--text-primary)", border: "1px solid rgba(232,160,74,0.3)" }}>
-                    {e}
-                  </span>
-                ))}
-                {aggRating !== null && reviewCount > 0 && (
-                  <span style={{ fontSize: 12, fontWeight: 500, padding: "4px 12px", borderRadius: 20, background: "rgba(232,160,74,0.12)", color: "var(--text-primary)", border: "1px solid rgba(232,160,74,0.3)" }}>
-                    {stars(aggRating)} {aggRating.toFixed(1)} ({reviewCount})
-                  </span>
-                )}
-              </div>
-
-              {/* Social links — premium only */}
-              {(c.linkedin_url || c.youtube_url || c.tiktok_url) && (
-                <div style={{ display: "flex", gap: 12, marginTop: 16, flexWrap: "wrap" }}>
-                  {c.linkedin_url && (
-                    <a href={c.linkedin_url} target="_blank" rel="noopener noreferrer"
-                      style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13, color: "var(--text-primary)", textDecoration: "none", padding: "6px 14px", borderRadius: 8, border: "1px solid var(--border)", background: "rgba(10,102,194,0.1)" }}>
-                      <span>in</span> LinkedIn
-                    </a>
-                  )}
-                  {c.youtube_url && (
-                    <a href={c.youtube_url} target="_blank" rel="noopener noreferrer"
-                      style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13, color: "var(--text-primary)", textDecoration: "none", padding: "6px 14px", borderRadius: 8, border: "1px solid var(--border)", background: "rgba(255,0,0,0.08)" }}>
-                      ▶ YouTube
-                    </a>
-                  )}
-                  {c.tiktok_url && (
-                    <a href={c.tiktok_url} target="_blank" rel="noopener noreferrer"
-                      style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13, color: "var(--text-primary)", textDecoration: "none", padding: "6px 14px", borderRadius: 8, border: "1px solid var(--border)", background: "rgba(0,0,0,0.06)" }}>
-                      ♪ TikTok
-                    </a>
-                  )}
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                    {c.accepting_patients ? (
+                      <StatusPill tone="green">Accepting new clients</StatusPill>
+                    ) : (
+                      <StatusPill tone="amber">Limited availability</StatusPill>
+                    )}
+                    {isVerified && <StatusPill tone="blue">✓ Verified</StatusPill>}
+                    {isFeatured && <StatusPill tone="gold">★ Featured</StatusPill>}
+                    {hasOnline && <StatusPill tone="purple">Online / telehealth</StatusPill>}
+                    {(c.ethnicity ?? []).slice(0, 2).map((e: string) => (
+                      <span key={e} style={{ fontSize: 12, padding: "4px 12px", borderRadius: 20, background: "rgba(232,160,74,0.12)", color: "var(--text-primary)", border: "1px solid rgba(232,160,74,0.3)" }}>
+                        {e}
+                      </span>
+                    ))}
+                    {aggRating !== null && reviewCount > 0 && (
+                      <span style={{ fontSize: 12, fontWeight: 500, padding: "4px 12px", borderRadius: 20, background: "rgba(232,160,74,0.12)", color: "var(--text-primary)", border: "1px solid rgba(232,160,74,0.3)" }}>
+                        {stars(aggRating)} {aggRating.toFixed(1)} ({reviewCount})
+                      </span>
+                    )}
+                  </div>
                 </div>
-              )}
+              </div>
+              <ProfileHeroActions slug={c.slug} />
             </div>
+            {credentialParts.length > 0 && (
+              <p style={{ fontSize: 13, color: "var(--text-muted)", margin: "0 0 12px", borderTop: "1px solid var(--border)", paddingTop: 12 }}>
+                {credentialParts.join(" · ")}
+              </p>
+            )}
+            {(c.linkedin_url || c.youtube_url || c.tiktok_url) && (
+              <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+                {c.linkedin_url && (
+                  <a href={c.linkedin_url} target="_blank" rel="noopener noreferrer"
+                    style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13, color: "var(--link)", textDecoration: "none", padding: "6px 14px", borderRadius: 8, border: "1px solid var(--border)", background: "var(--surface)" }}>
+                    LinkedIn
+                  </a>
+                )}
+                {c.youtube_url && (
+                  <a href={c.youtube_url} target="_blank" rel="noopener noreferrer"
+                    style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13, color: "var(--link)", textDecoration: "none", padding: "6px 14px", borderRadius: 8, border: "1px solid var(--border)", background: "var(--surface)" }}>
+                    YouTube
+                  </a>
+                )}
+                {c.tiktok_url && (
+                  <a href={c.tiktok_url} target="_blank" rel="noopener noreferrer"
+                    style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13, color: "var(--link)", textDecoration: "none", padding: "6px 14px", borderRadius: 8, border: "1px solid var(--border)", background: "var(--surface)" }}>
+                    TikTok
+                  </a>
+                )}
+              </div>
+            )}
           </div>
 
           {/* 2. ABOUT */}
           {c.bio && (
-            <div style={{ borderRadius: 16, border: "1px solid var(--border)", background: "var(--surface)", padding: "24px 28px" }}>
+            <div id="profile-about" style={{ borderRadius: 16, border: "1px solid var(--border)", background: "var(--surface)", padding: "24px 28px" }}>
               <SectionHeading>About</SectionHeading>
               <p style={{ fontSize: 14, lineHeight: 1.75, color: "var(--text-secondary)", margin: 0 }}>
                 {c.bio}
@@ -386,7 +466,7 @@ export default async function SlugPage({ params }: PageProps) {
 
           {/* 3. SPECIALTIES + APPROACHES (2-col grid) */}
           {((c.specialties ?? []).length > 0 || (c.therapy_types ?? []).length > 0) && (
-            <div className="two-col-grid">
+            <div id="profile-expertise" className="two-col-grid">
               {(c.specialties ?? []).length > 0 && (
                 <div style={{ borderRadius: 16, border: "1px solid var(--border)", background: "var(--surface)", padding: "24px 28px" }}>
                   <SectionHeading>Specialties</SectionHeading>
@@ -465,7 +545,7 @@ export default async function SlugPage({ params }: PageProps) {
           )}
 
           {/* 6. REVIEWS */}
-          <div style={{ borderRadius: 16, border: "1px solid var(--border)", background: "var(--surface)", padding: "24px 28px" }}>
+          <div id="profile-reviews" style={{ borderRadius: 16, border: "1px solid var(--border)", background: "var(--surface)", padding: "24px 28px" }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 20, paddingBottom: 16, borderBottom: "1px solid var(--border)" }}>
               <h2 style={{ fontFamily: "Georgia, serif", fontSize: 17, fontWeight: 400, color: "var(--text-primary)", margin: 0 }}>
                 Patient reviews
@@ -500,7 +580,7 @@ export default async function SlugPage({ params }: PageProps) {
                       <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 10 }}>
                         <div style={{
                           width: 36, height: 36, borderRadius: "50%",
-                          background: "#B8D8DE", color: "var(--teal-900)",
+                          background: "var(--teal-200)", color: "var(--on-accent-soft)",
                           display: "flex", alignItems: "center", justifyContent: "center",
                           fontSize: 14, fontWeight: 700, flexShrink: 0,
                         }}>
@@ -523,13 +603,26 @@ export default async function SlugPage({ params }: PageProps) {
               </div>
             )}
           </div>
+
+          <SimilarTherapists
+            clinicians={similarClinicians.slice(0, 3)}
+            locationLabel={c.city ?? c.country ?? ""}
+          />
         </div>
 
         {/* ── RIGHT COLUMN — sticky ── */}
         <div className="profile-right" style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+          <ProfileAtGlance
+            clinicianType={c.clinician_type}
+            degree={c.degree}
+            languages={c.languages ?? []}
+            sessionFormats={c.session_formats ?? []}
+            accepting={!!c.accepting_patients}
+            feeSummary={feeSummary}
+          />
 
           {/* Booking panel */}
-          <div style={{ borderRadius: 16, border: "1px solid var(--border)", overflow: "hidden", background: "var(--surface)" }}>
+          <div id="profile-contact" style={{ borderRadius: 16, border: "1px solid var(--border)", overflow: "hidden", background: "var(--surface)" }}>
             {/* Fee header */}
             <div style={{ background: "#1B4F5C", padding: "20px 24px" }}>
               {sessionFees.length > 0 ? (
@@ -586,7 +679,7 @@ export default async function SlugPage({ params }: PageProps) {
               <div style={{ borderTop: "1px solid var(--border)", paddingTop: 16 }}>
                 <Label>Send an inquiry</Label>
                 {inquiryStats.responded > 0 && inquiryStats.medianResponseHours !== null && (
-                  <div style={{ fontSize: 12, color: "var(--teal-500)", margin: "6px 0 0", fontWeight: 600 }}>
+                  <div style={{ fontSize: 12, color: "var(--accent-emphasis)", margin: "6px 0 0", fontWeight: 600 }}>
                     ⚡ Usually responds in {formatResponseTime(inquiryStats.medianResponseHours)}
                     {inquiryStats.received >= 3 && inquiryStats.responseRate !== null ? ` · replies to ${inquiryStats.responseRate}% of enquiries` : ""}
                   </div>
@@ -608,7 +701,7 @@ export default async function SlugPage({ params }: PageProps) {
                   <a
                     href={`https://wa.me/?text=${encodeURIComponent(`Find ${c.full_name} on AsianTherapist: https://www.asiantherapist.app/therapists/${c.slug}`)}`}
                     target="_blank" rel="noopener noreferrer"
-                    style={{ fontSize: 12, color: "#2E7D8E", textDecoration: "none" }}
+                    style={{ fontSize: 12, color: "var(--link)", textDecoration: "none" }}
                   >
                     WhatsApp
                   </a>
@@ -617,11 +710,12 @@ export default async function SlugPage({ params }: PageProps) {
             </div>
           </div>
         </div>
+        </div>
       </div>
 
       {/* JSON-LD */}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-    </>
+    </div>
   );
 }
 
@@ -658,7 +752,7 @@ function Chip({ children, variant }: { children: React.ReactNode; variant: "teal
 
 function Label({ children }: { children: React.ReactNode }) {
   return (
-    <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--text-muted)" }}>
+    <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--text-secondary)" }}>
       {children}
     </div>
   );

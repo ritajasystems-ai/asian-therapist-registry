@@ -1,10 +1,16 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { defaultOpenGraph, defaultTwitter } from "@/lib/site-metadata";
 
 export const metadata: Metadata = {
-  title: "AsianTherapist — Find your cultural match",
-  description: "Global directory of verified Asian psychologists and psychiatrists. Search by ethnicity, language, location and specialty.",
   metadataBase: new URL("https://www.asiantherapist.app"),
+  title: {
+    default: "Find an Asian Therapist | AsianTherapist",
+    template: "%s",
+  },
+  description: defaultOpenGraph.description ?? undefined,
+  openGraph: defaultOpenGraph,
+  twitter: defaultTwitter,
   verification: {
     google: "6ZiIR1o7wC9Fn1awsHG73dODRqjPRVocxpLF69iz-v4z",
     other: { "msvalidate.01": "9FE1CFF2432CB99AA2283846424694D9" },
@@ -17,7 +23,7 @@ const siteJsonLd = [
     "@type": "Organization",
     name: "AsianTherapist",
     url: "https://www.asiantherapist.app",
-    logo: "https://www.asiantherapist.app/icon",
+    logo: "https://www.asiantherapist.app/opengraph-image",
     email: "hello@asiantherapist.app",
     description:
       "Global directory of verified Asian psychologists and psychiatrists. Search by ethnicity, language, location and specialty.",

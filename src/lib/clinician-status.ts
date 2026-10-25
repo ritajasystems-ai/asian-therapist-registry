@@ -1,11 +1,36 @@
 import { getAdminSupabase } from "@/lib/admin-auth";
 import { sendEmail, sendRejectionEmail, sendPauseNotice } from "@/lib/email";
 
-export function isIncomplete(c: { bio: string | null; specialties: string[] | null; countries_served: string[] | null; serve_global: boolean | null }) {
-  const missingBio = !c.bio || !c.bio.trim();
-  const missingSpecs = !c.specialties || c.specialties.length === 0;
-  const missingCountry = !c.serve_global && (!c.countries_served || c.countries_served.length === 0);
-  return missingBio || missingSpecs || missingCountry;
+export type ProfileCompletenessFields = {
+  bio: string | null;
+  specialties: string[] | null;
+  countries_served: string[] | null;
+  serve_global: boolean | null;
+  photo_url: string | null;
+};
+
+/** Machine-readable gap keys for admin UI and guards. */
+export function getProfileGaps(c: ProfileCompletenessFields): ("bio" | "specialties" | "country" | "photo")[] {
+  const gaps: ("bio" | "specialties" | "country" | "photo")[] = [];
+  if (!c.bio?.trim()) gaps.push("bio");
+  if (!c.specialties?.length) gaps.push("specialties");
+  if (!c.serve_global && !c.countries_served?.length) gaps.push("country");
+  if (!c.photo_url?.trim()) gaps.push("photo");
+  return gaps;
+}
+
+export function profileGapLabels(gaps: ReturnType<typeof getProfileGaps>): string {
+  const labels: Record<(typeof gaps)[number], string> = {
+    bio: "bio",
+    specialties: "specialties",
+    country: "country/region",
+    photo: "professional photo",
+  };
+  return gaps.map((g) => labels[g]).join(", ");
+}
+
+export function isIncomplete(c: ProfileCompletenessFields) {
+  return getProfileGaps(c).length > 0;
 }
 
 type StatusChangeResult =
@@ -34,7 +59,7 @@ export async function applyVerificationStatusChange({
 
   const { data: clinician } = await sb
     .from("clinicians")
-    .select("full_name, email, slug, bio, specialties, countries_served, serve_global")
+    .select("full_name, email, slug, bio, specialties, countries_served, serve_global, photo_url")
     .eq("id", id)
     .single();
 

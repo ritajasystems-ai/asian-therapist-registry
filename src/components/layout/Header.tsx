@@ -2,6 +2,8 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
+import { SEARCH_SPECIALTY_SUGGESTIONS } from "@/lib/search-specialties";
+import { isClinicianProfilePath } from "@/lib/profile-routes";
 
 const quickFilters = [
   { label: "All types", value: "all" },
@@ -19,7 +21,9 @@ export default function Header() {
   const searchParams = useSearchParams();
   const [query, setQuery] = useState(searchParams.get("q") ?? "");
   const [location, setLocation] = useState(searchParams.get("location") ?? "");
+  const [specialty, setSpecialty] = useState(searchParams.get("specialty") ?? "");
   const [menuOpen, setMenuOpen] = useState(false);
+  const hideQuickFilters = isClinicianProfilePath(pathname);
 
   function handleSearchSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -28,6 +32,8 @@ export default function Header() {
     else params.delete("q");
     if (location.trim()) params.set("location", location.trim());
     else params.delete("location");
+    if (specialty) params.set("specialty", specialty);
+    else params.delete("specialty");
     router.push(`/search?${params.toString()}`);
   }
 
@@ -86,22 +92,34 @@ export default function Header() {
         </Link>
 
         {/* Search bar — hidden on mobile, shown md+ */}
-        <form onSubmit={handleSearchSubmit} className="hidden md:flex flex-1 max-w-xl bg-white rounded-lg overflow-hidden">
+        <form onSubmit={handleSearchSubmit} className="hidden md:flex flex-1 max-w-2xl bg-white rounded-lg overflow-hidden">
           <input
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Specialty, condition, or name…"
-            className="flex-1 px-4 py-2.5 text-sm outline-none"
+            className="flex-1 min-w-0 px-4 py-2.5 text-sm outline-none"
             style={{ color: "#1A2530" }}
           />
+          <select
+            value={specialty}
+            onChange={(e) => setSpecialty(e.target.value)}
+            aria-label="What you need help with"
+            className="hidden lg:block px-2 py-2.5 text-sm outline-none border-l shrink-0 max-w-[148px]"
+            style={{ borderColor: "#DDE3E8", color: specialty ? "#1A2530" : "#64748B", background: "#fff" }}
+          >
+            <option value="">Help with…</option>
+            {SEARCH_SPECIALTY_SUGGESTIONS.map((s) => (
+              <option key={s} value={s}>{s}</option>
+            ))}
+          </select>
           <input
             type="text"
             value={location}
             onChange={(e) => setLocation(e.target.value)}
             placeholder="Country or city"
-            className="px-3 py-2.5 text-sm outline-none border-l"
-            style={{ borderColor: "#DDE3E8", color: "#1A2530", width: 130 }}
+            className="px-3 py-2.5 text-sm outline-none border-l shrink-0"
+            style={{ borderColor: "#DDE3E8", color: "#1A2530", width: 118 }}
           />
           <button type="submit" className="px-4 py-2.5 text-sm font-medium text-white shrink-0" style={{ background: "var(--saffron)" }}>
             Search
@@ -112,6 +130,9 @@ export default function Header() {
         <nav className="hidden md:flex items-center gap-1 ml-auto shrink-0">
           <Link href="/for-clinicians" className="text-sm px-3 py-1.5 rounded text-white/80 hover:bg-white/10 transition-colors">
             For clinicians
+          </Link>
+          <Link href="/resources" className="text-sm px-3 py-1.5 rounded text-white/80 hover:bg-white/10 transition-colors">
+            Resources
           </Link>
           <Link href="/practice-room" className="text-sm px-3 py-1.5 rounded text-white/80 hover:bg-white/10 transition-colors">
             Practice Room
@@ -155,8 +176,8 @@ export default function Header() {
         </div>
       </div>
 
-      {/* Quick filter strip */}
-      <div style={{ background: "var(--teal-900)" }} className="px-4 py-2 overflow-x-auto scrollbar-hide">
+      {!hideQuickFilters && (
+      <div style={{ background: "var(--brand-deep)" }} className="px-4 py-2 overflow-x-auto scrollbar-hide">
         <div className="flex items-center gap-2 min-w-max">
           <span className="text-xs tracking-wide mr-1 shrink-0" style={{ color: "rgba(255,255,255,0.4)" }}>
             Filter:
@@ -177,6 +198,7 @@ export default function Header() {
           ))}
         </div>
       </div>
+      )}
 
       {/* Mobile menu drawer */}
       {menuOpen && (
@@ -186,6 +208,9 @@ export default function Header() {
           </Link>
           <Link href="/for-clinicians" className="text-sm py-3 text-white/80 border-b no-underline" style={{ borderColor: "rgba(255,255,255,0.1)" }}>
             For clinicians
+          </Link>
+          <Link href="/resources" className="text-sm py-3 text-white/80 border-b no-underline" style={{ borderColor: "rgba(255,255,255,0.1)" }}>
+            Resources
           </Link>
           <Link href="/practice-room" className="text-sm py-3 text-white/80 border-b no-underline" style={{ borderColor: "rgba(255,255,255,0.1)" }}>
             Practice Room

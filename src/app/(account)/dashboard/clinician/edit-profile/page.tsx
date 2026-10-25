@@ -316,9 +316,11 @@ export default function EditProfilePage() {
         {/* Photo & social */}
         <Section title="Photo & social links">
           <div>
-            <label style={labelStyle}>Professional photo</label>
+            <label style={labelStyle}>Professional photo (required for verification)</label>
             <PhotoUpload value={photoUrl} onChange={setPhotoUrl} />
-            <p style={{ fontSize: 12, color: "var(--text-muted)", margin: "6px 0 0" }}>Shown on Professional and Featured plans.</p>
+            <p style={{ fontSize: 12, color: "var(--text-muted)", margin: "6px 0 0" }}>
+              Upload a clear headshot. We cannot verify your profile without a photo — it appears on search and your public listing.
+            </p>
           </div>
           <div>
             <label style={labelStyle}>LinkedIn URL</label>
@@ -471,7 +473,7 @@ export default function EditProfilePage() {
                   padding: "5px 12px", borderRadius: 20, fontSize: 12,
                   border: "1.5px dashed var(--teal-200)",
                   background: "var(--teal-50)",
-                  color: "var(--teal-700)",
+                  color: "var(--on-accent-soft)",
                   cursor: "pointer",
                 }}
               >

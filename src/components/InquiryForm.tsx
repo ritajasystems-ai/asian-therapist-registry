@@ -136,6 +136,7 @@ export default function InquiryForm({ clinicianId, clinicianName }: Props) {
           />
           <label htmlFor="inq-consent" style={{ fontSize: 12, color: "var(--text-muted)", lineHeight: 1.5, cursor: "pointer" }}>
             I understand this is an inquiry, not a confirmed appointment, and that my contact details will be shared with the therapist.
+            I will confirm with the clinician that telehealth or in-person care is appropriate and lawful for my location before booking.
           </label>
         </div>
         {error && (

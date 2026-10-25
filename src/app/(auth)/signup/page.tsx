@@ -129,7 +129,7 @@ export default function PatientSignupPage() {
                   className="text-sm px-3 py-1.5 rounded-full border transition-colors"
                   style={selIssues.includes(issue)
                     ? { background: "var(--teal-700)", borderColor: "var(--teal-700)", color: "white" }
-                    : { background: "var(--teal-50)", borderColor: "var(--border)", color: "var(--teal-700)" }}>
+                    : { background: "var(--teal-50)", borderColor: "var(--border)", color: "var(--on-accent-soft)" }}>
                   {issue}
                 </button>
               ))}

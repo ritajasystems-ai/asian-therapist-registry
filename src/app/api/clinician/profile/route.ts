@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
 import { getAdminSupabase } from "@/lib/admin-auth";
+import { getSignupSessionUser } from "@/lib/signup-auth";
+import { normalizeProfilePhotoUrl, profilePhotoValidationError } from "@/lib/clinician-avatar";
+import { isSupabaseClinicianPhotoUrl, mirrorClinicianPhotoToStorage } from "@/lib/photo-mirror";
 
-export async function GET() {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+export async function GET(req: NextRequest) {
+  const user = await getSignupSessionUser(req);
   if (!user?.email) return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
 
   const admin = getAdminSupabase();
@@ -19,8 +20,7 @@ export async function GET() {
 }
 
 export async function PATCH(req: NextRequest) {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getSignupSessionUser(req);
   if (!user?.email) return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
 
   const body = await req.json().catch(() => ({}));
@@ -43,7 +43,7 @@ export async function PATCH(req: NextRequest) {
   // a verified clinician must not be able to blank out required fields and stay live with junk data.
   const { data: current } = await admin
     .from("clinicians")
-    .select("verification_status, bio, specialties, countries_served, serve_global, deleted_at")
+    .select("id, user_id, verification_status, bio, specialties, countries_served, serve_global, deleted_at")
     .eq("email", user.email)
     .single();
 
@@ -64,6 +64,27 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({
       error: "Please keep a bio, at least one specialty, and a country/region (or mark as fully online) — these are required.",
     }, { status: 400 });
+  }
+
+  if ("photo_url" in update) {
+    const raw = update.photo_url;
+    const normalized =
+      typeof raw === "string" && raw.trim() ? normalizeProfilePhotoUrl(raw) ?? "" : "";
+    update.photo_url = normalized || null;
+    const photoErr = profilePhotoValidationError(
+      typeof update.photo_url === "string" ? update.photo_url : null,
+    );
+    if (photoErr) return NextResponse.json({ error: photoErr }, { status: 400 });
+
+    if (
+      typeof update.photo_url === "string" &&
+      update.photo_url &&
+      !isSupabaseClinicianPhotoUrl(update.photo_url) &&
+      current?.user_id
+    ) {
+      const mirrored = await mirrorClinicianPhotoToStorage(current.user_id, update.photo_url);
+      if (mirrored.ok) update.photo_url = mirrored.publicUrl;
+    }
   }
 
   const { error } = await admin

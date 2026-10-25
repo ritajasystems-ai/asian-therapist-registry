@@ -2,6 +2,9 @@
 
 :root {
   --teal-900: #0F2E38;
+  /** Dark band backgrounds (footer, filter strip) — never flipped in dark mode */
+  --brand-deep: #0F2E38;
+  --teal-800: #134E5A;
   --teal-700: #1B4F5C;
   --teal-500: #2E7D8C;
   --teal-200: #A8D5DC;
@@ -12,23 +15,53 @@
   --surface:  #FFFFFF;
   --text-primary: #1A2530;
   --text-secondary: #4A5568;
-  --text-muted: #718096;
+  --text-muted: #5C6B7A;
+  --text-placeholder: #64748B;
   --border: #DDE3E8;
   --border-strong: #B8C4CC;
+  /* Semantic text — use instead of raw teal-700 for links & tinted surfaces */
+  --link: #1B4F5C;
+  --link-hover: #134E5A;
+  --accent-fg: #1B4F5C;
+  --accent-emphasis: #2E7D8C;
+  --on-accent-soft: #134E5A;
+  --badge-verified-bg: #ECFDF5;
+  --badge-verified-fg: #065F46;
+  --badge-verified-border: #A7F3D0;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
     --ground:   #0D1B22;
     --surface:  #132530;
-    --text-primary: #EDF2F7;
-    --text-secondary: #A0AEC0;
-    --text-muted: #718096;
-    --border: #1E3A47;
-    --border-strong: #2E5566;
-    --teal-50: #0F2430;
+    --text-primary: #F1F5F9;
+    --text-secondary: #CBD5E0;
+    --text-muted: #A8B8C8;
+    --text-placeholder: #94A3B8;
+    --border: #5A7381;
+    --border-strong: #6B8494;
+    --teal-50: #1A3340;
+    --teal-200: #2A4552;
+    --teal-800: #A8D5DC;
+    --accent-highlight: #C5E8EE;
     --saffron-light: #3A2810;
+    --link: #A8D5DC;
+    --link-hover: #C5E8EE;
+    --accent-fg: #A8D5DC;
+    --accent-emphasis: #7DD3E0;
+    --on-accent-soft: #C5E8EE;
+    --badge-verified-bg: #0F2A22;
+    --badge-verified-fg: #6EE7B7;
+    --badge-verified-border: #134E3A;
   }
+}
+
+/* Prefer semantic link color on inline links (header/footer often set explicitly) */
+a.at-link {
+  color: var(--link);
+}
+a.at-link:hover {
+  color: var(--link-hover);
 }
 
 body {
@@ -40,8 +73,8 @@ body {
 /* Lighter, clearly-secondary placeholder text across all form inputs */
 input::placeholder,
 textarea::placeholder {
-  color: var(--text-muted);
-  opacity: 0.65;
+  color: var(--text-placeholder);
+  opacity: 1;
 }
 
 /* Hide scrollbar for filter strip */
@@ -75,5 +108,134 @@ textarea::placeholder {
   .profile-grid { display: flex; flex-direction: column; }
   .two-col-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+/* Logged-out / non-clinician full read — block browser print of worksheet body */
+.resource-guest-read {
+  user-select: text;
+}
+
+/* PDF-like worksheet — always white paper (site may be dark) */
+.resource-worksheet-sheet {
+  background: #ffffff;
+  color: #1a2530;
+  --text-primary: #1a2530;
+  --text-secondary: #4a5568;
+  --text-muted: #64748b;
+  --border: #c5cfd6;
+  --surface: #ffffff;
+  --ground: #eef1f4;
+  --teal-50: #ebf4f6;
+  --teal-700: #1b4f5c;
+  --teal-800: #134e5a;
+  --teal-900: #0f2e38;
+}
+
+.resource-worksheet-viewer {
+  background: #d1d5db;
+}
+
+.resource-worksheet-paper {
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.08),
+    0 8px 24px rgba(0, 0, 0, 0.12);
+  border: 1px solid #b8c4cc;
+  border-radius: 2px;
+}
+
+.resource-preview-clip-sheet {
+  position: relative;
+  max-height: 28rem;
+  overflow: hidden;
+  border-radius: 2px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+}
+
+.resource-preview-clip-sheet::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 7rem;
+  background: linear-gradient(to bottom, transparent, #ffffff);
+  pointer-events: none;
+}
+
+.resource-preview-clip {
+  position: relative;
+  max-height: 22rem;
+  overflow: hidden;
+}
+
+.resource-preview-clip::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 7rem;
+  background: linear-gradient(to bottom, transparent, #ffffff);
+  pointer-events: none;
+}
+
+/* Directory search + profile — light canvas (GoodTherapy-style readability) */
+.profile-directory-page,
+.search-directory-page {
+  --ground: #eef1f4;
+  --surface: #ffffff;
+  --text-primary: #1a2530;
+  --text-secondary: #4a5568;
+  --text-muted: #5c6b7a;
+  --text-placeholder: #64748b;
+  --border: #dde3e8;
+  --border-strong: #b8c4cc;
+  --link: #1b4f5c;
+  --link-hover: #134e5a;
+  --on-accent-soft: #134e5a;
+  --btn-on-teal: #ffffff;
+  --accent-emphasis: #2e7d8c;
+  --teal-50: #ebf4f6;
+  --profile-nav-bg: #eef1f4;
+  background: var(--ground);
+  min-height: 60vh;
+}
+
+.profile-directory-page .profile-hero-card,
+.search-directory-page .search-result-card {
+  box-shadow: 0 1px 3px rgba(15, 46, 56, 0.08);
+}
+
+@media (max-width: 767px) {
+  .profile-directory-page .profile-hero-layout {
+    flex-direction: column !important;
+  }
+  .profile-directory-page .profile-hero-photo-row {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+  }
+  .profile-directory-page .profile-hero-photo-row img {
+    width: 120px !important;
+    height: 120px !important;
+  }
+}
+
+@media print {
+  header,
+  footer,
+  .resource-no-print,
+  .resource-guest-read {
+    display: none !important;
+  }
+  .resource-preview-clip {
+    max-height: none;
+    overflow: visible;
+  }
+  .resource-preview-clip::after {
+    display: none;
+  }
+  body {
+    background: white;
   }
 }

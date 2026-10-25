@@ -4,10 +4,14 @@ import { createClient } from "@/lib/supabase/server";
 import { getAdminSupabase } from "@/lib/admin-auth";
 import UpgradeRequestButton from "@/components/UpgradeRequestButton";
 
-export const metadata: Metadata = {
-  title: "Pricing — AsianTherapist",
-  description: "Free forever for clinicians. No listing fees, no referral fees, no commissions.",
-};
+import { pageMetadata } from "@/lib/site-metadata";
+
+export const metadata: Metadata = pageMetadata({
+  title: "Clinician Pricing — Free Forever Listing",
+  description:
+    "AsianTherapist pricing for psychologists and psychiatrists: NPR 0 listing fee, no referral commission, optional Featured visibility. Patients search free.",
+  pathname: "/pricing",
+});
 
 const PLANS = [
   {
@@ -68,7 +72,8 @@ export default async function PricingPage() {
           </p>
         ) : (
           <p className="text-base max-w-xl mx-auto" style={{ color: "var(--text-muted)" }}>
-            Free to browse for patients. Free forever to list for clinicians. No referral fees, no commissions, no hidden charges.
+            Free to browse for patients. Free forever to list for clinicians — no referral fees or commissions.
+            Optional Featured placement is available for clinicians who want extra visibility; it is never required to appear in search.
           </p>
         )}
       </div>

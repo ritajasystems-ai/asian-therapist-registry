@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { COUNTRIES, COUNTRIES_BY_REGION, SUB_REGIONS } from "@/lib/countries";
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/site-metadata";
 
-export const metadata: Metadata = {
-  title: "Find an Asian Therapist — Directory by Country | AsianTherapist",
-  description: `Browse verified Asian psychologists and psychiatrists by country. Covering ${COUNTRIES.length} countries across South Asia, Southeast Asia, East Asia, Central Asia, and West Asia.`,
-  alternates: { canonical: "/therapists" },
-};
+export const metadata: Metadata = pageMetadata({
+  title: "Asian Therapists by Country — Browse the Directory",
+  description: `Browse verified Asian psychologists and psychiatrists in ${COUNTRIES.length} countries — South Asia, Southeast Asia, East Asia, Central Asia, and West Asia.`,
+  pathname: "/therapists",
+});
 
 export default function TherapistsIndexPage() {
   return (

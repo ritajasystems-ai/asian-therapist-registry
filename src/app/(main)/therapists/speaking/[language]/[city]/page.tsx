@@ -86,6 +86,8 @@ export default async function LanguageCityPage({
     .select("full_name, slug, clinician_type, specialties, session_formats, fee_amount, fee_currency, bio, photo_url, subscription_tier, verification_status, languages_spoken, countries_served, city")
     .contains("languages_spoken", [lang])
     .or(`countries_served.cs.{"${loc.country}"},serve_global.eq.true`)
+    .eq("verification_status", "verified")
+    .is("deleted_at", null)
     .eq("accepting_patients", true)
     .order("subscription_tier", { ascending: false })
     .limit(20);

@@ -74,12 +74,37 @@ export async function GET(req: NextRequest) {
     triggered++;
   }
 
-  // Find unresponded inquiries: status='new' AND older than 7 days → nudge clinician
-  const { data: unresponded } = await sb
+  // Unresponded inquiries: status=new, 7+ days old, nudge at most once per 7 days per inquiry
+  const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+  let unresponded: {
+    id: string;
+    patient_name: string;
+    patient_email: string;
+    clinician_id: string;
+    created_at: string;
+    topic: string | null;
+    clinician_nudge_sent_at?: string | null;
+  }[] | null = null;
+
+  const withNudge = await sb
     .from("inquiries")
-    .select("id, patient_name, patient_email, clinician_id, created_at, topic")
+    .select("id, patient_name, patient_email, clinician_id, created_at, topic, clinician_nudge_sent_at")
     .eq("status", "new")
-    .lt("created_at", new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString());
+    .lt("created_at", sevenDaysAgo)
+    .or(`clinician_nudge_sent_at.is.null,clinician_nudge_sent_at.lt.${sevenDaysAgo}`);
+
+  if (withNudge.error?.message?.includes("clinician_nudge_sent_at")) {
+    const legacy = await sb
+      .from("inquiries")
+      .select("id, patient_name, patient_email, clinician_id, created_at, topic")
+      .eq("status", "new")
+      .lt("created_at", sevenDaysAgo);
+    unresponded = legacy.data;
+    console.warn("review-trigger: run migration 20261016120000_inquiry_clinician_nudge_sent for nudge dedupe");
+  } else {
+    if (withNudge.error) console.error("review-trigger: unresponded fetch", withNudge.error);
+    unresponded = withNudge.data;
+  }
 
   const nudgeClinicianIds = [...new Set((unresponded ?? []).map((i) => i.clinician_id))];
   const { data: nudgeClinicians } = nudgeClinicianIds.length
@@ -99,6 +124,10 @@ export async function GET(req: NextRequest) {
         topic: inq.topic ?? null,
         inquiryDate: inq.created_at,
       });
+      await sb
+        .from("inquiries")
+        .update({ clinician_nudge_sent_at: new Date().toISOString() })
+        .eq("id", inq.id);
       nudged++;
     } catch (emailErr) {
       console.error("review-trigger: clinician nudge failed for inquiry", inq.id, emailErr);

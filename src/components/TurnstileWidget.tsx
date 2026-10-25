@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 declare global {
   interface Window {
@@ -17,19 +17,31 @@ interface Props {
   onExpire?: () => void;
 }
 
-const SITE_KEY = process.env.NEXT_PUBLIC_CLOUDFLARE_TURNSTILE_SITE_KEY ?? "";
-
 export default function TurnstileWidget({ onToken, onExpire }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const widgetIdRef = useRef<string | null>(null);
+  const [siteKey, setSiteKey] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!SITE_KEY || !containerRef.current) return;
+    let cancelled = false;
+    fetch("/api/signup/turnstile-status")
+      .then((r) => r.json())
+      .then((data: { enabled?: boolean; siteKey?: string | null }) => {
+        if (!cancelled && data.enabled && data.siteKey) setSiteKey(data.siteKey);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!siteKey || !containerRef.current) return;
 
     function render() {
       if (!containerRef.current || !window.turnstile) return;
       widgetIdRef.current = window.turnstile.render(containerRef.current, {
-        sitekey: SITE_KEY,
+        sitekey: siteKey,
         callback: onToken,
         "expired-callback": onExpire ?? (() => onToken("")),
         theme: "auto",
@@ -56,11 +68,9 @@ export default function TurnstileWidget({ onToken, onExpire }: Props) {
         widgetIdRef.current = null;
       }
     };
-  }, [onToken, onExpire]);
+  }, [siteKey, onToken, onExpire]);
 
-  // Always hidden until enabled via admin toggle + valid env vars
-  return null;
-  if (!SITE_KEY) return null;
+  if (!siteKey) return null;
 
-  return <div ref={containerRef} className="mt-2" />;
+  return <div ref={containerRef} className="mt-2" aria-label="Bot check" />;
 }

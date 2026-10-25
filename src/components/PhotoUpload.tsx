@@ -3,8 +3,7 @@ import { useRef, useState } from "react";
 import { createBrowserClient } from "@supabase/ssr";
 
 const MAX_BYTES = 5 * 1024 * 1024; // 5MB
-const ACCEPTED_TYPES = ["image/jpeg", "image/png", "image/webp"];
-const AVATAR_SIZE = 120; // px — shown at this size everywhere (profile card uses 80px, scaled down)
+const AVATAR_SIZE = 120;
 
 function avatarFallback(): string {
   return "https://ui-avatars.com/api/?name=%3F&background=1B4F5C&color=ffffff&size=200&bold=true&rounded=true&format=png";
@@ -17,44 +16,42 @@ export default function PhotoUpload({ value, onChange }: { value: string; onChan
 
   async function handleFile(file: File) {
     setError("");
-    if (!ACCEPTED_TYPES.includes(file.type)) {
-      setError("Please upload a JPG, PNG, or WEBP image.");
-      return;
-    }
     if (file.size > MAX_BYTES) {
       setError("Image must be under 5MB.");
       return;
     }
 
     setUploading(true);
-    const sb = createBrowserClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-    );
-    const { data: { user } } = await sb.auth.getUser();
-    if (!user) {
-      setError("You must be logged in to upload a photo.");
+    try {
+      const sb = createBrowserClient(
+        process.env.NEXT_PUBLIC_SUPABASE_URL!,
+        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+      );
+      const { data: { session } } = await sb.auth.getSession();
+      if (!session?.access_token) {
+        setError("You must be logged in to upload a photo.");
+        return;
+      }
+
+      const body = new FormData();
+      body.append("file", file);
+
+      const res = await fetch("/api/clinician/photo", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${session.access_token}` },
+        body,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(typeof data.error === "string" ? data.error : "Upload failed — please try again.");
+        return;
+      }
+      if (typeof data.photo_url === "string") {
+        onChange(data.photo_url);
+      }
+    } finally {
       setUploading(false);
-      return;
     }
-
-    const ext = file.name.split(".").pop() ?? "jpg";
-    const path = `${user.id}/photo.${ext}`;
-
-    const { error: uploadError } = await sb.storage
-      .from("clinician-photos")
-      .upload(path, file, { upsert: true, cacheControl: "3600" });
-
-    if (uploadError) {
-      setError(uploadError.message);
-      setUploading(false);
-      return;
-    }
-
-    const { data: pub } = sb.storage.from("clinician-photos").getPublicUrl(path);
-    // Cache-bust so a replaced photo shows immediately instead of the old cached image
-    onChange(`${pub.publicUrl}?v=${Date.now()}`);
-    setUploading(false);
   }
 
   return (
@@ -73,7 +70,7 @@ export default function PhotoUpload({ value, onChange }: { value: string; onChan
           <input
             ref={inputRef}
             type="file"
-            accept="image/jpeg,image/png,image/webp"
+            accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.jpg,.jpeg,.png,.webp"
             style={{ display: "none" }}
             onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFile(f); }}
           />
@@ -102,7 +99,7 @@ export default function PhotoUpload({ value, onChange }: { value: string; onChan
             </button>
           )}
           <p style={{ fontSize: 12, color: "var(--text-muted)", margin: 0 }}>
-            JPG, PNG or WEBP · shown as a circular photo on your public profile
+            JPG, PNG, WebP, or iPhone photo · saved to your public listing automatically
           </p>
         </div>
       </div>

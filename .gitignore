@@ -53,4 +53,13 @@ supabase/.temp
 # OS
 Thumbs.db
 
+# local scratch files (image crops, HTML dumps from debugging)
+tmp-*
+
+# outreach contact lists — real people's emails, must never enter git history
+docs/CLINICIAN_OUTREACH_LIST_*.txt
+docs/CLINICIAN_OUTREACH_RITAJA_LEADS_ONLY.txt
+docs/EXPORT_CONTACTS_EMAILS_COMMA.txt
+docs/RITAJA_LEADS_EMAILS_COMMA.txt
+
 .vercel

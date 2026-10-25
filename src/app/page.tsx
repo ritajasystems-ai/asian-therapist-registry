@@ -1,9 +1,20 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import type { Metadata } from "next";
 import Header from "@/components/layout/Header";
+import { homeMetadata } from "@/lib/site-metadata";
+
+export const metadata: Metadata = homeMetadata;
 import Footer from "@/components/layout/Footer";
 import { tryGetAdminSupabase } from "@/lib/admin-auth";
-import { COUNTRIES } from "@/lib/countries";
+import ClinicianAvatar from "@/components/ClinicianAvatar";
+import CrisisBanner from "@/components/layout/CrisisBanner";
+import {
+  CLINICIAN_LISTING_FREE,
+  CLINICIAN_OPTIONAL_UPGRADE,
+  CLINICIAN_VERIFY_TIMELINE,
+  DIRECTORY_SCALE_LINE,
+} from "@/lib/marketing-copy";
 
 const ethnicities: { label: string; flag: string }[] = [
   { label: "South Asian",     flag: "🇮🇳" },
@@ -29,12 +40,6 @@ const specialties = [
   "Chronic illness & pain", "Relationship issues", "Schizophrenia & psychosis",
 ];
 
-function avatarUrl(photoUrl: string | null, name: string | null): string {
-  if (photoUrl) return photoUrl;
-  const n = encodeURIComponent((name ?? "?").replace(/^Dr\.?\s*/i, "").trim());
-  return `https://ui-avatars.com/api/?name=${n}&background=1B4F5C&color=ffffff&size=200&bold=true&font-size=0.4&rounded=true&format=png`;
-}
-
 export default async function HomePage() {
   const sb = tryGetAdminSupabase();
   if (!sb) {
@@ -54,29 +59,31 @@ export default async function HomePage() {
     );
   }
   const [{ count: clinicianCount }, { data: featuredClinicians }] = await Promise.all([
-    sb.from("clinicians").select("id", { count: "exact", head: true }).eq("verification_status", "verified"),
+    sb.from("clinicians").select("id", { count: "exact", head: true }).eq("verification_status", "verified").is("deleted_at", null),
     sb.from("clinicians").select("id, slug, full_name, clinician_type, city, country, languages, specialties, fee_amount, fee_currency, accepting_patients, rating, review_count, photo_url, ethnicity")
       .eq("verification_status", "verified")
+      .is("deleted_at", null)
       .in("subscription_tier", ["featured", "professional"])
       .order("subscription_tier", { ascending: false })
       .limit(3),
   ]);
   const featured = featuredClinicians ?? [];
   const stats = [
-    { num: `${COUNTRIES.length}`, label: "Countries covered" },
+    { num: "Asia+", label: "Diaspora focus" },
     { num: "20+", label: "Languages" },
-    { num: "Free", label: "For patients" },
-    { num: "100%", label: "Verified" },
+    { num: "Free", label: "Patient search" },
+    { num: "Manual", label: "Verification" },
   ];
   return (
     <>
       <Suspense fallback={null}><Header /></Suspense>
+      <CrisisBanner />
       <main>
         {/* HERO */}
         <section style={{ background: "var(--teal-700)" }} className="py-12 md:py-20 px-4 md:px-6">
           <div className="max-w-screen-xl mx-auto text-center">
             <h1 className="font-serif text-3xl md:text-5xl text-white font-normal mb-4 md:mb-5 leading-tight">
-              Mental health care that understands your culture
+              Find an Asian therapist who understands your culture
             </h1>
             <p className="text-base md:text-lg mb-8 md:mb-10 max-w-2xl mx-auto leading-relaxed" style={{ color: "rgba(255,255,255,0.75)" }}>
               Find verified Asian psychologists and psychiatrists who speak your language — literally and culturally.
@@ -110,7 +117,7 @@ export default async function HomePage() {
         </section>
 
         {/* STATS */}
-        <section style={{ background: "var(--teal-900)" }} className="py-8 px-6">
+        <section style={{ background: "var(--brand-deep)" }} className="py-8 px-6">
           <div className="max-w-screen-xl mx-auto grid grid-cols-2 sm:grid-cols-4 gap-4 text-center">
             {stats.map((s) => (
               <div key={s.label}>
@@ -133,7 +140,7 @@ export default async function HomePage() {
                     We&apos;re just getting started — and growing fast
                   </div>
                   <p className="text-xs leading-relaxed" style={{ color: "var(--text-muted)" }}>
-                    AsianTherapist is a new platform. We&apos;re onboarding verified clinicians across Asia and the diaspora every week. Join the patient waitlist and we&apos;ll notify you the moment a clinician matching your background and language becomes available.
+                    Our verified directory is growing every week across Asia and the diaspora. Join the patient waitlist and we&apos;ll email you when a clinician matches your language and background in your area.
                   </p>
                 </div>
                 <Link href="/signup" className="shrink-0 px-5 py-2.5 rounded-xl text-sm font-semibold no-underline whitespace-nowrap"
@@ -167,7 +174,13 @@ export default async function HomePage() {
                       style={{ background: "var(--surface)", borderColor: "var(--border)", color: "inherit" }}>
                       <div className="flex items-start gap-3 mb-3">
                         <div className="relative shrink-0">
-                          <img src={avatarUrl(c.photo_url, c.full_name)} alt={c.full_name ?? ""} className="w-14 h-14 rounded-full object-cover" />
+                          <ClinicianAvatar
+                            photoUrl={c.photo_url}
+                            name={c.full_name}
+                            slug={c.slug}
+                            size={200}
+                            className="w-14 h-14 rounded-full object-cover"
+                          />
                           <div className="absolute bottom-0 right-0 w-4 h-4 rounded-full border-2 flex items-center justify-center text-xs text-white" style={{ background: "var(--teal-500)", borderColor: "var(--surface)", fontSize: 9 }}>✓</div>
                         </div>
                         <div>
@@ -213,10 +226,10 @@ export default async function HomePage() {
                     Are you a psychologist or psychiatrist?<br className="hidden md:block" /> List your practice free.
                   </h3>
                   <p className="text-sm leading-relaxed mb-5" style={{ color: "rgba(255,255,255,0.7)" }}>
-                    Patients across {COUNTRIES.length} countries are actively searching for culturally matched care in your language. Be among the first verified clinicians in your area — your profile goes live within 24 hours.
+                    {DIRECTORY_SCALE_LINE} {CLINICIAN_VERIFY_TIMELINE}
                   </p>
                   <div className="flex flex-wrap gap-x-6 gap-y-2 mb-6">
-                    {["Profile live in 24 hrs", "Found by language & ethnicity", "Free forever — no paid tiers", "Discoverable by ChatGPT, Gemini, Claude & Perplexity"].map(pt => (
+                    {[CLINICIAN_LISTING_FREE, "Found by language & ethnicity", CLINICIAN_OPTIONAL_UPGRADE].map(pt => (
                       <div key={pt} className="flex items-center gap-2 text-xs" style={{ color: "rgba(255,255,255,0.75)" }}>
                         <span style={{ color: "#68D391", fontWeight: 700 }}>✓</span> {pt}
                       </div>
@@ -233,9 +246,9 @@ export default async function HomePage() {
                 {/* Right: stat pills */}
                 <div className="flex md:flex-col gap-3 flex-wrap justify-center">
                   {[
-                    { num: `${COUNTRIES.length}`, label: "Countries" },
+                    { num: "Weekly", label: "New listings" },
                     { num: "20+", label: "Languages" },
-                    { num: "Free", label: "Always" },
+                    { num: "Free", label: "To list" },
                   ].map(s => (
                     <div key={s.label} className="rounded-xl px-5 py-4 text-center min-w-[80px]"
                       style={{ background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.12)" }}>
@@ -284,7 +297,7 @@ export default async function HomePage() {
             <div>
               <h2 className="font-serif text-2xl font-normal text-white mb-2">Are you a psychologist or psychiatrist?</h2>
               <p className="text-sm max-w-lg leading-relaxed" style={{ color: "rgba(255,255,255,0.7)" }}>
-                Join Asia&apos;s most trusted cultural mental health directory. Free basic listing, upgrade when you&apos;re ready. Reach patients across {COUNTRIES.length} countries who are actively looking for someone like you.
+                Join Asia&apos;s cultural mental health directory. {CLINICIAN_LISTING_FREE} {CLINICIAN_OPTIONAL_UPGRADE}
               </p>
             </div>
             <Link href="/signup/clinician" className="shrink-0 px-6 py-3 rounded-lg text-white font-medium text-sm no-underline" style={{ background: "var(--saffron)" }}>

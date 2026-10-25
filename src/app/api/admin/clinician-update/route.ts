@@ -20,7 +20,7 @@ export async function POST(req: NextRequest) {
 
   const { data: current } = await sb
     .from("clinicians")
-    .select("verification_status, subscription_tier, bio, specialties, countries_served, serve_global")
+    .select("verification_status, subscription_tier, bio, specialties, countries_served, serve_global, photo_url")
     .eq("id", id)
     .single();
 

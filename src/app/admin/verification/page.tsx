@@ -1,5 +1,6 @@
 import { requireAdmin, getAdminSupabase } from "@/lib/admin-auth";
 import Link from "next/link";
+import { getProfileGaps, profileGapLabels } from "@/lib/clinician-status";
 
 export const revalidate = 0;
 
@@ -7,19 +8,11 @@ async function getPending() {
   const sb = getAdminSupabase();
   const { data } = await sb
     .from("clinicians")
-    .select("id, slug, full_name, clinician_type, country, city, bio, license_number, license_council, years_experience, languages, specialties, session_formats, fee_amount, fee_currency, countries_served, serve_global, created_at, clinician_credentials(file_url, file_type, uploaded_at)")
+    .select("id, slug, full_name, clinician_type, country, city, bio, photo_url, license_number, license_council, years_experience, languages, specialties, session_formats, fee_amount, fee_currency, countries_served, serve_global, created_at, clinician_credentials(file_url, file_type, uploaded_at)")
     .eq("verification_status", "pending")
     .is("deleted_at", null)
     .order("created_at", { ascending: true });
   return data ?? [];
-}
-
-function missingFields(c: any): string[] {
-  const gaps: string[] = [];
-  if (!c.bio || !c.bio.trim()) gaps.push("bio");
-  if (!c.specialties || c.specialties.length === 0) gaps.push("specialties");
-  if (!c.serve_global && (!c.countries_served || c.countries_served.length === 0)) gaps.push("country/region");
-  return gaps;
 }
 
 const S = {
@@ -55,10 +48,19 @@ export default async function VerificationQueuePage() {
         )}
 
         {pending.map((c: any) => {
-          const gaps = missingFields(c);
+          const gaps = getProfileGaps(c);
+          const gapLabel = profileGapLabels(gaps);
           return (
           <div key={c.id} style={S.card}>
             <div style={S.cardHead}>
+              <div style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
+                {c.photo_url ? (
+                  <img src={c.photo_url} alt="" style={{ width: 48, height: 48, borderRadius: 8, objectFit: "cover", border: "1px solid #2E4055", flexShrink: 0 }} />
+                ) : (
+                  <div style={{ width: 48, height: 48, borderRadius: 8, background: "#253347", border: "1px dashed #526070", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 10, color: "#526070", flexShrink: 0, textAlign: "center", padding: 4 }}>
+                    No photo
+                  </div>
+                )}
               <div>
                 <div style={{ fontSize: 15, fontWeight: 600, color: "#E8EDF3" }}>
                   {c.full_name ?? c.slug}
@@ -67,8 +69,9 @@ export default async function VerificationQueuePage() {
                   {c.clinician_type} · {[c.city, c.country].filter(Boolean).join(", ")} · Applied {new Date(c.created_at).toLocaleDateString()}
                 </div>
                 {gaps.length > 0 && (
-                  <div style={{ fontSize: 11, color: "#F59E0B", marginTop: 4 }}>⚠ Missing {gaps.join(", ")} — approval will be blocked until filled in</div>
+                  <div style={{ fontSize: 11, color: "#F59E0B", marginTop: 4 }}>⚠ Missing {gapLabel} — approval will be blocked until filled in</div>
                 )}
+              </div>
               </div>
               <div style={{ display: "flex", gap: 10 }}>
                 <Link href={`/admin/clinicians/${c.id}`} style={{ color: "#8CA0B5", fontSize: 12, textDecoration: "none", alignSelf: "center", marginRight: 4 }}>Full review →</Link>
@@ -84,7 +87,7 @@ export default async function VerificationQueuePage() {
                   <input type="hidden" name="id" value={c.id} />
                   <input type="hidden" name="action" value="approve" />
                   <input type="hidden" name="redirect_to" value="/admin/verification" />
-                  <button type="submit" disabled={gaps.length > 0} title={gaps.length > 0 ? `Missing ${gaps.join(", ")}` : undefined}
+                  <button type="submit" disabled={gaps.length > 0} title={gaps.length > 0 ? `Missing ${gapLabel}` : undefined}
                     style={{ background: gaps.length > 0 ? "#334155" : "#10B981", border: "none", color: gaps.length > 0 ? "#64748B" : "#fff", fontSize: 12, fontWeight: 600, padding: "8px 16px", borderRadius: 6, cursor: gaps.length > 0 ? "not-allowed" : "pointer" }}>
                     ✓ Approve
                   </button>

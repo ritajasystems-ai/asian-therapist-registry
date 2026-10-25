@@ -130,7 +130,7 @@ export default async function ClinicianDashboard() {
                 {inqRows.map((e) => (
                   <Link key={e.id} href={`/dashboard/clinician/inquiries/${e.id}`} className="no-underline" style={{ display: "block" }}>
                     <div className="flex items-start gap-3 p-3 rounded-xl" style={{ background: e.status === "new" ? "var(--teal-50)" : "transparent", border: `1px solid ${e.status === "new" ? "var(--teal-200)" : "var(--border)"}` }}>
-                      <div className="w-9 h-9 rounded-full flex items-center justify-center text-sm font-medium shrink-0" style={{ background: "var(--teal-200)", color: "var(--teal-700)" }}>
+                      <div className="w-9 h-9 rounded-full flex items-center justify-center text-sm font-medium shrink-0" style={{ background: "var(--teal-200)", color: "var(--on-accent-soft)" }}>
                         {(e.patient_name ?? "?")[0].toUpperCase()}
                       </div>
                       <div className="flex-1 min-w-0">
@@ -161,7 +161,7 @@ export default async function ClinicianDashboard() {
                 {revRows.map((r) => (
                   <div key={r.id} className="py-3">
                     <div className="flex items-center gap-2 mb-1">
-                      <div className="w-7 h-7 rounded-full flex items-center justify-center text-xs" style={{ background: "var(--teal-200)", color: "var(--teal-700)" }}>
+                      <div className="w-7 h-7 rounded-full flex items-center justify-center text-xs" style={{ background: "var(--teal-200)", color: "var(--on-accent-soft)" }}>
                         {(r.patient_name ?? "?")[0].toUpperCase()}
                       </div>
                       <span className="text-xs" style={{ color: "var(--saffron)" }}>{"★".repeat(r.rating ?? 5)}</span>
@@ -219,6 +219,7 @@ export default async function ClinicianDashboard() {
             <h3 className="font-serif text-base font-normal mb-3" style={{ color: "var(--text-primary)" }}>Quick actions</h3>
             <div className="flex flex-col gap-2">
               {[
+                { label: "Resource library", href: "/resources" },
                 { label: "Edit profile", href: "/dashboard/clinician/edit-profile" },
                 { label: "View inquiries", href: "/dashboard/clinician/inquiries" },
                 { label: "View reviews", href: "/dashboard/clinician/reviews" },

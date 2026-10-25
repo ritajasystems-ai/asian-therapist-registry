@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import DeleteButton from "./DeleteButton";
 import { getClinicianInquiryStats, formatResponseTime } from "@/lib/inquiry-stats";
+import { getProfileGaps, profileGapLabels } from "@/lib/clinician-status";
 
 export const revalidate = 0;
 
@@ -71,10 +72,9 @@ export default async function ClinicianDetailPage({ params, searchParams }: { pa
 
   const name = c.full_name || c.slug.split("-").map((w: string) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
 
-  const missingBio = !c.bio || !c.bio.trim();
-  const missingSpecs = !c.specialties || c.specialties.length === 0;
-  const missingCountry = !c.serve_global && (!c.countries_served || c.countries_served.length === 0);
-  const isIncomplete = missingBio || missingSpecs || missingCountry;
+  const profileGaps = getProfileGaps(c);
+  const gapLabel = profileGapLabels(profileGaps);
+  const profileIncomplete = profileGaps.length > 0;
 
   const licenseFlagged = looksImplausible(c.license_number);
   const inquiryStats = await getClinicianInquiryStats(c.id);
@@ -121,14 +121,14 @@ export default async function ClinicianDetailPage({ params, searchParams }: { pa
         </div>
         {error === "incomplete_profile" && (
           <div style={{ background: "rgba(244,63,94,0.1)", border: "1px solid rgba(244,63,94,0.35)", borderRadius: 8, padding: "12px 16px", marginBottom: 16, fontSize: 13, color: "#F43F5E" }}>
-            Can&apos;t approve — this profile is missing {[missingBio && "bio", missingSpecs && "specialties", missingCountry && "country/region"].filter(Boolean).join(", ")}.
+            Can&apos;t approve — this profile is missing {gapLabel}.
             Use &quot;Request more details&quot; below, or reject/pause instead.
           </div>
         )}
 
-        {isIncomplete && (
+        {profileIncomplete && (
           <div style={{ background: "rgba(245,158,11,0.1)", border: "1px solid rgba(245,158,11,0.3)", borderRadius: 8, padding: "12px 16px", marginBottom: 16, fontSize: 13, color: "#F59E0B" }}>
-            ⚠ Incomplete profile — missing {[missingBio && "bio", missingSpecs && "specialties", missingCountry && "country/region"].filter(Boolean).join(", ")}. This cannot be published until filled in.
+            ⚠ Incomplete profile — missing {gapLabel}. This cannot be published until filled in.
           </div>
         )}
 

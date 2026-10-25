@@ -32,6 +32,10 @@ export async function POST(req: NextRequest) {
       topic: inq.topic,
       inquiryDate: inq.created_at,
     });
+    await sb
+      .from("inquiries")
+      .update({ clinician_nudge_sent_at: new Date().toISOString() })
+      .eq("id", inquiry_id);
   } catch (e) {
     console.error("admin nudge email failed", e);
     return NextResponse.json({ error: "Email send failed" }, { status: 500 });

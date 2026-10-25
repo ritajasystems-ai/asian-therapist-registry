@@ -2,6 +2,7 @@
 import { useState, useCallback } from "react";
 import TurnstileWidget from "@/components/TurnstileWidget";
 import PasswordInput from "@/components/PasswordInput";
+import PhotoUpload from "@/components/PhotoUpload";
 import Link from "next/link";
 
 const ethnicities = ["Nepali","Indian","Sri Lankan","Pakistani","Bangladeshi","Chinese","Japanese","Korean","Filipino","Vietnamese","Thai","Indonesian","Malaysian","Singaporean","Other Asian"];
@@ -609,12 +610,10 @@ export default function ClinicianSignupPage() {
 
             {/* Photo + social links */}
             <div className="mb-5">
-              <div className="text-xs font-medium uppercase tracking-wider mb-2" style={{ color: "var(--text-secondary)" }}>Professional photo URL <span style={{ fontWeight: 400, textTransform: "none" }}>(optional — paste a direct image link)</span></div>
-              <input type="url" placeholder="https://…/your-photo.jpg"
-                value={photoUrl} onChange={e => setPhotoUrl(e.target.value)}
-                className="w-full border rounded-lg px-4 py-2.5 text-sm outline-none"
-                style={{ borderColor: "var(--border)", background: "var(--ground)", color: "var(--text-primary)" }} />
-              {photoUrl && <img src={photoUrl} alt="Preview" style={{ marginTop: 8, width: 64, height: 64, borderRadius: "50%", objectFit: "cover", border: "2px solid var(--teal-200)" }} />}
+              <div className="text-xs font-medium uppercase tracking-wider mb-2" style={{ color: "var(--text-secondary)" }}>
+                Professional photo <span style={{ fontWeight: 400, textTransform: "none" }}>(upload — required before verification)</span>
+              </div>
+              <PhotoUpload value={photoUrl} onChange={setPhotoUrl} />
             </div>
 
             <div className="mb-5">

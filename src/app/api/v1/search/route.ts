@@ -16,6 +16,7 @@ export async function GET(req: NextRequest) {
     .from("clinicians")
     .select("id, slug, full_name, clinician_type, bio, city, country, languages, specialties, fee_amount, fee_currency, accepting_patients, rating, review_count, session_formats")
     .eq("verification_status", "verified")
+    .is("deleted_at", null)
     .order("subscription_tier", { ascending: false })
     .limit(20);
 

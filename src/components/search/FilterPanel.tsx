@@ -1,10 +1,13 @@
 "use client";
 import { useRouter, useSearchParams } from "next/navigation";
+import { SEARCH_SPECIALTY_SUGGESTIONS } from "@/lib/search-specialties";
+import HelpWithFilterPills from "@/components/search/HelpWithFilterPills";
 
 type DbClinician = {
   country: string;
   languages: string[];
   ethnicity: string[];
+  specialties: string[];
 };
 
 export default function FilterPanel({ dbClinicians }: { dbClinicians: DbClinician[] | null }) {
@@ -16,11 +19,15 @@ export default function FilterPanel({ dbClinicians }: { dbClinicians: DbClinicia
   const countryFilter = searchParams.get("country") ?? "";
   const languageFilter = searchParams.get("language") ?? "";
   const ethnicityFilter = searchParams.get("ethnicity") ?? "";
+  const specialtyFilter = searchParams.get("specialty") ?? "";
 
   const rows = dbClinicians ?? [];
   const countries = Array.from(new Set(rows.map(c => c.country).filter(Boolean))).sort();
   const languages = Array.from(new Set(rows.flatMap(c => c.languages ?? []).filter(Boolean))).sort();
   const ethnicities = Array.from(new Set(rows.flatMap(c => c.ethnicity ?? []).filter(Boolean))).sort();
+  const specialtyOptions = Array.from(
+    new Set([...SEARCH_SPECIALTY_SUGGESTIONS, ...rows.flatMap((c) => c.specialties ?? [])]),
+  ).sort();
 
   function setParam(key: string, value: string | null) {
     const params = new URLSearchParams(searchParams.toString());
@@ -43,7 +50,7 @@ export default function FilterPanel({ dbClinicians }: { dbClinicians: DbClinicia
 
   return (
     <aside className="sticky rounded-2xl border overflow-hidden" style={{ top: 100, background: "var(--surface)", borderColor: "var(--border)" }}>
-      <div className="px-4 py-3 border-b text-xs font-medium tracking-widest uppercase" style={{ background: "var(--teal-50)", borderColor: "var(--border)", color: "var(--teal-500)" }}>
+      <div className="px-4 py-3 border-b text-xs font-medium tracking-widest uppercase" style={{ background: "var(--teal-50)", borderColor: "var(--border)", color: "var(--accent-fg)" }}>
         Refine results
       </div>
 
@@ -53,7 +60,7 @@ export default function FilterPanel({ dbClinicians }: { dbClinicians: DbClinicia
           <div className="text-xs font-medium uppercase tracking-wider mb-3" style={{ color: "var(--text-secondary)" }}>Country / region</div>
           <div className="flex flex-col gap-2 max-h-48 overflow-y-auto">
             {countries.map((c) => (
-              <label key={c} className="flex items-center gap-2 text-xs cursor-pointer" style={{ color: countryFilter === c ? "var(--teal-500)" : "var(--text-secondary)" }}>
+              <label key={c} className="flex items-center gap-2 text-xs cursor-pointer" style={{ color: countryFilter === c ? "var(--accent-emphasis)" : "var(--text-secondary)" }}>
                 <input type="checkbox" checked={countryFilter === c} onChange={() => toggleSingle("country", countryFilter, c)} className="w-3.5 h-3.5" style={{ accentColor: "var(--teal-500)" }} />
                 <span className={countryFilter === c ? "font-medium" : ""}>{c}</span>
               </label>
@@ -68,12 +75,24 @@ export default function FilterPanel({ dbClinicians }: { dbClinicians: DbClinicia
           <div className="text-xs font-medium uppercase tracking-wider mb-3" style={{ color: "var(--text-secondary)" }}>Language</div>
           <div className="flex flex-col gap-2 max-h-48 overflow-y-auto">
             {languages.map((l) => (
-              <label key={l} className="flex items-center gap-2 text-xs cursor-pointer" style={{ color: languageFilter === l ? "var(--teal-500)" : "var(--text-secondary)" }}>
+              <label key={l} className="flex items-center gap-2 text-xs cursor-pointer" style={{ color: languageFilter === l ? "var(--accent-emphasis)" : "var(--text-secondary)" }}>
                 <input type="checkbox" checked={languageFilter === l} onChange={() => toggleSingle("language", languageFilter, l)} className="w-3.5 h-3.5" style={{ accentColor: "var(--teal-500)" }} />
                 <span className={languageFilter === l ? "font-medium" : ""}>{l}</span>
               </label>
             ))}
           </div>
+        </div>
+      )}
+
+      {/* Specialty / issue */}
+      {specialtyOptions.length > 0 && (
+        <div className="px-4 py-4 border-b" style={{ borderColor: "var(--border)" }}>
+          <div className="text-xs font-medium uppercase tracking-wider mb-3" style={{ color: "var(--text-secondary)" }}>Help with</div>
+          <HelpWithFilterPills
+            options={specialtyOptions}
+            active={specialtyFilter}
+            onToggle={(s) => toggleSingle("specialty", specialtyFilter, s)}
+          />
         </div>
       )}
 
@@ -87,7 +106,7 @@ export default function FilterPanel({ dbClinicians }: { dbClinicians: DbClinicia
                 className="text-xs px-2.5 py-1 rounded-full border transition-colors"
                 style={ethnicityFilter === e
                   ? { background: "var(--teal-700)", borderColor: "var(--teal-700)", color: "white" }
-                  : { background: "rgba(46,139,154,0.12)", borderColor: "rgba(46,139,154,0.25)", color: "var(--text-primary)" }}>
+                  : { background: "var(--surface)", borderColor: "var(--border-strong)", color: "var(--text-primary)" }}>
                 {e}
               </button>
             ))}

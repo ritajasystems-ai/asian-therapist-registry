@@ -1,5 +1,24 @@
 import nodemailer from "nodemailer";
 
+/** Reserved / non-mail domains — skip sends to avoid SMTP bounces flooding GMAIL_USER. */
+const UNDELIVERABLE_DOMAINS = new Set([
+  "example.com",
+  "example.org",
+  "example.net",
+  "test",
+  "localhost",
+]);
+
+export function isDeliverableEmail(email: string): boolean {
+  const trimmed = email.trim().toLowerCase();
+  const at = trimmed.lastIndexOf("@");
+  if (at <= 0) return false;
+  const domain = trimmed.slice(at + 1);
+  if (UNDELIVERABLE_DOMAINS.has(domain)) return false;
+  if (domain.endsWith(".invalid") || domain.endsWith(".test") || domain.endsWith(".local")) return false;
+  return true;
+}
+
 function getTransport() {
   return nodemailer.createTransport({
     host: "smtp.gmail.com",
@@ -21,6 +40,10 @@ export async function sendEmail({
   subject: string;
   html: string;
 }) {
+  if (!isDeliverableEmail(to)) {
+    console.warn("[email] skipped undeliverable recipient:", to.replace(/(.{2}).*@/, "$1…@"));
+    return;
+  }
   const transport = getTransport();
   await transport.sendMail({
     from: `"AsianTherapist" <hello@asiantherapist.app>`,
