@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/site-metadata";
-import { ALL_POSTS, getSeriesNeighbours, FIRST_PRACTICE_SERIES } from "../posts";
+import { ALL_POSTS, getSeriesNeighbours, postIsoDate, FIRST_PRACTICE_SERIES } from "../posts";
 
 interface Props {
   params: Promise<{ slug: string }>;
@@ -26,7 +26,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     openGraph: {
       ...meta.openGraph,
       type: "article",
-      publishedTime: post.date,
+      publishedTime: postIsoDate(post),
       ...(post.updated ? { modifiedTime: post.updated } : {}),
       section: post.category,
     },
@@ -103,7 +103,7 @@ export default async function BlogPostPage({ params }: Props) {
             "@type": "BlogPosting",
             headline: post.title,
             description: post.excerpt,
-            datePublished: post.date,
+            datePublished: postIsoDate(post),
             ...(post.updated ? { dateModified: post.updated } : {}),
             author: {
               "@type": "Organization",

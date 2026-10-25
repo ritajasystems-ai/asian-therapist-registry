@@ -33,6 +33,23 @@ export function getSeriesPosts(all: BlogPost[] = ALL_POSTS): BlogPost[] {
     .sort((a, b) => (a.seriesOrder ?? 0) - (b.seriesOrder ?? 0));
 }
 
+/**
+ * Machine-readable publish timestamp for SEO/OG tags.
+ * `date` is display copy ("August 2026"), which is not valid ISO 8601 and
+ * gets ignored by crawlers — convert it to a real date, defaulting to the
+ * first of the month when only a month is given.
+ */
+export function postIsoDate(post: BlogPost): string {
+  const parsed = new Date(post.date);
+  if (!Number.isNaN(parsed.getTime())) return parsed.toISOString();
+  const monthYear = /^([A-Za-z]+)\s+(\d{4})$/.exec(post.date.trim());
+  if (monthYear) {
+    const fallback = new Date(`${monthYear[1]} 1, ${monthYear[2]}`);
+    if (!Number.isNaN(fallback.getTime())) return fallback.toISOString();
+  }
+  return new Date().toISOString();
+}
+
 export function getSeriesNeighbours(post: BlogPost) {
   if (post.series !== FIRST_PRACTICE_SERIES.id) return { prev: null, next: null, index: 0, total: 0 };
   const list = getSeriesPosts();
