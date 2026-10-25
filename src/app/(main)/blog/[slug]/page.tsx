@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/site-metadata";
 import { ALL_POSTS, getSeriesNeighbours, FIRST_PRACTICE_SERIES } from "../posts";
 
 interface Props {
@@ -15,15 +16,19 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const post = ALL_POSTS.find(p => p.slug === slug);
   if (!post) return { title: "AsianTherapist" };
-  return {
+  const meta = pageMetadata({
     title: `${post.title} | AsianTherapist Blog`,
     description: post.excerpt,
-    alternates: { canonical: `/blog/${post.slug}` },
+    pathname: `/blog/${post.slug}`,
+  });
+  return {
+    ...meta,
     openGraph: {
+      ...meta.openGraph,
       type: "article",
-      title: post.title,
-      description: post.excerpt,
-      url: `https://www.asiantherapist.app/blog/${post.slug}`,
+      publishedTime: post.date,
+      ...(post.updated ? { modifiedTime: post.updated } : {}),
+      section: post.category,
     },
   };
 }
