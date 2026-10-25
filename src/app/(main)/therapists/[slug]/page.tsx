@@ -16,6 +16,7 @@ import ClinicianAvatar from "@/components/ClinicianAvatar";
 import type { Metadata } from "next";
 import type { CSSProperties, ReactNode } from "react";
 import { clinicianProfileBreadcrumbJsonLd } from "@/lib/breadcrumb-jsonld";
+import { defaultOpenGraph, defaultTwitter, SITE_URL } from "@/lib/site-metadata";
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -31,12 +32,12 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       alternates: { canonical: `/therapists/${slug}` },
     };
   }
-  // clinician profile — fetch just the fields needed for title
+  // clinician profile — fetch just the fields needed for title + share image
   const sb = tryGetAdminSupabase();
   if (!sb) return { title: "AsianTherapist" };
   const { data: c } = await sb
     .from("clinicians")
-    .select("full_name, clinician_type, city, country, verification_status, deleted_at")
+    .select("full_name, clinician_type, city, country, specialties, languages, photo_url, verification_status, deleted_at")
     .eq("slug", slug)
     .single();
   if (!c || c.deleted_at || c.verification_status !== "verified") return { title: "AsianTherapist" };
@@ -44,10 +45,43 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const type = c.clinician_type
     ? c.clinician_type.charAt(0).toUpperCase() + c.clinician_type.slice(1)
     : "Therapist";
+  const title = `${c.full_name} — ${type}${location ? ` in ${location}` : ""} | AsianTherapist`;
+  const description = `Book a session with ${c.full_name}, a verified ${type.toLowerCase()} on AsianTherapist.`;
+  const pathname = `/therapists/${slug}`;
+
+  // Share the clinician's own photo so profile links preview the person,
+  // not the generic branded card. Only absolute https URLs are usable by
+  // crawlers; anything else falls back to the site-wide OG image.
+  const photoUrl = c.photo_url?.split("?")[0];
+  const shareablePhoto = photoUrl && /^https:\/\//i.test(photoUrl) ? photoUrl : null;
+
   return {
-    title: `${c.full_name} — ${type}${location ? ` in ${location}` : ""} | AsianTherapist`,
-    description: `Book a session with ${c.full_name}, a verified ${type.toLowerCase()} on AsianTherapist.`,
-    alternates: { canonical: `/therapists/${slug}` },
+    title,
+    description,
+    alternates: { canonical: pathname },
+    openGraph: {
+      ...defaultOpenGraph,
+      type: "profile",
+      title,
+      description,
+      url: `${SITE_URL}${pathname}`,
+      ...(shareablePhoto
+        ? {
+            images: [
+              {
+                url: shareablePhoto,
+                alt: `${c.full_name} — ${type}${location ? ` in ${location}` : ""}`,
+              },
+            ],
+          }
+        : {}),
+    },
+    twitter: {
+      ...defaultTwitter,
+      title,
+      description,
+      ...(shareablePhoto ? { images: [shareablePhoto] } : {}),
+    },
   };
 }
 
