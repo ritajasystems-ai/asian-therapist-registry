@@ -55,6 +55,7 @@ Thumbs.db
 
 # local scratch files (image crops, HTML dumps from debugging)
 tmp-*
+.git-commit-msg.txt
 
 # outreach contact lists — real people's emails, must never enter git history
 docs/CLINICIAN_OUTREACH_LIST_*.txt
