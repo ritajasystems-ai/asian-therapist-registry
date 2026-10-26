@@ -1,6 +1,7 @@
+import { Resend } from "resend";
 import nodemailer from "nodemailer";
 
-/** Reserved / non-mail domains — skip sends to avoid SMTP bounces flooding GMAIL_USER. */
+/** Reserved / non-mail domains — skip sends to avoid bounces flooding the provider. */
 const UNDELIVERABLE_DOMAINS = new Set([
   "example.com",
   "example.org",
@@ -19,7 +20,24 @@ export function isDeliverableEmail(email: string): boolean {
   return true;
 }
 
-function getTransport() {
+/**
+ * Sender identity. Must be an address on a domain verified in Resend
+ * (SPF + DKIM), otherwise the provider rejects or spam-files the message.
+ */
+const FROM_ADDRESS = process.env.EMAIL_FROM ?? "AsianTherapist <hello@asiantherapist.app>";
+
+/**
+ * Resend is the primary transport: it sends as hello@asiantherapist.app with
+ * a signature the receiving server can verify. Gmail SMTP is retained only as
+ * a fallback — it authenticates as a personal Gmail account and cannot send
+ * as the custom domain unless that address is a verified alias.
+ */
+function getResend(): Resend | null {
+  const key = process.env.RESEND_API_KEY;
+  return key ? new Resend(key) : null;
+}
+
+function getGmailTransport() {
   return nodemailer.createTransport({
     host: "smtp.gmail.com",
     port: 587,
@@ -35,21 +53,46 @@ export async function sendEmail({
   to,
   subject,
   html,
+  replyTo,
 }: {
   to: string;
   subject: string;
   html: string;
+  /** Where native replies should go, e.g. the patient's address on a clinician notification. */
+  replyTo?: string;
 }) {
   if (!isDeliverableEmail(to)) {
     console.warn("[email] skipped undeliverable recipient:", to.replace(/(.{2}).*@/, "$1…@"));
     return;
   }
-  const transport = getTransport();
+
+  const resend = getResend();
+  if (resend) {
+    const { error } = await resend.emails.send({
+      from: FROM_ADDRESS,
+      to,
+      subject,
+      html,
+      ...(replyTo ? { replyTo } : {}),
+    });
+    if (error) {
+      // Surface provider rejections (unverified domain, invalid recipient)
+      // instead of silently reporting success upstream.
+      throw new Error(`[email] resend rejected for ${to.replace(/(.{2}).*@/, "$1…@")}: ${error.message}`);
+    }
+    return;
+  }
+
+  // Fallback: Gmail SMTP. Only reliable when hello@asiantherapist.app is a
+  // verified "Send mail as" alias on the authenticated Google account.
+  console.warn("[email] RESEND_API_KEY not set — falling back to Gmail SMTP");
+  const transport = getGmailTransport();
   await transport.sendMail({
-    from: `"AsianTherapist" <hello@asiantherapist.app>`,
+    from: FROM_ADDRESS,
     to,
     subject,
     html,
+    ...(replyTo ? { replyTo } : {}),
   });
 }
 
@@ -92,6 +135,7 @@ export async function sendNewInquiryNotification({
   await sendEmail({
     to: clinicianEmail,
     subject: `New patient enquiry from ${patientName} — AsianTherapist`,
+    ...(patientEmail ? { replyTo: patientEmail } : {}),
     html: `<p>Hi ${clinicianName},</p>
 <p>You have a new enquiry from <strong>${patientName}</strong>${topic ? ` about <strong>${topic}</strong>` : ""}:</p>
 <blockquote style="border-left:3px solid #ccc;padding-left:12px;color:#555">${messageSnippet}</blockquote>
