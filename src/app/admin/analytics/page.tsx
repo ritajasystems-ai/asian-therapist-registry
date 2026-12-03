@@ -1,4 +1,6 @@
+import Link from "next/link";
 import { requireAdmin, getAdminSupabase } from "@/lib/admin-auth";
+import { getClinicianEnquiryByMonth } from "@/lib/enquiry-monthly";
 
 export const revalidate = 0;
 
@@ -74,17 +76,22 @@ function BarTable({ rows, total, accentColor = "#2E8B9A" }: { rows: [string, num
 
 export default async function AnalyticsPage() {
   await requireAdmin();
-  const d = await getData();
+  const [d, enquiry] = await Promise.all([getData(), getClinicianEnquiryByMonth(6)]);
 
-  const growth = d.lastWeek === 0 ? null : Math.round(((d.thisWeek - d.lastWeek) / d.lastWeek) * 100);
-  const growthColor = growth === null ? "#526070" : growth >= 0 ? "#10B981" : "#F43F5E";
-  const growthLabel = growth === null ? "—" : `${growth >= 0 ? "+" : ""}${growth}%`;
+  const currentMonth = enquiry.months[enquiry.months.length - 1];
+  const previousMonth = enquiry.months[enquiry.months.length - 2];
+  const platformThisMonth = enquiry.platformByMonth[currentMonth] ?? 0;
+  const platformPrevMonth = previousMonth ? enquiry.platformByMonth[previousMonth] ?? 0 : 0;
+  const platformMom =
+    previousMonth && platformPrevMonth > 0
+      ? Math.round(((platformThisMonth - platformPrevMonth) / platformPrevMonth) * 100)
+      : null;
 
   return (
     <>
       <div style={S.topbar}>
         <div style={{ fontSize: 15, fontWeight: 600, color: "#E8EDF3" }}>Analytics</div>
-        <div style={{ fontSize: 12, color: "#526070", marginTop: 2 }}>Clinician growth and distribution</div>
+        <div style={{ fontSize: 12, color: "#526070", marginTop: 2 }}>Clinician growth, distribution, and enquiry volume by month</div>
       </div>
 
       <div style={S.content}>
@@ -93,14 +100,93 @@ export default async function AnalyticsPage() {
           {[
             { label: "Total Clinicians", value: d.total, color: "#2E8B9A" },
             { label: "Signups This Week", value: d.thisWeek, color: "#10B981" },
-            { label: "Signups Last Week", value: d.lastWeek, color: "#8CA0B5" },
-            { label: "Week-over-Week", value: growthLabel, color: growthColor },
+            { label: "Enquiries this month", value: platformThisMonth, color: "#F59E0B" },
+            {
+              label: "Enquiries MoM",
+              value:
+                platformMom === null
+                  ? platformThisMonth > 0 && platformPrevMonth === 0
+                    ? "new"
+                    : "—"
+                  : `${platformMom >= 0 ? "+" : ""}${platformMom}%`,
+              color: platformMom === null ? "#526070" : platformMom >= 0 ? "#10B981" : "#F43F5E",
+            },
           ].map((s) => (
             <div key={s.label} style={{ ...S.card, marginBottom: 0, padding: "18px 20px", borderLeft: `3px solid ${s.color}` }}>
               <div style={{ fontSize: 12, color: "#8CA0B5", marginBottom: 8 }}>{s.label}</div>
               <div style={{ fontSize: 26, fontWeight: 700, color: s.color }}>{s.value}</div>
             </div>
           ))}
+        </div>
+
+        {/* Enquiry volume by clinician × month */}
+        <div id="enquiries" style={{ ...S.card, marginBottom: 24 }}>
+          <div style={S.cardHead}>
+            <div style={{ fontSize: 13, fontWeight: 600, color: "#E8EDF3" }}>Enquiries by clinician (last 6 months)</div>
+            <div style={{ fontSize: 11, color: "#526070", marginTop: 2 }}>
+              Patient enquiries per clinician. MoM compares this month vs last month — use this to see who is growing.
+            </div>
+          </div>
+          {enquiry.rows.length === 0 ? (
+            <div style={{ padding: 30, textAlign: "center", color: "#526070", fontSize: 13 }}>No enquiries in the last 6 months</div>
+          ) : (
+            <div style={{ overflowX: "auto" }}>
+              <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 720 }}>
+                <thead>
+                  <tr>
+                    <th style={{ textAlign: "left", fontSize: 11, fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase", color: "#526070", padding: "10px 16px", borderBottom: "1px solid #2E4055" }}>Clinician</th>
+                    {enquiry.monthLabels.map((label) => (
+                      <th key={label} style={{ textAlign: "right", fontSize: 11, fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase", color: "#526070", padding: "10px 12px", borderBottom: "1px solid #2E4055", whiteSpace: "nowrap" }}>{label}</th>
+                    ))}
+                    <th style={{ textAlign: "right", fontSize: 11, fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase", color: "#526070", padding: "10px 12px", borderBottom: "1px solid #2E4055" }}>Total</th>
+                    <th style={{ textAlign: "right", fontSize: 11, fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase", color: "#526070", padding: "10px 16px", borderBottom: "1px solid #2E4055" }}>MoM</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {enquiry.rows.map((row) => {
+                    const mom =
+                      row.momPct === null
+                        ? (row.months[currentMonth] || 0) > 0
+                          ? "new"
+                          : "—"
+                        : `${row.momPct >= 0 ? "+" : ""}${row.momPct}%`;
+                    const momColor =
+                      mom === "new" ? "#60A5FA" : mom === "—" ? "#526070" : row.momPct! >= 0 ? "#10B981" : "#F43F5E";
+                    return (
+                      <tr key={row.clinicianId}>
+                        <td style={{ padding: "10px 16px", borderBottom: "1px solid #243346", fontSize: 13 }}>
+                          <Link href={`/admin/clinicians/${row.clinicianId}`} style={{ color: "#E8EDF3", textDecoration: "none" }}>
+                            {row.name}
+                          </Link>
+                        </td>
+                        {enquiry.months.map((m) => (
+                          <td key={m} style={{ padding: "10px 12px", borderBottom: "1px solid #243346", fontSize: 13, textAlign: "right", color: (row.months[m] || 0) > 0 ? "#E8EDF3" : "#526070", fontWeight: m === currentMonth ? 700 : 400 }}>
+                            {row.months[m] || 0}
+                          </td>
+                        ))}
+                        <td style={{ padding: "10px 12px", borderBottom: "1px solid #243346", fontSize: 13, textAlign: "right", color: "#8CA0B5", fontWeight: 600 }}>{row.total}</td>
+                        <td style={{ padding: "10px 16px", borderBottom: "1px solid #243346", fontSize: 12, textAlign: "right", color: momColor, fontWeight: 600 }}>{mom}</td>
+                      </tr>
+                    );
+                  })}
+                  <tr>
+                    <td style={{ padding: "10px 16px", fontSize: 12, color: "#8CA0B5", fontWeight: 600 }}>Platform total</td>
+                    {enquiry.months.map((m) => (
+                      <td key={m} style={{ padding: "10px 12px", fontSize: 12, textAlign: "right", color: "#8CA0B5", fontWeight: 600 }}>
+                        {enquiry.platformByMonth[m] || 0}
+                      </td>
+                    ))}
+                    <td style={{ padding: "10px 12px", fontSize: 12, textAlign: "right", color: "#8CA0B5", fontWeight: 600 }}>
+                      {Object.values(enquiry.platformByMonth).reduce((a, b) => a + b, 0)}
+                    </td>
+                    <td style={{ padding: "10px 16px", fontSize: 12, textAlign: "right", color: platformMom === null ? "#526070" : platformMom >= 0 ? "#10B981" : "#F43F5E", fontWeight: 600 }}>
+                      {platformMom === null ? (platformThisMonth > 0 && platformPrevMonth === 0 ? "new" : "—") : `${platformMom >= 0 ? "+" : ""}${platformMom}%`}
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
 
         {/* Charts row */}

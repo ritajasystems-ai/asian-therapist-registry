@@ -64,6 +64,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       label: "Insights",
       items: [
         { href: "/admin/analytics", icon: "📊", label: "Analytics" },
+        { href: "/admin/analytics#enquiries", icon: "📈", label: "Enquiry growth" },
       ],
     },
     {
