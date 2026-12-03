@@ -44,10 +44,10 @@ function actionLabel(action: string): string {
     .replace(/^\w/, (c) => c.toUpperCase());
 }
 
-export default async function ClinicianDetailPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string }> }) {
+export default async function ClinicianDetailPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string; ok?: string }> }) {
   await requireAdmin();
   const { id } = await params;
-  const { error } = await searchParams;
+  const { error, ok } = await searchParams;
   const sb = getAdminSupabase();
 
   const { data: c } = await sb.from("clinicians")
@@ -119,16 +119,22 @@ export default async function ClinicianDetailPage({ params, searchParams }: { pa
           <span>⏳ Awaiting reply: <strong style={{ color: inquiryStats.notResponded > 0 ? "#F59E0B" : "#E8EDF3" }}>{inquiryStats.notResponded}</strong></span>
           <span>⚡ Median response: <strong style={{ color: "#E8EDF3" }}>{inquiryStats.medianResponseHours !== null ? formatResponseTime(inquiryStats.medianResponseHours) : "—"}</strong></span>
         </div>
+        {ok === "preapproved" && (
+          <div style={{ background: "rgba(16,185,129,0.1)", border: "1px solid rgba(16,185,129,0.35)", borderRadius: 8, padding: "12px 16px", marginBottom: 16, fontSize: 13, color: "#10B981" }}>
+            Credentials pre-approved. Profile stays private until required details are complete — then it publishes automatically.
+          </div>
+        )}
+
         {error === "incomplete_profile" && (
           <div style={{ background: "rgba(244,63,94,0.1)", border: "1px solid rgba(244,63,94,0.35)", borderRadius: 8, padding: "12px 16px", marginBottom: 16, fontSize: 13, color: "#F43F5E" }}>
-            Can&apos;t approve — this profile is missing {gapLabel}.
-            Use &quot;Request more details&quot; below, or reject/pause instead.
+            Can&apos;t approve yet — this profile is missing {gapLabel}.
+            Tick &quot;Allow incomplete&quot; below to publish now, or use &quot;Publish when complete&quot; / &quot;Request more details&quot;.
           </div>
         )}
 
         {profileIncomplete && (
           <div style={{ background: "rgba(245,158,11,0.1)", border: "1px solid rgba(245,158,11,0.3)", borderRadius: 8, padding: "12px 16px", marginBottom: 16, fontSize: 13, color: "#F59E0B" }}>
-            ⚠ Incomplete profile — missing {gapLabel}. This cannot be published until filled in.
+            ⚠ Incomplete profile — missing {gapLabel}. Admin can still approve with override, or pre-approve so it publishes the moment details are added.
           </div>
         )}
 
@@ -195,7 +201,27 @@ export default async function ClinicianDetailPage({ params, searchParams }: { pa
                 </div>
                 <button type="submit" style={S.btn("#2E8B9A", "#fff")}>Save changes</button>
               </div>
+              {profileIncomplete && (
+                <label style={{ display: "flex", alignItems: "flex-start", gap: 8, marginTop: 14, fontSize: 12, color: "#E8EDF3", cursor: "pointer" }}>
+                  <input type="checkbox" name="allow_incomplete" value="1" style={{ marginTop: 2 }} />
+                  <span>
+                    Allow incomplete — publish/verify even while missing {gapLabel}.
+                    Prefer &quot;Publish when complete&quot; below if you only want credentials approved for now.
+                  </span>
+                </label>
+              )}
             </form>
+
+            {profileIncomplete && c.verification_status === "pending" && (
+              <form action="/api/admin/verify" method="POST" style={{ marginTop: 14 }}>
+                <input type="hidden" name="id" value={c.id} />
+                <input type="hidden" name="action" value="preapprove" />
+                <input type="hidden" name="redirect_to" value={`/admin/clinicians/${c.id}`} />
+                <button type="submit" style={S.btn("rgba(16,185,129,0.15)", "#10B981")}>
+                  Publish when complete (pre-approve credentials)
+                </button>
+              </form>
+            )}
 
             <div style={{ borderTop: "1px solid #2E4055", marginTop: 18, paddingTop: 18, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20 }}>
               <div>

@@ -69,11 +69,11 @@ export default async function VerificationQueuePage() {
                   {c.clinician_type} · {[c.city, c.country].filter(Boolean).join(", ")} · Applied {new Date(c.created_at).toLocaleDateString()}
                 </div>
                 {gaps.length > 0 && (
-                  <div style={{ fontSize: 11, color: "#F59E0B", marginTop: 4 }}>⚠ Missing {gapLabel} — approval will be blocked until filled in</div>
+                  <div style={{ fontSize: 11, color: "#F59E0B", marginTop: 4 }}>⚠ Missing {gapLabel} — use override approve, or pre-approve to publish when complete</div>
                 )}
               </div>
               </div>
-              <div style={{ display: "flex", gap: 10 }}>
+              <div style={{ display: "flex", gap: 10, flexWrap: "wrap", justifyContent: "flex-end" }}>
                 <Link href={`/admin/clinicians/${c.id}`} style={{ color: "#8CA0B5", fontSize: 12, textDecoration: "none", alignSelf: "center", marginRight: 4 }}>Full review →</Link>
                 <form action={`/api/admin/verify`} method="POST" style={{ display: "inline" }}>
                   <input type="hidden" name="id" value={c.id} />
@@ -83,13 +83,25 @@ export default async function VerificationQueuePage() {
                     ✕ Reject
                   </button>
                 </form>
+                {gaps.length > 0 && (
+                  <form action={`/api/admin/verify`} method="POST" style={{ display: "inline" }}>
+                    <input type="hidden" name="id" value={c.id} />
+                    <input type="hidden" name="action" value="preapprove" />
+                    <input type="hidden" name="redirect_to" value="/admin/verification" />
+                    <button type="submit" title="Credentials OK — publish automatically when profile is complete"
+                      style={{ background: "rgba(16,185,129,0.12)", border: "1px solid rgba(16,185,129,0.3)", color: "#10B981", fontSize: 12, fontWeight: 600, padding: "8px 16px", borderRadius: 6, cursor: "pointer" }}>
+                      Publish when complete
+                    </button>
+                  </form>
+                )}
                 <form action={`/api/admin/verify`} method="POST" style={{ display: "inline" }}>
                   <input type="hidden" name="id" value={c.id} />
                   <input type="hidden" name="action" value="approve" />
                   <input type="hidden" name="redirect_to" value="/admin/verification" />
-                  <button type="submit" disabled={gaps.length > 0} title={gaps.length > 0 ? `Missing ${gapLabel}` : undefined}
-                    style={{ background: gaps.length > 0 ? "#334155" : "#10B981", border: "none", color: gaps.length > 0 ? "#64748B" : "#fff", fontSize: 12, fontWeight: 600, padding: "8px 16px", borderRadius: 6, cursor: gaps.length > 0 ? "not-allowed" : "pointer" }}>
-                    ✓ Approve
+                  {gaps.length > 0 && <input type="hidden" name="allow_incomplete" value="1" />}
+                  <button type="submit" title={gaps.length > 0 ? `Approve anyway despite missing ${gapLabel}` : undefined}
+                    style={{ background: "#10B981", border: "none", color: "#fff", fontSize: 12, fontWeight: 600, padding: "8px 16px", borderRadius: 6, cursor: "pointer" }}>
+                    {gaps.length > 0 ? "✓ Approve anyway" : "✓ Approve"}
                   </button>
                 </form>
               </div>

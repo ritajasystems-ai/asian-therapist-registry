@@ -13,6 +13,7 @@ export async function POST(req: NextRequest) {
   const id = formData.get("id") as string;
   const verification_status = formData.get("verification_status") as string;
   const subscription_tier = formData.get("subscription_tier") as string;
+  const allowIncomplete = formData.get("allow_incomplete") === "1" || formData.get("allow_incomplete") === "on";
 
   if (!id || !VALID_STATUSES.includes(verification_status as (typeof VALID_STATUSES)[number])) {
     return NextResponse.redirect(new URL("/admin/clinicians", req.url));
@@ -30,8 +31,9 @@ export async function POST(req: NextRequest) {
 
   // Don't let an incomplete profile get promoted to a paid tier either — it would
   // stay featured the moment it's later approved via a different path.
+  // Admin can still force-verify with allow_incomplete; paid tiers stay gated.
   const tierChanging = subscription_tier !== current.subscription_tier;
-  if (tierChanging && subscription_tier !== "free" && isIncomplete(current)) {
+  if (tierChanging && subscription_tier !== "free" && isIncomplete(current) && !allowIncomplete) {
     const url = new URL(`/admin/clinicians/${id}`, req.url);
     url.searchParams.set("error", "incomplete_profile");
     return NextResponse.redirect(url);
@@ -44,6 +46,7 @@ export async function POST(req: NextRequest) {
       newStatus: verification_status as "pending" | "verified" | "rejected" | "paused",
       reason: null,
       adminEmail,
+      allowIncomplete,
     });
     if (!result.ok && result.error === "incomplete_profile") {
       const url = new URL(`/admin/clinicians/${id}`, req.url);

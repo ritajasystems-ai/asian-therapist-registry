@@ -39,21 +39,22 @@ type StatusChangeResult =
 
 /**
  * Single entry point for changing a clinician's verification_status.
- * Guards against publishing an incomplete profile, clears the reason field that
- * no longer applies, writes an audit log, and always emails the clinician —
- * used by both the reason-based verify/pause/reject forms and the raw status dropdown
- * so no path can silently change status without notifying anyone.
+ * Guards against publishing an incomplete profile unless allowIncomplete is set
+ * (admin override). Always emails the clinician on verified/rejected/paused.
  */
 export async function applyVerificationStatusChange({
   id,
   newStatus,
   reason,
   adminEmail,
+  allowIncomplete = false,
 }: {
   id: string;
   newStatus: "pending" | "verified" | "rejected" | "paused";
   reason: string | null;
   adminEmail: string;
+  /** Admin override: approve/publish even when bio/photo/etc. are still missing. */
+  allowIncomplete?: boolean;
 }): Promise<StatusChangeResult> {
   const sb = getAdminSupabase();
 
@@ -65,7 +66,8 @@ export async function applyVerificationStatusChange({
 
   if (!clinician) return { ok: false, error: "not_found" };
 
-  if (newStatus === "verified" && isIncomplete(clinician)) {
+  const incomplete = isIncomplete(clinician);
+  if (newStatus === "verified" && incomplete && !allowIncomplete) {
     return { ok: false, error: "incomplete_profile" };
   }
 
@@ -89,11 +91,27 @@ export async function applyVerificationStatusChange({
     await sb.from("clinicians").update({ details_requested_at: null }).eq("id", id);
   } catch { /* pre-migration — skip */ }
 
+  // Incomplete admin approve: remember pre-approval so if they were left pending
+  // via the "publish when complete" path, completion can auto-verify. When force-
+  // verified incomplete, also stamp preapproval for audit clarity.
+  if (newStatus === "verified") {
+    try {
+      await sb
+        .from("clinicians")
+        .update({ admin_preapproved_at: incomplete ? new Date().toISOString() : null })
+        .eq("id", id);
+    } catch { /* pre-migration — skip */ }
+  } else if (newStatus === "rejected" || newStatus === "paused") {
+    try {
+      await sb.from("clinicians").update({ admin_preapproved_at: null }).eq("id", id);
+    } catch { /* pre-migration — skip */ }
+  }
+
   await sb.from("audit_log").insert({
     admin_email: adminEmail,
     action: `clinician_${newStatus}`,
     target_id: id,
-    payload: { newStatus, reason },
+    payload: { newStatus, reason, allowIncomplete: allowIncomplete || undefined, incomplete },
   });
 
   if (clinician.email) {
@@ -104,6 +122,7 @@ export async function applyVerificationStatusChange({
           subject: "Your AsianTherapist profile is now verified ✓",
           html: `<p>Hi ${clinician.full_name ?? "there"},</p>
 <p>Great news — your license has been verified and your profile is now <strong>live</strong> on AsianTherapist. Patients can now find and contact you.</p>
+${incomplete ? "<p><strong>Please add your remaining profile details</strong> (for example a professional photo) as soon as you can — this helps patients trust and choose you.</p>" : ""}
 <p><a href="https://asiantherapist.app/therapists/${clinician.slug}" style="background:#1B4F5C;color:#fff;padding:10px 20px;border-radius:6px;text-decoration:none;display:inline-block;margin-top:8px">View my profile</a></p>
 <p>You can manage your inquiries, update your profile, and track reviews from your <a href="https://asiantherapist.app/dashboard/clinician">dashboard</a>.</p>
 <p>Thank you for joining AsianTherapist — we&rsquo;re glad to have you.</p>
@@ -130,4 +149,70 @@ export async function applyVerificationStatusChange({
   }
 
   return { ok: true };
+}
+
+/**
+ * Mark credentials as admin-approved while leaving status pending.
+ * When the clinician later completes required fields, publishImmediatelyIfReady
+ * will verify them automatically.
+ */
+export async function markAdminPreapproved({
+  id,
+  adminEmail,
+}: {
+  id: string;
+  adminEmail: string;
+}): Promise<{ ok: true } | { ok: false; error: "not_found" }> {
+  const sb = getAdminSupabase();
+  const { data: clinician } = await sb
+    .from("clinicians")
+    .select("id, verification_status")
+    .eq("id", id)
+    .single();
+  if (!clinician) return { ok: false, error: "not_found" };
+
+  try {
+    await sb
+      .from("clinicians")
+      .update({ admin_preapproved_at: new Date().toISOString(), details_requested_at: null })
+      .eq("id", id);
+  } catch {
+    await sb.from("clinicians").update({ details_requested_at: null }).eq("id", id);
+  }
+
+  await sb.from("audit_log").insert({
+    admin_email: adminEmail,
+    action: "clinician_preapproved",
+    target_id: id,
+    payload: { note: "Credentials approved; will publish automatically when profile is complete" },
+  });
+
+  return { ok: true };
+}
+
+/**
+ * If the clinician is pending, pre-approved by admin, and now complete → verify instantly.
+ * Returns whether a publish happened.
+ */
+export async function publishImmediatelyIfReady(clinicianId: string): Promise<boolean> {
+  const sb = getAdminSupabase();
+  const { data: c } = await sb
+    .from("clinicians")
+    .select("id, verification_status, bio, specialties, countries_served, serve_global, photo_url, admin_preapproved_at, deleted_at")
+    .eq("id", clinicianId)
+    .single();
+
+  if (!c || c.deleted_at) return false;
+  if (c.verification_status !== "pending") return false;
+  if (!(c as { admin_preapproved_at?: string | null }).admin_preapproved_at) return false;
+  if (isIncomplete(c)) return false;
+
+  const result = await applyVerificationStatusChange({
+    id: clinicianId,
+    newStatus: "verified",
+    reason: null,
+    adminEmail: "system:auto-publish",
+    allowIncomplete: false,
+  });
+  return result.ok;
 }

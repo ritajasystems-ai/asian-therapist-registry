@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getAdminSupabase } from "@/lib/admin-auth";
 import { getSignupSessionUser } from "@/lib/signup-auth";
 import { normalizePhotoBuffer, sniffImageFormat } from "@/lib/photo-normalize";
+import { publishImmediatelyIfReady } from "@/lib/clinician-status";
 
 const MAX_BYTES = 5 * 1024 * 1024;
 
@@ -81,5 +82,12 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: updateError.message }, { status: 500 });
   }
 
-  return NextResponse.json({ ok: true, photo_url });
+  let published = false;
+  try {
+    published = await publishImmediatelyIfReady(clinician.id);
+  } catch (e) {
+    console.error("auto-publish after photo upload failed:", e);
+  }
+
+  return NextResponse.json({ ok: true, photo_url, published });
 }

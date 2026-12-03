@@ -3,6 +3,7 @@ import { getAdminSupabase } from "@/lib/admin-auth";
 import { getSignupSessionUser } from "@/lib/signup-auth";
 import { normalizeProfilePhotoUrl, profilePhotoValidationError } from "@/lib/clinician-avatar";
 import { isSupabaseClinicianPhotoUrl, mirrorClinicianPhotoToStorage } from "@/lib/photo-mirror";
+import { publishImmediatelyIfReady } from "@/lib/clinician-status";
 
 export async function GET(req: NextRequest) {
   const user = await getSignupSessionUser(req);
@@ -93,5 +94,14 @@ export async function PATCH(req: NextRequest) {
     .eq("email", user.email);
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-  return NextResponse.json({ ok: true });
+
+  // Admin already green-lit credentials → go live the moment the profile is complete.
+  let published = false;
+  try {
+    published = await publishImmediatelyIfReady(current.id);
+  } catch (e) {
+    console.error("auto-publish after profile update failed:", e);
+  }
+
+  return NextResponse.json({ ok: true, published });
 }
