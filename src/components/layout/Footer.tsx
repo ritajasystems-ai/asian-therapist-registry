@@ -3,7 +3,7 @@ import Link from "next/link";
 const patientLinks: [string, string][] = [
   ["Find a therapist", "/therapists"],
   ["How it works", "/about#how-it-works"],
-  ["Crisis resources", "/blog/mental-health-crisis-resources-asia"],
+  ["Crisis resources", "/start"],
   ["FAQ", "/about#faq"],
 ];
 

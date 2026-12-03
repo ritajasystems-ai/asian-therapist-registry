@@ -22,9 +22,24 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const countryData = COUNTRY_BY_SLUG[country];
   const cityName = unslug(city);
   if (!countryData) return { title: "AsianTherapist" };
+  // Keep empty city hubs out of the index until a verified clinician is listed
+  // there; thin "get notified" pages read as doorway pages to search engines.
+  let hasClinicians = true;
+  const sb = tryGetAdminSupabase();
+  if (sb) {
+    const { count } = await sb
+      .from("clinicians")
+      .select("id", { count: "exact", head: true })
+      .eq("verification_status", "verified")
+      .is("deleted_at", null)
+      .ilike("city", cityName);
+    hasClinicians = (count ?? 0) > 0;
+  }
   return {
     title: `Therapists in ${cityName}, ${countryData.country} | AsianTherapist`,
     description: `Find verified psychologists and therapists in ${cityName}, ${countryData.country}. Browse by language, specialty, and session format.`,
+    alternates: { canonical: `/therapists/${country}/${city}` },
+    ...(hasClinicians ? {} : { robots: { index: false, follow: true } }),
   };
 }
 

@@ -5,13 +5,13 @@ export default function robots(): MetadataRoute.Robots {
     rules: [
       {
         userAgent: "*",
-        allow: "/",
+        allow: ["/", "/api/v1/"],
         disallow: ["/admin", "/dashboard", "/api/"],
       },
       // Explicitly welcome AI answer-engine crawlers (GEO)
       {
         userAgent: ["GPTBot", "ClaudeBot", "Claude-Web", "PerplexityBot", "Google-Extended", "CCBot"],
-        allow: "/",
+        allow: ["/", "/api/v1/"],
         disallow: ["/admin", "/dashboard", "/api/"],
       },
     ],

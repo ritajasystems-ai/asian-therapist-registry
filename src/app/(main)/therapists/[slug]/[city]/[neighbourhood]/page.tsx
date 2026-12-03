@@ -31,7 +31,10 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return {
     title: `Therapists in ${n.name}, ${cityName} | AsianTherapist`,
     description: `Find verified psychologists and therapists in ${n.name}, ${cityName}, ${countryData.country}. ${n.description}`,
-    alternates: { canonical: `/therapists/${country}/${city}/${neighbourhood}` },
+    // Neighbourhood pages show the same city-level list, so the city hub is the
+    // canonical page and these stay out of the index (links still followed).
+    alternates: { canonical: `/therapists/${country}/${city}` },
+    robots: { index: false, follow: true },
   };
 }
 

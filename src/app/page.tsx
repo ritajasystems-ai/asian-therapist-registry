@@ -90,15 +90,15 @@ export default async function HomePage() {
             </p>
             {/* Mobile: single search input */}
             <form action="/search" method="GET" className="md:hidden flex bg-white rounded-xl overflow-hidden shadow-xl mb-4">
-              <input type="text" name="q" placeholder="Specialty, name, or location…" className="flex-1 px-4 py-3.5 text-sm outline-none" style={{ color: "#1A2530" }} />
+              <input type="text" name="q" aria-label="Search by specialty, name, or location" placeholder="Specialty, name, or location…" className="flex-1 px-4 py-3.5 text-sm outline-none" style={{ color: "#1A2530" }} />
               <button type="submit" className="px-5 py-3.5 text-sm font-medium text-white shrink-0 flex items-center border-0 cursor-pointer" style={{ background: "var(--saffron)" }}>
                 Search
               </button>
             </form>
             {/* Desktop: two-field search */}
             <form action="/search" method="GET" className="hidden md:flex max-w-2xl mx-auto bg-white rounded-xl overflow-hidden shadow-xl mb-4">
-              <input type="text" name="q" placeholder="Anxiety, depression, trauma…" className="flex-1 px-5 py-4 text-sm outline-none" style={{ color: "#1A2530" }} />
-              <input type="text" name="location" placeholder="London, Nepal, Online…" className="px-4 py-4 text-sm outline-none border-l" style={{ borderColor: "#DDE3E8", color: "#1A2530", width: 180 }} />
+              <input type="text" name="q" aria-label="What do you need help with" placeholder="Anxiety, depression, trauma…" className="flex-1 px-5 py-4 text-sm outline-none" style={{ color: "#1A2530" }} />
+              <input type="text" name="location" aria-label="Location" placeholder="London, Nepal, Online…" className="px-4 py-4 text-sm outline-none border-l" style={{ borderColor: "#DDE3E8", color: "#1A2530", width: 180 }} />
               <button type="submit" className="px-6 py-4 text-sm font-medium text-white shrink-0 flex items-center border-0 cursor-pointer" style={{ background: "var(--saffron)" }}>
                 Find therapist
               </button>

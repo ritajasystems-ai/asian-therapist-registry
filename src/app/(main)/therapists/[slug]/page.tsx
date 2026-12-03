@@ -41,7 +41,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     .eq("slug", slug)
     .single();
   if (!c || c.deleted_at || c.verification_status !== "verified") return { title: "AsianTherapist" };
-  const location = [c.city, c.country].filter(Boolean).join(", ");
+  // "Global" is a placeholder for online-only clinicians, not a place.
+  const location = [c.city, c.country].filter((v) => v && v.trim().toLowerCase() !== "global").join(", ");
   const type = c.clinician_type
     ? c.clinician_type.charAt(0).toUpperCase() + c.clinician_type.slice(1)
     : "Therapist";
@@ -311,7 +312,8 @@ export default async function SlugPage({ params }: PageProps) {
     c.availability_to ?? ""
   );
 
-  const locationStr = [c.city, c.country].filter(Boolean).join(", ");
+  const locationStr = [c.city, c.country].filter((v) => v && v.trim().toLowerCase() !== "global").join(", ");
+  const isOnlineOnly = !locationStr;
 
   const credentialParts = [
     c.degree,
@@ -347,17 +349,26 @@ export default async function SlugPage({ params }: PageProps) {
     city: c.city,
     country: c.country,
   });
+  // Physician means a medical doctor; only psychiatrists qualify. Psychologists
+  // and counsellors are described as a ProfessionalService (Organization).
+  const isPsychiatrist = (c.clinician_type ?? "").toLowerCase() === "psychiatrist";
+  const langs = (c.languages ?? []).filter(Boolean);
   const physicianJsonLd = {
     "@context": "https://schema.org",
-    "@type": "Physician",
+    "@type": isPsychiatrist ? "Physician" : "ProfessionalService",
     "@id": `${siteBase}/therapists/${c.slug}`,
     name: c.full_name,
     url: `${siteBase}/therapists/${c.slug}`,
     ...(c.photo_url ? { image: c.photo_url.split("?")[0] } : {}),
     description: c.bio,
-    medicalSpecialty: c.specialties,
-    availableLanguage: c.languages,
-    ...(locationStr ? { address: { "@type": "PostalAddress", addressLocality: locationStr } } : {}),
+    ...(isPsychiatrist
+      ? { medicalSpecialty: c.specialties }
+      : { knowsAbout: c.specialties }),
+    ...(langs.length ? { knowsLanguage: langs } : {}),
+    ...(locationStr
+      ? { address: { "@type": "PostalAddress", addressLocality: c.city ?? undefined, addressCountry: c.country && c.country.toLowerCase() !== "global" ? c.country : undefined } }
+      : {}),
+    ...(isOnlineOnly ? { areaServed: "Worldwide (online)" } : {}),
     ...(feeStr ? { priceRange: feeStr } : {}),
     ...(aggRating && reviewCount > 0
       ? { aggregateRating: { "@type": "AggregateRating", ratingValue: aggRating, reviewCount } }

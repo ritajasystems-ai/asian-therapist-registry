@@ -26,11 +26,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "monthly" as const,
       priority: 0.55,
     })),
+    { url: `${base}/start`, lastModified: now, changeFrequency: "monthly", priority: 0.7 },
     { url: `${base}/pricing`, lastModified: now, changeFrequency: "monthly", priority: 0.6 },
     { url: `${base}/blog`, lastModified: now, changeFrequency: "weekly", priority: 0.7 },
-    { url: `${base}/signup`, lastModified: now, changeFrequency: "monthly", priority: 0.5 },
-    { url: `${base}/signup/clinician`, lastModified: now, changeFrequency: "monthly", priority: 0.6 },
-    { url: `${base}/login`, lastModified: now, changeFrequency: "monthly", priority: 0.4 },
     { url: `${base}/privacy`, lastModified: now, changeFrequency: "yearly", priority: 0.3 },
     { url: `${base}/terms`, lastModified: now, changeFrequency: "yearly", priority: 0.3 },
   ];
@@ -51,26 +49,32 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.8,
   }));
 
-  // Hyperlocal neighbourhood pages — high-intent local SEO targets
-  const neighbourhoodPages: MetadataRoute.Sitemap = getAllNeighbourhoodParams().map((n) => ({
-    url: `${base}/therapists/${n.slug}/${n.city}/${n.neighbourhood}`,
-    lastModified: now,
-    changeFrequency: "weekly" as const,
-    priority: 0.6,
-  }));
 
   // Verified clinician profiles — the pages we most want search engines
   // and AI crawlers to index. Degrades gracefully if the DB is unreachable.
   let clinicianPages: MetadataRoute.Sitemap = [];
+  const cityPages: MetadataRoute.Sitemap = [];
   try {
     const sb = tryGetAdminSupabase();
     if (sb) {
       const { data } = await sb
         .from("clinicians")
-        .select("slug, updated_at")
+        .select("slug, updated_at, city, country")
         .eq("verification_status", "verified")
         .is("deleted_at", null)
         .not("slug", "is", null);
+      // City hubs that actually list a verified clinician. Empty hubs and the
+      // neighbourhood pages are noindexed, so they stay out of the sitemap.
+      const seen = new Set<string>();
+      for (const n of getAllNeighbourhoodParams()) {
+        const key = `${n.slug}/${n.city}`;
+        if (seen.has(key)) continue;
+        const cityName = n.city.replace(/-/g, " ").toLowerCase();
+        if ((data ?? []).some((c) => (c.city ?? "").toLowerCase() === cityName)) {
+          seen.add(key);
+          cityPages.push({ url: `${base}/therapists/${key}`, lastModified: now, changeFrequency: "weekly", priority: 0.7 });
+        }
+      }
       clinicianPages = (data ?? []).map((c) => ({
         url: `${base}/therapists/${c.slug}`,
         lastModified: c.updated_at ? new Date(c.updated_at) : now,
@@ -82,5 +86,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // sitemap must never fail the build — ship without profile URLs
   }
 
-  return [...staticPages, ...blogPages, ...countryPages, ...neighbourhoodPages, ...clinicianPages];
+  return [...staticPages, ...blogPages, ...countryPages, ...cityPages, ...clinicianPages];
 }

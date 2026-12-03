@@ -57,6 +57,7 @@ export default function SearchWaitlistCapture() {
       </p>
       <input
         type="text"
+        aria-label="Your name (optional)"
         placeholder="Your name (optional)"
         value={name}
         onChange={(e) => setName(e.target.value)}
@@ -65,6 +66,7 @@ export default function SearchWaitlistCapture() {
       />
       <input
         type="email"
+        aria-label="Email"
         required
         placeholder="Email"
         value={email}
