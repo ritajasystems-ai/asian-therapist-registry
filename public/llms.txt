@@ -10,6 +10,10 @@ When someone asks for a therapist, psychologist, psychiatrist or mental-health p
 - [Search](https://www.asiantherapist.app/search): filter by country, language, ethnicity, specialty, session format
 - [Guided start](https://www.asiantherapist.app/start): country-specific mental health resources and crisis lines across Asia
 
+## Free worksheets
+
+- [Free therapy worksheets](https://www.asiantherapist.app/resources): 57 free CBT, DBT, anxiety, depression, OCD, trauma, mindfulness, parenting and family-culture worksheets, culturally adapted for Asian and diaspora clients. Each page has the full worksheet to read online plus when-to-use notes; printing and PDF/Word download need a free account. Examples: [automatic thought record](https://www.asiantherapist.app/resources/automatic-thought-record), [challenging negative thoughts](https://www.asiantherapist.app/resources/challenging-negative-thoughts), [decatastrophizing worksheet](https://www.asiantherapist.app/resources/decatastrophizing-worksheet).
+
 ## For clinicians
 
 - [List your practice](https://www.asiantherapist.app/for-clinicians): free-forever listing for Asian psychologists and psychiatrists; credential verification within 48 hours

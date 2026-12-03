@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/site-metadata";
+import { resourcesForText } from "@/lib/resources/seo";
 import { ALL_POSTS, getSeriesNeighbours, postIsoDate, FIRST_PRACTICE_SERIES } from "../posts";
 
 interface Props {
@@ -224,6 +225,27 @@ export default async function BlogPostPage({ params }: Props) {
           </Link>
         </div>
       )}
+
+      {/* Free worksheets matched to this post's topic */}
+      {(() => {
+        const sheets = resourcesForText(`${post.title} ${post.slug.replace(/-/g, " ")} ${post.excerpt ?? ""}`);
+        if (!sheets.length) return null;
+        return (
+          <div style={{ border: "1px solid #DDE3E8", borderRadius: 12, padding: 20, marginBottom: 40 }}>
+            <div style={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.08em", color: "#718096", marginBottom: 12 }}>
+              Free worksheets for this topic
+            </div>
+            <ul style={{ margin: 0, paddingLeft: 18 }}>
+              {sheets.map((r) => (
+                <li key={r.slug} style={{ marginBottom: 6 }}>
+                  <Link href={`/resources/${r.slug}`} style={{ color: "#2E7D8E" }}>{r.title}</Link>
+                  <span style={{ color: "#718096", fontSize: 13 }}> — {r.excerpt}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        );
+      })()}
 
       {/* Related posts */}
       {others.length > 0 && (

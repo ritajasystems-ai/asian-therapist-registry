@@ -16,6 +16,7 @@ import {
 } from "@/lib/resources/manifest";
 import { getRelatedResources } from "@/lib/resources/related";
 import { RESOURCE_USAGE } from "@/lib/resources/usage";
+import { resourceJsonLd, resourceSeoDescription, resourceSeoTitle } from "@/lib/resources/seo";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -27,9 +28,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const r = getResourceBySlug(slug);
   if (!r) return { title: "Resource — AsianTherapist" };
+  const title = resourceSeoTitle(r);
+  const description = resourceSeoDescription(r);
   return {
-    title: `${r.title} — Resource Library | AsianTherapist`,
-    description: r.excerpt,
+    title,
+    description,
+    alternates: { canonical: `/resources/${r.slug}` },
+    openGraph: { title, description, url: `/resources/${r.slug}`, type: "article" },
   };
 }
 
@@ -74,6 +79,10 @@ export default async function ResourceDetailPage({ params }: Props) {
       previewContent={previewContent}
     >
     <main className="max-w-4xl mx-auto px-6 py-10 pb-20">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(resourceJsonLd(resource, RESOURCE_USAGE[slug]?.whenToUse)) }}
+      />
       <Link href="/resources" className="resource-no-print text-sm no-underline mb-6 inline-block" style={{ color: "var(--link)" }}>
         ← All resources
       </Link>

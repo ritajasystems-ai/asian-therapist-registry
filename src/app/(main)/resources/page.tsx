@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
+import { resourcesHubJsonLd } from "@/lib/resources/seo";
 import ResourceWorksheetPreview from "@/components/resources/ResourceWorksheetPreview";
 import {
   CATEGORY_LABELS,
@@ -10,9 +11,10 @@ import {
 } from "@/lib/resources/manifest";
 
 export const metadata: Metadata = {
-  title: "Clinician Resource Library — Worksheets & Practice Tools | AsianTherapist",
+  title: "Free Therapy Worksheets (CBT, DBT, Anxiety) | AsianTherapist",
   description:
-    "CBT, DBT, OCD, phobia, and depression worksheets plus practice templates for Asian and diaspora clinicians. Free account to print or download PDF and Word.",
+    "57 free CBT, DBT, anxiety, depression, OCD and trauma worksheets, culturally adapted for Asian and diaspora clients. Read free online; print as PDF or Word.",
+  alternates: { canonical: "/resources" },
 };
 
 const TIER_TABS: { id: ResourceTier | "all"; label: string }[] = [
@@ -54,6 +56,7 @@ export default async function ResourcesHubPage({
 
   return (
     <main>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(resourcesHubJsonLd()) }} />
       <section style={{ background: "var(--teal-700)" }} className="py-16 px-6 text-center">
         <div className="max-w-3xl mx-auto">
           <p className="text-xs font-medium tracking-widest uppercase mb-4" style={{ color: "rgba(255,255,255,0.65)" }}>
