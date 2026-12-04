@@ -3,6 +3,8 @@ import Link from "next/link";
 import { useState } from "react";
 import type { CountryData } from "@/lib/countries";
 import PracticeRoomBanner from "@/components/PracticeRoomBanner";
+import OnlineClinicianGrid from "@/components/OnlineClinicianGrid";
+import type { OnlineClinician } from "@/lib/online-clinicians";
 
 const PRACTICE_ROOM_COUNTRIES = ["nepal", "india"];
 
@@ -29,13 +31,14 @@ interface Clinician {
 interface Props {
   country: CountryData;
   clinicians: Clinician[];
+  onlineClinicians: OnlineClinician[];
 }
 
 function initials(name: string) {
   return name.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join("");
 }
 
-export default function CountryPage({ country, clinicians }: Props) {
+export default function CountryPage({ country, clinicians, onlineClinicians }: Props) {
   const [waitlistEmail, setWaitlistEmail] = useState("");
   const [waitlistName, setWaitlistName] = useState("");
   const [submitted, setSubmitted] = useState(false);
@@ -125,6 +128,9 @@ export default function CountryPage({ country, clinicians }: Props) {
               <div style={{ fontSize: 20, fontFamily: "Georgia, serif", color: "#1B4F5C", fontWeight: 400 }}>
                 {clinicians.length} <span style={{ fontSize: 13, fontFamily: "system-ui", color: "#718096" }}>verified</span>
               </div>
+              {onlineClinicians.length > 0 && (
+                <div style={{ fontSize: 12, color: "#718096", marginTop: 2 }}>+ {onlineClinicians.length} online</div>
+              )}
             </div>
           </div>
         </div>
@@ -170,6 +176,8 @@ export default function CountryPage({ country, clinicians }: Props) {
           </div>
         </div>
       ) : null}
+
+      <OnlineClinicianGrid clinicians={onlineClinicians} placeName={country.country} hasLocal={hasClinicains} />
 
       {/* Waitlist */}
       <div style={{ background: "#F8F5F0", border: "1px solid #E2E8F0", borderRadius: 16, padding: "32px 36px" }}>

@@ -3,6 +3,8 @@ import Link from "next/link";
 import { COUNTRY_BY_SLUG } from "@/lib/countries";
 import { getNeighbourhoods } from "@/lib/neighbourhoods";
 import { tryGetAdminSupabase } from "@/lib/admin-auth";
+import { getOnlineClinicians } from "@/lib/online-clinicians";
+import OnlineClinicianGrid from "@/components/OnlineClinicianGrid";
 import type { Metadata } from "next";
 
 interface PageProps {
@@ -67,6 +69,9 @@ export default async function CityPage({ params }: PageProps) {
     .limit(30);
 
   const list = clinicians ?? [];
+  // Online clinicians who serve this country, so an empty city is not a dead end.
+  // Indexing is unchanged: the page stays noindex until a local listing exists.
+  const online = await getOnlineClinicians(sb, country.country, list.map((c) => c.id));
 
   return (
     <div style={{ maxWidth: 1100, margin: "0 auto", padding: "40px 24px 80px" }}>
@@ -135,6 +140,8 @@ export default async function CityPage({ params }: PageProps) {
           </div>
         </div>
       )}
+
+      <OnlineClinicianGrid clinicians={online} placeName={cityName} hasLocal={list.length > 0} />
 
       {/* Neighbourhood links */}
       {neighbourhoods.length > 0 && (

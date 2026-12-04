@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { COUNTRY_BY_SLUG } from "@/lib/countries";
 import { getClinicianInquiryStats, formatResponseTime } from "@/lib/inquiry-stats";
 import CountryPage from "./CountryPage";
+import { getOnlineClinicians } from "@/lib/online-clinicians";
 import ProfileBreadcrumbs from "@/components/profile/ProfileBreadcrumbs";
 import ProfileSectionNav from "@/components/profile/ProfileSectionNav";
 import ProfileHeroActions from "@/components/profile/ProfileHeroActions";
@@ -168,7 +169,7 @@ export default async function SlugPage({ params }: PageProps) {
   const country = COUNTRY_BY_SLUG[slug];
   if (country) {
     const sb = tryGetAdminSupabase();
-    if (!sb) return <CountryPage country={country} clinicians={[]} />;
+    if (!sb) return <CountryPage country={country} clinicians={[]} onlineClinicians={[]} />;
     const { data: clinicians } = await sb
       .from("clinicians")
       .select("id, slug, full_name, clinician_type, bio, city, country, languages, specialties, session_formats, fee_amount, fee_currency, accepting_patients, subscription_tier, verification_status, rating, review_count")
@@ -180,6 +181,7 @@ export default async function SlugPage({ params }: PageProps) {
 
     const base = "https://www.asiantherapist.app";
     const list = clinicians ?? [];
+    const online = await getOnlineClinicians(sb, country.country, list.map((c) => c.id));
     const countryJsonLd = [
       {
         "@context": "https://schema.org",
@@ -195,6 +197,19 @@ export default async function SlugPage({ params }: PageProps) {
             "@type": "ItemList",
             name: `Therapists & Psychologists in ${country.country}`,
             itemListElement: list.map((cl, i) => ({
+              "@type": "ListItem",
+              position: i + 1,
+              url: `${base}/therapists/${cl.slug}`,
+              name: cl.full_name,
+            })),
+          }]
+        : []),
+      ...(online.length > 0
+        ? [{
+            "@context": "https://schema.org",
+            "@type": "ItemList",
+            name: `Online therapists who see clients in ${country.country}`,
+            itemListElement: online.map((cl, i) => ({
               "@type": "ListItem",
               position: i + 1,
               url: `${base}/therapists/${cl.slug}`,
@@ -237,7 +252,7 @@ export default async function SlugPage({ params }: PageProps) {
     return (
       <>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(countryJsonLd) }} />
-        <CountryPage country={country} clinicians={list} />
+        <CountryPage country={country} clinicians={list} onlineClinicians={online} />
       </>
     );
   }

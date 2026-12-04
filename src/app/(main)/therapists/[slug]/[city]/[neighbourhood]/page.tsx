@@ -3,6 +3,8 @@ import Link from "next/link";
 import { COUNTRY_BY_SLUG } from "@/lib/countries";
 import { NEIGHBOURHOOD_BY_SLUG, getNeighbourhoods, getAllNeighbourhoodParams } from "@/lib/neighbourhoods";
 import { tryGetAdminSupabase } from "@/lib/admin-auth";
+import { getOnlineClinicians } from "@/lib/online-clinicians";
+import OnlineClinicianGrid from "@/components/OnlineClinicianGrid";
 import type { Metadata } from "next";
 
 interface PageProps {
@@ -55,11 +57,13 @@ export default async function NeighbourhoodPage({ params }: PageProps) {
     .from("clinicians")
     .select("id, slug, full_name, clinician_type, bio, city, country, languages, specialties, session_formats, fee_amount, fee_currency, accepting_patients, subscription_tier, verification_status, rating, review_count")
     .eq("verification_status", "verified")
+    .is("deleted_at", null)
     .ilike("city", cityName)
     .order("subscription_tier", { ascending: false })
     .limit(20) : { data: null };
 
   const list = clinicians ?? [];
+  const online = sb ? await getOnlineClinicians(sb, country.country, list.map((c) => c.id)) : [];
 
   // Other neighbourhoods in this city for internal linking
   const otherNeighbourhoods = getNeighbourhoods(countrySlug, citySlug).filter(nb => nb.slug !== neighbourhoodSlug);
@@ -142,6 +146,8 @@ export default async function NeighbourhoodPage({ params }: PageProps) {
           </Link>
         </div>
       )}
+
+      <OnlineClinicianGrid clinicians={online} placeName={`${n.name}, ${cityName}`} hasLocal={list.length > 0} />
 
       {/* SEO content block */}
       <div style={{ background: "#F8F5F0", borderRadius: 16, padding: "28px 32px", marginBottom: 40 }}>
