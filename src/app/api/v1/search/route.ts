@@ -1,12 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAdminSupabase } from "@/lib/admin-auth";
 
-/** Strip PostgREST filter metacharacters from free-text search input. */
+/** Strip PostgREST / SQL filter metacharacters from free-text search input. */
 function sanitizeSearchTerm(raw: string | null, maxLen = 80): string {
   if (!raw) return "";
   return raw
     .slice(0, maxLen)
-    .replace(/[%_,.()"'\\]/g, " ")
+    // Remove anything that is not a safe letter/number/space/hyphen/ampersand
+    // so filter operators (; -- , . ( ) ' " \) cannot reach PostgREST.
+    .replace(/[^a-zA-Z0-9\s\-&#+/]/g, " ")
     .replace(/\s+/g, " ")
     .trim()
     .toLowerCase();
