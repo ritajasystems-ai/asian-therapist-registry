@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
+import TurnstileWidget from "@/components/TurnstileWidget";
 
 interface Props {
   clinicianId: string;
@@ -17,11 +18,13 @@ export default function InquiryForm({ clinicianId, clinicianName }: Props) {
     session_format: "Online video",
     consent: false,
   });
+  const [turnstileToken, setTurnstileToken] = useState("");
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState("");
 
   const set = (k: string, v: string | boolean) => setForm((f) => ({ ...f, [k]: v }));
+  const onTurnstileToken = useCallback((token: string) => setTurnstileToken(token), []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -44,6 +47,7 @@ export default function InquiryForm({ clinicianId, clinicianName }: Props) {
           topic: form.topic,
           message: form.message,
           session_format: form.session_format,
+          turnstileToken,
         }),
       });
       const data = await res.json();
@@ -139,6 +143,7 @@ export default function InquiryForm({ clinicianId, clinicianName }: Props) {
             I will confirm with the clinician that telehealth or in-person care is appropriate and lawful for my location before booking.
           </label>
         </div>
+        <TurnstileWidget onToken={onTurnstileToken} onExpire={() => setTurnstileToken("")} />
         {error && (
           <div style={{ fontSize: 13, color: "#FC8181", background: "rgba(252,129,129,0.1)", border: "1px solid rgba(252,129,129,0.3)", borderRadius: 8, padding: "10px 12px" }}>
             {error}

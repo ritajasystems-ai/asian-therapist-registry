@@ -8,7 +8,9 @@ const ADMIN_EMAILS = (process.env.ADMIN_EMAILS ?? "bhattapsychotherapy@gmail.com
 
 function makeClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "";
+  // Never fall back to the public anon key for admin/server writes —
+  // that silently weakens enquiry and clinician data paths.
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY ?? "";
   if (!url || !key) return null;
   try {
     return createServiceClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } });

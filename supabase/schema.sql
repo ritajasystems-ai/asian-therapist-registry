@@ -109,6 +109,8 @@ alter table public.patients             enable row level security;
 alter table public.reviews              enable row level security;
 alter table public.saved_clinicians     enable row level security;
 alter table public.subscriptions        enable row level security;
+-- inquiries / inquiry_messages / audit_log: RLS enabled with no anon policies
+-- (service role only). See migrations/20261204173000_lock_enquiries_and_clinician_updates.sql.
 
 -- Profiles: users can read only their own row (see migration 20261204130000)
 create policy "users can read own profile"

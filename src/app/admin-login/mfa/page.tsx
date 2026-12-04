@@ -9,10 +9,17 @@ import { createClient } from "@/lib/supabase/client";
  * First visit: scan a QR code with an authenticator app and enter the 6-digit code.
  * Later visits: enter the current code. Uses Supabase Auth TOTP factors only.
  */
+function safeAdminNext(raw: string | null): string {
+  if (!raw) return "/admin";
+  // Only same-origin admin paths — blocks open redirects after MFA.
+  if (!raw.startsWith("/admin") || raw.startsWith("//") || raw.includes("://")) return "/admin";
+  return raw;
+}
+
 function MfaForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const next = searchParams.get("next") ?? "/admin";
+  const next = safeAdminNext(searchParams.get("next"));
 
   const [mode, setMode] = useState<"loading" | "enroll" | "verify">("loading");
   const [factorId, setFactorId] = useState<string | null>(null);

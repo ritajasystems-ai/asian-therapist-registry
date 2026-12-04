@@ -1,17 +1,18 @@
 const store = new Map<string, { count: number; resetAt: number }>();
 
-const WINDOW_MS = 60 * 60 * 1000; // 1 hour
+const DEFAULT_WINDOW_MS = 60 * 60 * 1000; // 1 hour
 
 export function checkRateLimit(
   key: string,
-  maxRequests: number
+  maxRequests: number,
+  windowMs: number = DEFAULT_WINDOW_MS
 ): { allowed: boolean; remaining: number; resetAt: number } {
   const now = Date.now();
   const entry = store.get(key);
 
   if (!entry || now > entry.resetAt) {
-    store.set(key, { count: 1, resetAt: now + WINDOW_MS });
-    return { allowed: true, remaining: maxRequests - 1, resetAt: now + WINDOW_MS };
+    store.set(key, { count: 1, resetAt: now + windowMs });
+    return { allowed: true, remaining: maxRequests - 1, resetAt: now + windowMs };
   }
 
   if (entry.count >= maxRequests) {

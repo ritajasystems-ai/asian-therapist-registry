@@ -1,23 +1,35 @@
 import { getAdminSupabase } from "@/lib/admin-auth";
 import { sendInquiryConfirmation, sendNewInquiryNotification } from "@/lib/email";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { isTurnstileEnabled, verifyTurnstile } from "@/lib/turnstile";
+import { NextRequest, NextResponse } from "next/server";
 
 function escapeHtml(s: string): string {
   return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
-import { NextRequest, NextResponse } from "next/server";
 
 export async function POST(req: NextRequest) {
   try {
-    // Rate limit: 5 enquiries per connection per hour (per server instance; see rate-limit.ts)
     const ip = req.headers.get("x-forwarded-for")?.split(",")[0].trim() ?? "unknown";
-    const rl = checkRateLimit(`inquiry:${ip}`, 5);
-    if (!rl.allowed) {
+    // Tighter IP limit (3/hour) plus a short burst cap (2 / 10 minutes) per instance.
+    const rlHour = checkRateLimit(`inquiry:${ip}`, 3);
+    const rlBurst = checkRateLimit(`inquiry:burst:${ip}`, 2, 10 * 60 * 1000);
+    if (!rlHour.allowed || !rlBurst.allowed) {
       return NextResponse.json({ error: "Too many enquiries from this connection. Please try again later." }, { status: 429 });
     }
 
     const body = await req.json();
-    const { clinician_id, patient_name, patient_email, patient_phone, topic, message, session_format } = body;
+    const { clinician_id, patient_name, patient_email, patient_phone, topic, message, session_format, turnstileToken } = body;
+
+    if (await isTurnstileEnabled()) {
+      if (!turnstileToken) {
+        return NextResponse.json({ error: "Bot check required. Please complete the challenge." }, { status: 400 });
+      }
+      const valid = await verifyTurnstile(String(turnstileToken), ip);
+      if (!valid) {
+        return NextResponse.json({ error: "Bot check failed. Please try again." }, { status: 400 });
+      }
+    }
 
     // Validate required fields — no half-filled inquiries
     if (!clinician_id || !patient_name || !patient_email || !patient_phone || !message) {
@@ -30,10 +42,16 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Invalid email address." }, { status: 400 });
     }
 
+    // Per-email limit reduces multi-IP spam to the same inbox (still per instance).
+    const senderEmail = String(patient_email).trim().toLowerCase();
+    const rlEmail = checkRateLimit(`inquiry:email:${senderEmail}`, 3);
+    if (!rlEmail.allowed) {
+      return NextResponse.json({ error: "Too many enquiries from this email. Please try again later." }, { status: 429 });
+    }
+
     // Sender blocklist: set ENQUIRY_BLOCKLIST in Vercel, comma-separated full emails or domains
     // (e.g. "spammer@example.com,example.net"). Changing it needs a redeploy.
     const blocked = (process.env.ENQUIRY_BLOCKLIST ?? "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
-    const senderEmail = String(patient_email).trim().toLowerCase();
     if (blocked.some((b) => senderEmail === b || senderEmail.endsWith(`@${b}`))) {
       return NextResponse.json({ error: "This enquiry could not be sent." }, { status: 403 });
     }

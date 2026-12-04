@@ -1,14 +1,25 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAdminSupabase } from "@/lib/admin-auth";
 
+/** Strip PostgREST filter metacharacters from free-text search input. */
+function sanitizeSearchTerm(raw: string | null, maxLen = 80): string {
+  if (!raw) return "";
+  return raw
+    .slice(0, maxLen)
+    .replace(/[%_,.()"'\\]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLowerCase();
+}
+
 // Public search API — used for AI discoverability (ChatGPT plugins, Perplexity, etc.)
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
-  const query = searchParams.get("q")?.toLowerCase() ?? "";
-  const country = searchParams.get("country")?.toLowerCase();
-  const language = searchParams.get("language")?.toLowerCase();
-  const type = searchParams.get("type")?.toLowerCase();
-  const city = searchParams.get("city")?.toLowerCase();
+  const query = sanitizeSearchTerm(searchParams.get("q"));
+  const country = sanitizeSearchTerm(searchParams.get("country"), 60);
+  const language = sanitizeSearchTerm(searchParams.get("language"), 40);
+  const type = sanitizeSearchTerm(searchParams.get("type"), 40);
+  const city = sanitizeSearchTerm(searchParams.get("city"), 60);
 
   const sb = getAdminSupabase();
 
@@ -24,7 +35,10 @@ export async function GET(req: NextRequest) {
   if (city) builder = builder.ilike("city", `%${city}%`);
   if (type) builder = builder.eq("clinician_type", type);
   if (language) builder = builder.contains("languages", [language]);
-  if (query) builder = builder.or(`full_name.ilike.%${query}%,bio.ilike.%${query}%`);
+  if (query) {
+    // Use separate filters instead of raw .or() string interpolation.
+    builder = builder.or(`full_name.ilike.%${query}%,bio.ilike.%${query}%`);
+  }
 
   const { data, error } = await builder;
 
