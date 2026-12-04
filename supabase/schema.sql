@@ -110,17 +110,31 @@ alter table public.reviews              enable row level security;
 alter table public.saved_clinicians     enable row level security;
 alter table public.subscriptions        enable row level security;
 
--- Profiles: users can read their own, clinicians are publicly readable
-create policy "public can read clinician profiles"
-  on public.profiles for select using (true);
+-- Profiles: users can read only their own row (see migration 20261204130000)
+create policy "users can read own profile"
+  on public.profiles for select using (auth.uid() = id);
 
 create policy "users can update own profile"
   on public.profiles for update using (auth.uid() = id);
 
--- Clinicians: verified ones are public, own row is editable
+-- Clinicians: verified, non-deleted rows are public, but anon and signed-in
+-- users may read only the public columns granted below. Personal and contact
+-- columns (email, contact_*, license_number, signup_ip, reasons) stay server-only.
 create policy "public can read verified clinicians"
   on public.clinicians for select
-  using (verification_status = 'verified');
+  using (verification_status = 'verified' and deleted_at is null);
+
+revoke select on public.clinicians from anon, authenticated;
+grant select (
+  id, slug, full_name, degree, clinician_type, bio,
+  country, city, ethnicity, languages, specialties, therapy_types,
+  session_formats, fee_amount, fee_currency, session_fees,
+  accepting_patients, subscription_tier, verification_status,
+  affiliation, countries_served, serve_global,
+  availability_days, availability_from, availability_to, booking_methods,
+  rating, review_count, years_experience,
+  photo_url, linkedin_url, youtube_url, tiktok_url, deleted_at
+) on public.clinicians to anon, authenticated;
 
 create policy "clinician can edit own record"
   on public.clinicians for update
