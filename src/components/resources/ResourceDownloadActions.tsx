@@ -24,7 +24,7 @@ export default function ResourceDownloadActions({
   const { openPreview, openDownloadGate } = useResourcePreview();
   const next = encodeURIComponent(`/resources/${slug}`);
   const signupHref = `/signup/clinician?next=${next}`;
-  const loginHref = `/login?next=${next}`;
+  const loginHref = `/login/patient?next=${next}`;
 
   if (!canDownload) {
     return (

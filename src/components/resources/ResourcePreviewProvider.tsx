@@ -61,7 +61,7 @@ export function ResourcePreviewProvider({
   const [previewOpen, setPreviewOpen] = useState(false);
   const [downloadOpen, setDownloadOpen] = useState(false);
   const signupHref = `/signup/clinician?next=${encodeURIComponent(`/resources/${slug}`)}`;
-  const loginHref = `/login?next=${encodeURIComponent(`/resources/${slug}`)}`;
+  const loginHref = `/login/patient?next=${encodeURIComponent(`/resources/${slug}`)}`;
 
   const openPreview = useCallback(() => {
     if (canDownload) {

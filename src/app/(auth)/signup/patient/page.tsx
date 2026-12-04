@@ -111,7 +111,7 @@ export default function PatientSignupPage() {
               </button>
             </div>
             <p className="text-center text-xs mt-4" style={{ color: "var(--text-muted)" }}>
-              Already have an account? <Link href="/login" className="no-underline font-medium" style={{ color: "var(--teal-500)" }}>Log in</Link>
+              Already have an account? <Link href="/login/patient" className="no-underline font-medium" style={{ color: "var(--teal-500)" }}>Log in</Link>
             </p>
             <p className="text-center text-xs mt-2" style={{ color: "var(--text-muted)" }}>
               Are you a clinician? <Link href="/signup/clinician" className="no-underline font-medium" style={{ color: "var(--teal-500)" }}>Register your practice</Link>

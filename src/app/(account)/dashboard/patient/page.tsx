@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 export default async function PatientDashboard() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
+  if (!user) redirect("/login/patient");
 
   const { data: profile } = await supabase
     .from("profiles")
@@ -13,7 +13,7 @@ export default async function PatientDashboard() {
     .eq("id", user.id)
     .single();
 
-  if (!profile) redirect("/login");
+  if (!profile) redirect("/login/patient");
   if (profile.account_type === "clinician") redirect("/dashboard/clinician");
 
   return (

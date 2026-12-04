@@ -4,140 +4,147 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import PasswordInput from "@/components/PasswordInput";
+import AuthBrandPanel from "@/components/auth/AuthBrandPanel";
 
-function LoginForm() {
-  const [tab, setTab] = useState<"patient" | "clinician">("patient");
+/**
+ * Clinician log in. Clinicians get an emailed one-time sign-in link (no password to remember).
+ * Existing clinicians can switch to their password with "Use a password instead".
+ * Patients log in at /login/patient.
+ */
+function ClinicianLoginForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [usePassword, setUsePassword] = useState(false);
+  const [sentTo, setSentTo] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const router = useRouter();
   const searchParams = useSearchParams();
-  const next = searchParams.get("next") ?? "/";
+  const next = searchParams.get("next") ?? "/dashboard/clinician";
+  const linkFailed = searchParams.get("error") === "auth_callback_failed";
 
-  async function handleLogin(e: React.FormEvent) {
+  async function sendLink(e: React.FormEvent) {
     e.preventDefault();
     setError("");
     setLoading(true);
     const supabase = createClient();
-    const { data, error: err } = await supabase.auth.signInWithPassword({ email, password });
+    const address = email.trim();
+    const { error: err } = await supabase.auth.signInWithOtp({
+      email: address,
+      options: {
+        emailRedirectTo: `${window.location.origin}/login/complete?as=clinician&next=${encodeURIComponent(next)}`,
+        shouldCreateUser: false,
+      },
+    });
+    setLoading(false);
+    if (err) {
+      setError("We could not send a sign-in link to that address. Check the email and try again.");
+      return;
+    }
+    setSentTo(address);
+  }
+
+  async function signInWithPassword(e: React.FormEvent) {
+    e.preventDefault();
+    setError("");
+    setLoading(true);
+    const supabase = createClient();
+    const { data, error: err } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
     if (err) {
       setError(err.message);
       setLoading(false);
       return;
     }
-
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("account_type")
-      .eq("id", data.user.id)
-      .single();
-
-    if (profile?.account_type && profile.account_type !== tab) {
+    const { data: profile } = await supabase.from("profiles").select("account_type").eq("id", data.user.id).single();
+    if (profile?.account_type !== "clinician") {
       await supabase.auth.signOut();
-      setError(
-        profile.account_type === "clinician"
-          ? "This email is registered as a clinician account. Please use the \"I'm a clinician\" tab to log in."
-          : "This email is registered as a patient account. Please use the \"I'm a patient\" tab to log in."
-      );
+      setError("This email is not a clinician account. Use the patient log in instead.");
       setLoading(false);
       return;
     }
-
-    router.push(next === "/" ? (profile?.account_type === "clinician" ? "/dashboard/clinician" : "/dashboard/patient") : next);
+    router.push(next);
   }
 
-  async function handleGoogle() {
-    setError("");
-    const supabase = createClient();
-    const { error: err } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: { redirectTo: `${window.location.origin}/auth/callback?next=${next}` },
-    });
-    if (err) setError(err.message);
-  }
+  const inputStyle = { borderColor: "var(--border)", background: "var(--ground)", color: "var(--text-primary)" };
+  const buttonStyle = { background: loading ? "#7aafbb" : "var(--teal-700)", cursor: loading ? "not-allowed" : "pointer" };
 
   return (
     <div className="min-h-screen grid" style={{ gridTemplateColumns: "1fr 1fr" }}>
-      {/* Left — brand panel */}
-      <div className="flex flex-col justify-center px-16 py-12" style={{ background: `linear-gradient(160deg, var(--teal-700), var(--brand-deep))` }}>
-        <Link href="/" className="flex items-center gap-2 mb-12 no-underline">
-          <div className="w-9 h-9 rounded-full flex items-center justify-center text-lg" style={{ background: "var(--saffron)" }}>🌏</div>
-          <span className="font-serif text-xl text-white">AsianTherapist</span>
-        </Link>
-        <h2 className="font-serif text-3xl font-normal text-white mb-4 leading-snug" style={{ textWrap: "balance" }}>
-          Mental health care that understands your culture
-        </h2>
-        <p className="text-sm leading-relaxed mb-8" style={{ color: "rgba(255,255,255,0.7)" }}>
-          Connect with verified Asian psychologists and psychiatrists who speak your language — literally and culturally.
-        </p>
-        <div className="flex flex-col gap-3">
-          {["Culturally informed care in 32+ languages", "Verified credentials, genuine patient reviews", "Online and in-person across 49 countries", "AI-discoverable — find us via ChatGPT, Gemini & Perplexity"].map((item) => (
-            <div key={item} className="flex items-center gap-3 text-sm" style={{ color: "rgba(255,255,255,0.85)" }}>
-              <div className="w-2 h-2 rounded-full shrink-0" style={{ background: "var(--saffron)" }} />
-              {item}
-            </div>
-          ))}
-        </div>
-      </div>
+      <AuthBrandPanel />
 
-      {/* Right — form */}
       <div className="flex flex-col justify-center px-16 py-12" style={{ background: "var(--surface)" }}>
-        <div className="flex rounded-xl border overflow-hidden mb-8" style={{ borderColor: "var(--border)" }}>
-          {(["patient", "clinician"] as const).map((t) => (
-            <button key={t} onClick={() => setTab(t)} className="flex-1 py-2.5 text-sm font-medium transition-colors capitalize"
-              style={tab === t ? { background: "var(--teal-700)", color: "white" } : { background: "transparent", color: "var(--text-muted)" }}>
-              I&apos;m a {t}
-            </button>
-          ))}
-        </div>
-
-        <h3 className="font-serif text-xl font-normal mb-1" style={{ color: "var(--text-primary)" }}>Welcome back</h3>
+        <h3 className="font-serif text-xl font-normal mb-1" style={{ color: "var(--text-primary)" }}>Clinician log in</h3>
         <p className="text-sm mb-6" style={{ color: "var(--text-muted)" }}>
-          {tab === "patient" ? "Log in to manage your appointments and saved therapists." : "Log in to manage your profile and appointments."}
+          {usePassword ? "Log in with your email and password." : "We'll email you a sign-in link. No password needed."}
         </p>
 
-        {error && (
+        {(error || linkFailed) && (
           <div className="mb-4 px-4 py-3 rounded-lg text-sm" style={{ background: "rgba(244,63,94,0.1)", border: "1px solid rgba(244,63,94,0.3)", color: "#F43F5E" }}>
-            {error}
+            {error || "That sign-in link did not work or has expired. Request a new one below."}
           </div>
         )}
 
-        <form onSubmit={handleLogin} className="flex flex-col gap-4">
-          <div>
-            <label className="block text-xs font-medium uppercase tracking-wider mb-1.5" style={{ color: "var(--text-secondary)" }}>Email address</label>
-            <input
-              type="email" required placeholder="you@email.com"
-              value={email} onChange={(e) => setEmail(e.target.value)}
-              className="w-full border rounded-lg px-4 py-2.5 text-sm outline-none focus:ring-2"
-              style={{ borderColor: "var(--border)", background: "var(--ground)", color: "var(--text-primary)" }}
-            />
-          </div>
-          <div>
-            <div className="flex justify-between mb-1.5">
-              <label className="text-xs font-medium uppercase tracking-wider" style={{ color: "var(--text-secondary)" }}>Password</label>
-              <Link href="/forgot-password" className="text-xs no-underline" style={{ color: "var(--teal-500)" }}>Forgot password?</Link>
+        {sentTo ? (
+          <div className="flex flex-col gap-4">
+            <div className="px-4 py-4 rounded-lg text-sm" style={{ background: "var(--teal-50)", border: "1px solid var(--border)", color: "var(--text-primary)" }}>
+              If an account exists for <strong>{sentTo}</strong>, we have sent a sign-in link. It works once and expires after an hour.
+              If it doesn&apos;t arrive, check your spam folder.
             </div>
-            <PasswordInput
-              required placeholder="••••••••"
-              value={password} onChange={(e) => setPassword(e.target.value)}
-            />
+            <button type="button" onClick={() => { setSentTo(null); setError(""); }} className="text-sm" style={{ color: "var(--teal-500)", background: "none", border: "none", cursor: "pointer", textAlign: "left" }}>
+              ← Use a different email
+            </button>
           </div>
-          <button
-            type="submit" disabled={loading}
-            className="w-full py-3 rounded-lg text-white font-medium text-sm mt-1"
-            style={{ background: loading ? "#7aafbb" : "var(--teal-700)", cursor: loading ? "not-allowed" : "pointer" }}
-          >
-            {loading ? "Logging in…" : "Log in"}
-          </button>
-        </form>
+        ) : usePassword ? (
+          <form onSubmit={signInWithPassword} className="flex flex-col gap-4">
+            <div>
+              <label className="block text-xs font-medium uppercase tracking-wider mb-1.5" style={{ color: "var(--text-secondary)" }}>Email address</label>
+              <input type="email" required placeholder="you@email.com" value={email} onChange={(e) => setEmail(e.target.value)}
+                className="w-full border rounded-lg px-4 py-2.5 text-sm outline-none focus:ring-2" style={inputStyle} />
+            </div>
+            <div>
+              <div className="flex justify-between mb-1.5">
+                <label className="text-xs font-medium uppercase tracking-wider" style={{ color: "var(--text-secondary)" }}>Password</label>
+                <Link href="/forgot-password" className="text-xs no-underline" style={{ color: "var(--teal-500)" }}>Forgot password?</Link>
+              </div>
+              <PasswordInput required placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} />
+            </div>
+            <button type="submit" disabled={loading} className="w-full py-3 rounded-lg text-white font-medium text-sm mt-1" style={buttonStyle}>
+              {loading ? "Logging in…" : "Log in"}
+            </button>
+            <button type="button" onClick={() => { setUsePassword(false); setError(""); }} className="text-xs" style={{ color: "var(--teal-500)", background: "none", border: "none", cursor: "pointer", textAlign: "left" }}>
+              Email me a sign-in link instead
+            </button>
+          </form>
+        ) : (
+          <form onSubmit={sendLink} className="flex flex-col gap-4">
+            <div>
+              <label className="block text-xs font-medium uppercase tracking-wider mb-1.5" style={{ color: "var(--text-secondary)" }}>Email address</label>
+              <input type="email" required placeholder="you@email.com" value={email} onChange={(e) => setEmail(e.target.value)}
+                className="w-full border rounded-lg px-4 py-2.5 text-sm outline-none focus:ring-2" style={inputStyle} />
+            </div>
+            <button type="submit" disabled={loading} className="w-full py-3 rounded-lg text-white font-medium text-sm mt-1" style={buttonStyle}>
+              {loading ? "Sending…" : "Email me a sign-in link"}
+            </button>
+            <button type="button" onClick={() => { setUsePassword(true); setError(""); }} className="text-xs" style={{ color: "var(--teal-500)", background: "none", border: "none", cursor: "pointer", textAlign: "left" }}>
+              Use a password instead
+            </button>
+          </form>
+        )}
 
-        <p className="text-center text-xs mt-6" style={{ color: "var(--text-muted)" }}>
-          Don&apos;t have an account?{" "}
-          <Link href={tab === "clinician" ? "/signup/clinician" : "/signup"} className="no-underline font-medium" style={{ color: "var(--teal-500)" }}>
-            {tab === "clinician" ? "Register your practice" : "Sign up free"}
-          </Link>
-        </p>
+        <div className="mt-8 flex flex-col gap-2 text-xs" style={{ color: "var(--text-muted)" }}>
+          <div>
+            New to AsianTherapist?{" "}
+            <Link href="/pricing" className="no-underline font-medium" style={{ color: "var(--teal-500)" }}>List your practice</Link>
+          </div>
+          <div>
+            Looking for a therapist? You don&apos;t need an account to{" "}
+            <Link href="/search" className="no-underline font-medium" style={{ color: "var(--teal-500)" }}>browse and send an enquiry</Link>.
+          </div>
+          <div>
+            Patient?{" "}
+            <Link href="/login/patient" className="no-underline font-medium" style={{ color: "var(--teal-500)" }}>Patient log in</Link>
+          </div>
+        </div>
       </div>
     </div>
   );
@@ -146,7 +153,7 @@ function LoginForm() {
 export default function LoginPage() {
   return (
     <Suspense>
-      <LoginForm />
+      <ClinicianLoginForm />
     </Suspense>
   );
 }
