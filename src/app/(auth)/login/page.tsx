@@ -98,7 +98,7 @@ function ClinicianLoginForm() {
               If an account exists for <strong>{sentTo}</strong>, we have sent a sign-in link. It works once and expires after an hour.
               If it doesn&apos;t arrive, check your spam folder.
             </div>
-            <button type="button" onClick={() => { setSentTo(null); setError(""); }} className="text-sm" style={{ color: "var(--teal-500)", background: "none", border: "none", cursor: "pointer", textAlign: "left" }}>
+            <button type="button" onClick={() => { setSentTo(null); setError(""); }} className="text-sm" style={{ color: "var(--link)", background: "none", border: "none", cursor: "pointer", textAlign: "left" }}>
               ← Use a different email
             </button>
           </div>
@@ -112,14 +112,14 @@ function ClinicianLoginForm() {
             <div>
               <div className="flex justify-between mb-1.5">
                 <label className="text-xs font-medium uppercase tracking-wider" style={{ color: "var(--text-secondary)" }}>Password</label>
-                <Link href="/forgot-password" className="text-xs no-underline" style={{ color: "var(--teal-500)" }}>Forgot password?</Link>
+                <Link href="/forgot-password" className="text-xs no-underline" style={{ color: "var(--link)" }}>Forgot password?</Link>
               </div>
               <PasswordInput required placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} />
             </div>
             <button type="submit" disabled={loading} className="w-full py-3 rounded-lg text-white font-medium text-sm mt-1" style={buttonStyle}>
               {loading ? "Logging in…" : "Log in"}
             </button>
-            <button type="button" onClick={() => { setUsePassword(false); setError(""); }} className="text-xs" style={{ color: "var(--teal-500)", background: "none", border: "none", cursor: "pointer", textAlign: "left" }}>
+            <button type="button" onClick={() => { setUsePassword(false); setError(""); }} className="text-sm font-medium underline underline-offset-2" style={{ color: "var(--link)", background: "none", border: "none", cursor: "pointer", textAlign: "left" }}>
               Email me a sign-in link instead
             </button>
           </form>
@@ -133,7 +133,7 @@ function ClinicianLoginForm() {
             <button type="submit" disabled={loading} className="w-full py-3 rounded-lg text-white font-medium text-sm mt-1" style={buttonStyle}>
               {loading ? "Sending…" : "Email me a sign-in link"}
             </button>
-            <button type="button" onClick={() => { setUsePassword(true); setError(""); }} className="text-xs" style={{ color: "var(--teal-500)", background: "none", border: "none", cursor: "pointer", textAlign: "left" }}>
+            <button type="button" onClick={() => { setUsePassword(true); setError(""); }} className="text-sm font-medium underline underline-offset-2" style={{ color: "var(--link)", background: "none", border: "none", cursor: "pointer", textAlign: "left" }}>
               Use a password instead
             </button>
           </form>
@@ -142,15 +142,15 @@ function ClinicianLoginForm() {
         <div className="mt-8 flex flex-col gap-2 text-xs" style={{ color: "var(--text-muted)" }}>
           <div>
             New to AsianTherapist?{" "}
-            <Link href="/pricing" className="no-underline font-medium" style={{ color: "var(--teal-500)" }}>List your practice</Link>
+            <Link href="/pricing" className="no-underline font-medium" style={{ color: "var(--link)" }}>List your practice</Link>
           </div>
           <div>
             Looking for a therapist? You don&apos;t need an account to{" "}
-            <Link href="/search" className="no-underline font-medium" style={{ color: "var(--teal-500)" }}>browse and send an enquiry</Link>.
+            <Link href="/search" className="no-underline font-medium" style={{ color: "var(--link)" }}>browse and send an enquiry</Link>.
           </div>
           <div>
             Patient?{" "}
-            <Link href="/login/patient" className="no-underline font-medium" style={{ color: "var(--teal-500)" }}>Patient log in</Link>
+            <Link href="/login/patient" className="no-underline font-medium" style={{ color: "var(--link)" }}>Patient log in</Link>
           </div>
         </div>
       </div>

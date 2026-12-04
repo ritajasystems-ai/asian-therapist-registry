@@ -63,7 +63,7 @@ function PatientLoginForm() {
           <div>
             <div className="flex justify-between mb-1.5">
               <label className="text-xs font-medium uppercase tracking-wider" style={{ color: "var(--text-secondary)" }}>Password</label>
-              <Link href="/forgot-password" className="text-xs no-underline" style={{ color: "var(--teal-500)" }}>Forgot password?</Link>
+              <Link href="/forgot-password" className="text-xs no-underline" style={{ color: "var(--link)" }}>Forgot password?</Link>
             </div>
             <PasswordInput required placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} />
           </div>
@@ -76,11 +76,11 @@ function PatientLoginForm() {
         <div className="mt-8 flex flex-col gap-2 text-xs" style={{ color: "var(--text-muted)" }}>
           <div>
             No account yet?{" "}
-            <Link href="/signup/patient" className="no-underline font-medium" style={{ color: "var(--teal-500)" }}>Create a free patient account</Link>
+            <Link href="/signup/patient" className="no-underline font-medium" style={{ color: "var(--link)" }}>Create a free patient account</Link>
           </div>
           <div>
             Therapist or psychiatrist?{" "}
-            <Link href="/login" className="no-underline font-medium" style={{ color: "var(--teal-500)" }}>Clinician log in</Link>
+            <Link href="/login" className="no-underline font-medium" style={{ color: "var(--link)" }}>Clinician log in</Link>
           </div>
         </div>
       </div>

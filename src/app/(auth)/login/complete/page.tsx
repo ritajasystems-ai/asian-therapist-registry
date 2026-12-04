@@ -100,8 +100,8 @@ function CompleteInner() {
         <p className="text-sm mb-6" style={{ color: failed ? "#F43F5E" : "var(--text-muted)" }}>{message}</p>
         {failed && (
           <div className="flex flex-col gap-2 text-sm">
-            <Link href="/login" className="no-underline font-medium" style={{ color: "var(--teal-500)" }}>Clinician log in</Link>
-            <Link href="/login/patient" className="no-underline font-medium" style={{ color: "var(--teal-500)" }}>Patient log in</Link>
+            <Link href="/login" className="no-underline font-medium" style={{ color: "var(--link)" }}>Clinician log in</Link>
+            <Link href="/login/patient" className="no-underline font-medium" style={{ color: "var(--link)" }}>Patient log in</Link>
           </div>
         )}
       </div>
