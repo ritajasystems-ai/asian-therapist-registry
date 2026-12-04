@@ -77,10 +77,10 @@ function ClinicianLoginForm() {
   const buttonStyle = { background: loading ? "#7aafbb" : "var(--teal-700)", cursor: loading ? "not-allowed" : "pointer" };
 
   return (
-    <div className="min-h-screen grid" style={{ gridTemplateColumns: "1fr 1fr" }}>
+    <div className="min-h-screen flex flex-col md:grid md:grid-cols-2">
       <AuthBrandPanel />
 
-      <div className="flex flex-col justify-center px-16 py-12" style={{ background: "var(--surface)" }}>
+      <div className="flex flex-1 flex-col justify-center px-6 py-10 sm:px-10 md:px-16 md:py-12" style={{ background: "var(--surface)" }}>
         <h3 className="font-serif text-xl font-normal mb-1" style={{ color: "var(--text-primary)" }}>Clinician log in</h3>
         <p className="text-sm mb-6" style={{ color: "var(--text-muted)" }}>
           {usePassword ? "Log in with your email and password." : "We'll email you a sign-in link. No password needed."}

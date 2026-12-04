@@ -91,9 +91,9 @@ function CompleteInner() {
   }, [router, searchParams]);
 
   return (
-    <div className="min-h-screen grid" style={{ gridTemplateColumns: "1fr 1fr" }}>
+    <div className="min-h-screen flex flex-col md:grid md:grid-cols-2">
       <AuthBrandPanel />
-      <div className="flex flex-col justify-center px-16 py-12" style={{ background: "var(--surface)" }}>
+      <div className="flex flex-1 flex-col justify-center px-6 py-10 sm:px-10 md:px-16 md:py-12" style={{ background: "var(--surface)" }}>
         <h3 className="font-serif text-xl font-normal mb-4" style={{ color: "var(--text-primary)" }}>
           {failed ? "Sign-in did not complete" : "Signing you in"}
         </h3>
