@@ -38,5 +38,12 @@ export async function requireAdmin() {
     redirect("/?error=not_admin");
   }
 
+  // Second factor: the session must be verified with an authenticator app (TOTP).
+  // Set ADMIN_REQUIRE_MFA=false in Vercel to switch this off if an admin is locked out.
+  if (process.env.ADMIN_REQUIRE_MFA !== "false") {
+    const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (aal?.currentLevel !== "aal2") redirect("/admin-login/mfa");
+  }
+
   return user.email;
 }

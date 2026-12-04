@@ -1,5 +1,6 @@
 import { getAdminSupabase } from "@/lib/admin-auth";
 import { sendInquiryConfirmation, sendNewInquiryNotification } from "@/lib/email";
+import { checkRateLimit } from "@/lib/rate-limit";
 
 function escapeHtml(s: string): string {
   return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -8,6 +9,13 @@ import { NextRequest, NextResponse } from "next/server";
 
 export async function POST(req: NextRequest) {
   try {
+    // Rate limit: 5 enquiries per connection per hour (per server instance; see rate-limit.ts)
+    const ip = req.headers.get("x-forwarded-for")?.split(",")[0].trim() ?? "unknown";
+    const rl = checkRateLimit(`inquiry:${ip}`, 5);
+    if (!rl.allowed) {
+      return NextResponse.json({ error: "Too many enquiries from this connection. Please try again later." }, { status: 429 });
+    }
+
     const body = await req.json();
     const { clinician_id, patient_name, patient_email, patient_phone, topic, message, session_format } = body;
 
@@ -20,6 +28,14 @@ export async function POST(req: NextRequest) {
     const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRe.test(patient_email)) {
       return NextResponse.json({ error: "Invalid email address." }, { status: 400 });
+    }
+
+    // Sender blocklist: set ENQUIRY_BLOCKLIST in Vercel, comma-separated full emails or domains
+    // (e.g. "spammer@example.com,example.net"). Changing it needs a redeploy.
+    const blocked = (process.env.ENQUIRY_BLOCKLIST ?? "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
+    const senderEmail = String(patient_email).trim().toLowerCase();
+    if (blocked.some((b) => senderEmail === b || senderEmail.endsWith(`@${b}`))) {
+      return NextResponse.json({ error: "This enquiry could not be sent." }, { status: 403 });
     }
     if (String(patient_phone).replace(/\D/g, "").length < 7) {
       return NextResponse.json({ error: "Invalid phone number." }, { status: 400 });
