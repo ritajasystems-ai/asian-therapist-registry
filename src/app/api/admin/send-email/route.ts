@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin, getAdminSupabase } from "@/lib/admin-auth";
 import { sendEmail } from "@/lib/email";
+import { getUnfinishedClinicianApplicants } from "@/lib/unfinished-applicants";
 
 export const maxDuration = 60;
 
-const VALID_SEGMENTS = ["all_clinicians", "verified_clinicians", "pending_clinicians", "all_patients"];
+const VALID_SEGMENTS = ["all_clinicians", "verified_clinicians", "pending_clinicians", "all_patients", "unfinished_clinician_applicants"];
 
 // Hard cap per blast: Gmail SMTP is a transactional channel with daily
 // limits (~500/day) shared with signup/verification emails. Large
@@ -12,6 +13,7 @@ const VALID_SEGMENTS = ["all_clinicians", "verified_clinicians", "pending_clinic
 const MAX_RECIPIENTS = 200;
 
 async function getRecipients(sb: ReturnType<typeof getAdminSupabase>, segment: string): Promise<string[]> {
+  if (segment === "unfinished_clinician_applicants") return getUnfinishedClinicianApplicants(sb);
   if (segment === "all_patients") {
     const { data } = await sb.from("profiles").select("email").eq("account_type", "patient").not("email", "is", null);
     return (data ?? []).map((r) => r.email as string);

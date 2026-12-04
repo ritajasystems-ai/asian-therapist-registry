@@ -1,4 +1,5 @@
 import { requireAdmin, getAdminSupabase } from "@/lib/admin-auth";
+import { getUnfinishedClinicianApplicants } from "@/lib/unfinished-applicants";
 
 export const revalidate = 0;
 
@@ -15,11 +16,13 @@ async function getSegmentCounts() {
     sb.from("clinicians").select("*", { count: "exact", head: true }).eq("verification_status", "pending").is("deleted_at", null),
     sb.from("profiles").select("*", { count: "exact", head: true }).eq("account_type", "patient"),
   ]);
+  const unfinished = await getUnfinishedClinicianApplicants(sb);
   return {
     all_clinicians: allClinicians ?? 0,
     verified_clinicians: verified ?? 0,
     pending_clinicians: pending ?? 0,
     all_patients: allPatients ?? 0,
+    unfinished_clinician_applicants: unfinished.length,
   };
 }
 
@@ -74,6 +77,7 @@ const SEGMENTS = [
   { value: "verified_clinicians", label: "Verified Clinicians" },
   { value: "pending_clinicians", label: "Pending Clinicians" },
   { value: "all_patients", label: "All Patients" },
+  { value: "unfinished_clinician_applicants", label: "Unfinished clinician applications" },
 ];
 
 export default async function EmailPage() {
