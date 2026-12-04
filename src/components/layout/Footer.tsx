@@ -8,7 +8,7 @@ const patientLinks: [string, string][] = [
 ];
 
 const clinicianLinks: [string, string][] = [
-  ["List your practice", "/signup/clinician"],
+  ["List your practice", "/pricing"],
   ["Pricing plans", "/pricing"],
   ["Verification process", "/verification"],
   ["Resource library", "/resources"],

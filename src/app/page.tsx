@@ -140,12 +140,12 @@ export default async function HomePage() {
                     We&apos;re just getting started — and growing fast
                   </div>
                   <p className="text-xs leading-relaxed" style={{ color: "var(--text-muted)" }}>
-                    Our verified directory is growing every week across Asia and the diaspora. Join the patient waitlist and we&apos;ll email you when a clinician matches your language and background in your area.
+                    Our verified directory is growing every week across Asia and the diaspora. You can send an enquiry to any clinician below without creating an account.
                   </p>
                 </div>
-                <Link href="/signup/patient" className="shrink-0 px-5 py-2.5 rounded-xl text-sm font-semibold no-underline whitespace-nowrap"
+                <Link href="/search" className="shrink-0 px-5 py-2.5 rounded-xl text-sm font-semibold no-underline whitespace-nowrap"
                   style={{ background: "var(--saffron)", color: "white" }}>
-                  Join waitlist →
+                  Browse therapists →
                 </Link>
               </div>
             </div>
@@ -300,7 +300,7 @@ export default async function HomePage() {
                 Join Asia&apos;s cultural mental health directory. {CLINICIAN_LISTING_FREE} {CLINICIAN_OPTIONAL_UPGRADE}
               </p>
             </div>
-            <Link href="/signup/clinician" className="shrink-0 px-6 py-3 rounded-lg text-white font-medium text-sm no-underline" style={{ background: "var(--saffron)" }}>
+            <Link href="/pricing" className="shrink-0 px-6 py-3 rounded-lg text-white font-medium text-sm no-underline" style={{ background: "var(--saffron)" }}>
               List your practice →
             </Link>
           </div>

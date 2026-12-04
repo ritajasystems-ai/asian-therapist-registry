@@ -143,10 +143,7 @@ export default function Header() {
           <Link href="/login" className="text-sm px-3 py-1.5 rounded text-white/80 hover:bg-white/10 transition-colors">
             Log in
           </Link>
-          <Link href="/signup/patient" className="text-sm px-3 py-1.5 rounded text-white/80 hover:bg-white/10 transition-colors border no-underline" style={{ borderColor: "rgba(255,255,255,0.3)" }}>
-            I&apos;m a patient
-          </Link>
-          <Link href="/signup/clinician" className="text-sm px-4 py-1.5 rounded font-medium text-white ml-1 transition-opacity hover:opacity-90 no-underline" style={{ background: "var(--saffron)" }}>
+          <Link href="/pricing" className="text-sm px-4 py-1.5 rounded font-medium text-white ml-1 transition-opacity hover:opacity-90 no-underline" style={{ background: "var(--saffron)" }}>
             List my practice
           </Link>
         </nav>
@@ -225,10 +222,7 @@ export default function Header() {
             <Link href="/login" className="text-center text-sm py-2.5 rounded-lg border text-white/80 no-underline" style={{ borderColor: "rgba(255,255,255,0.3)" }}>
               Log in
             </Link>
-            <Link href="/signup/patient" className="text-center text-sm py-2.5 rounded-lg border text-white/80 no-underline" style={{ borderColor: "rgba(255,255,255,0.3)" }}>
-              🧑‍💼 I&apos;m a patient — Sign up free
-            </Link>
-            <Link href="/signup/clinician" className="text-center text-sm py-2.5 rounded-lg font-medium text-white no-underline" style={{ background: "var(--saffron)" }}>
+            <Link href="/pricing" className="text-center text-sm py-2.5 rounded-lg font-medium text-white no-underline" style={{ background: "var(--saffron)" }}>
               🩺 List my practice
             </Link>
           </div>
