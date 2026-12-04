@@ -29,10 +29,17 @@ function ClinicianLoginForm() {
     setLoading(true);
     const supabase = createClient();
     const address = email.trim();
+    // Keep redirect URL path-only so it matches the Supabase allow list exactly.
+    // Query params (as/next) are stored in sessionStorage for /login/complete.
+    try {
+      sessionStorage.setItem("at_login_complete", JSON.stringify({ as: "clinician", next }));
+    } catch {
+      /* private mode / blocked storage — complete page still defaults correctly */
+    }
     const { error: err } = await supabase.auth.signInWithOtp({
       email: address,
       options: {
-        emailRedirectTo: `${window.location.origin}/login/complete?as=clinician&next=${encodeURIComponent(next)}`,
+        emailRedirectTo: `${window.location.origin}/login/complete`,
         shouldCreateUser: false,
       },
     });

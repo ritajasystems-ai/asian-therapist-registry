@@ -20,11 +20,36 @@ function CompleteInner() {
 
   useEffect(() => {
     let cancelled = false;
-    const as = searchParams.get("as"); // "clinician" when the link came from /login
-    const next = searchParams.get("next") ?? "";
     const code = searchParams.get("code");
+    const errorParam = searchParams.get("error");
+    const errorDesc = searchParams.get("error_description");
+
+    let storedAs: string | null = searchParams.get("as");
+    let storedNext = searchParams.get("next") ?? "";
+    try {
+      const raw = sessionStorage.getItem("at_login_complete");
+      if (raw) {
+        const parsed = JSON.parse(raw) as { as?: string; next?: string };
+        if (!storedAs && parsed.as) storedAs = parsed.as;
+        if (!storedNext && parsed.next) storedNext = parsed.next;
+        sessionStorage.removeItem("at_login_complete");
+      }
+    } catch {
+      /* ignore */
+    }
 
     async function run() {
+      if (errorParam) {
+        if (!cancelled) {
+          setFailed(true);
+          setMessage(
+            errorDesc?.replace(/\+/g, " ") ||
+              "That sign-in link has already been used or has expired."
+          );
+        }
+        return;
+      }
+
       const supabase = createClient();
 
       if (code) {
@@ -48,15 +73,15 @@ function CompleteInner() {
         .single();
 
       const accountType = profile?.account_type ?? "patient";
-      if (as === "clinician" && accountType !== "clinician") {
+      if (storedAs === "clinician" && accountType !== "clinician") {
         await supabase.auth.signOut();
         if (!cancelled) { setFailed(true); setMessage("This email does not have a clinician account. Log in as a patient instead."); }
         return;
       }
 
       if (cancelled) return;
-      const destination = next.startsWith("/") && !next.startsWith("//")
-        ? next
+      const destination = storedNext.startsWith("/") && !storedNext.startsWith("//")
+        ? storedNext
         : accountType === "clinician" ? "/dashboard/clinician" : "/dashboard/patient";
       router.replace(destination);
     }

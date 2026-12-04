@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import "./globals.css";
 import { defaultOpenGraph, defaultTwitter } from "@/lib/site-metadata";
+import AuthCodeCatcher from "@/components/auth/AuthCodeCatcher";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.asiantherapist.app"),
@@ -49,6 +51,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" className="h-full">
       <body className="min-h-full flex flex-col">
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(siteJsonLd) }} />
+        <Suspense fallback={null}>
+          <AuthCodeCatcher />
+        </Suspense>
         {children}
       </body>
     </html>
