@@ -2,6 +2,7 @@
 import { useState, useEffect } from "react";
 import { createBrowserClient } from "@supabase/ssr";
 import PhotoUpload from "@/components/PhotoUpload";
+import { CLINICIAN_LANGUAGES } from "@/lib/clinician-languages";
 
 const ethnicities = ["Nepali","Indian","Sri Lankan","Pakistani","Bangladeshi","Chinese","Japanese","Korean","Filipino","Vietnamese","Thai","Indonesian","Malaysian","Singaporean","Other Asian"];
 const specialtiesList = ["Anxiety & stress","Depression","Trauma & PTSD","Family & couples","ADHD","Immigration stress","Cultural identity","Grief & loss","Academic pressure","Eating disorders","Addiction","Women's issues","Men's issues","LGBTQ+"];
@@ -124,6 +125,8 @@ export default function EditProfilePage() {
   const [clinicianType, setClinicianType] = useState<string>("");
   const [bio, setBio] = useState("");
   const [affiliation, setAffiliation] = useState("");
+  const [city, setCity] = useState("");
+  const [selLangs, setSelLangs] = useState<string[]>([]);
   const [yearsExp, setYearsExp] = useState("");
   const [selEth, setSelEth] = useState<string[]>([]);
   const [selSpecs, setSelSpecs] = useState<string[]>([]);
@@ -175,6 +178,8 @@ export default function EditProfilePage() {
       setClinicianType(c.clinician_type ?? "");
       setBio(c.bio ?? "");
       setAffiliation(c.affiliation ?? "");
+      setCity(c.city ?? "");
+      setSelLangs(c.languages ?? []);
       setYearsExp(c.years_experience ? String(c.years_experience) : "");
       setSelEth(c.ethnicity ?? []);
       setSelSpecs(c.specialties ?? []);
@@ -253,6 +258,8 @@ export default function EditProfilePage() {
       headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
       body: JSON.stringify({
         bio, affiliation,
+        city,
+        languages: selLangs,
         years_experience: yearsExp ? Number(yearsExp) : null,
         ethnicity: selEth,
         specialties: selSpecs,
@@ -348,6 +355,19 @@ export default function EditProfilePage() {
               style={{ ...inputStyle, resize: "vertical" }}
             />
           </div>
+          <div>
+            <label style={labelStyle}>City you practise in</label>
+            <input
+              value={city}
+              onChange={e => setCity(e.target.value)}
+              maxLength={80}
+              placeholder="e.g. Kathmandu, Mumbai, Singapore — if fully online, the city you work from"
+              style={inputStyle}
+            />
+            <div style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 4 }}>
+              Clients often search by city. Your profile appears on that city&apos;s page.
+            </div>
+          </div>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 140px", gap: 12 }}>
             <div>
               <label style={labelStyle}>Practice / organisation name</label>
@@ -370,6 +390,10 @@ export default function EditProfilePage() {
 
         {/* Background */}
         <Section title="Background">
+          <div>
+            <label style={labelStyle}>Languages you offer therapy in</label>
+            <ChipGroup options={CLINICIAN_LANGUAGES} selected={selLangs} onToggle={v => toggle(selLangs, setSelLangs, v)} />
+          </div>
           <div>
             <label style={labelStyle}>Ethnicity / cultural background (select all that apply)</label>
             <ChipGroup options={ethnicities} selected={selEth} onToggle={v => toggle(selEth, setSelEth, v)} />

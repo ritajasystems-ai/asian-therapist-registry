@@ -83,8 +83,8 @@ export default async function LanguageCityPage({
   if (!admin) return <div style={{ padding: 40, textAlign: "center" }}>Loading...</div>;
   const { data: clinicians } = await admin
     .from("clinicians")
-    .select("full_name, slug, clinician_type, specialties, session_formats, fee_amount, fee_currency, bio, photo_url, subscription_tier, verification_status, languages_spoken, countries_served, city")
-    .contains("languages_spoken", [lang])
+    .select("full_name, slug, clinician_type, specialties, session_formats, fee_amount, fee_currency, bio, photo_url, subscription_tier, verification_status, languages, countries_served, city")
+    .contains("languages", [lang])
     .or(`countries_served.cs.{"${loc.country}"},serve_global.eq.true`)
     .eq("verification_status", "verified")
     .is("deleted_at", null)

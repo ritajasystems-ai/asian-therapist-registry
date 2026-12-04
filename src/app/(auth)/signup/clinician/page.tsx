@@ -4,6 +4,7 @@ import TurnstileWidget from "@/components/TurnstileWidget";
 import PasswordInput from "@/components/PasswordInput";
 import PhotoUpload from "@/components/PhotoUpload";
 import Link from "next/link";
+import { CLINICIAN_LANGUAGES } from "@/lib/clinician-languages";
 
 const ethnicities = ["Nepali","Indian","Sri Lankan","Pakistani","Bangladeshi","Chinese","Japanese","Korean","Filipino","Vietnamese","Thai","Indonesian","Malaysian","Singaporean","Other Asian"];
 const specialties = [
@@ -17,7 +18,7 @@ const specialties = [
   "Women's issues", "LGBTQ+",
 ];
 const therapyTypes = ["CBT","DBT","ACT","Mindfulness-based","Psychodynamic","Narrative therapy","EMDR","Person-centred","Systemic","Solution-focused"];
-const allLanguages = ["Nepali","Hindi","Mandarin","Cantonese","Bengali","Urdu","Punjabi","Tamil","Telugu","Marathi","Korean","Japanese","Tagalog","Vietnamese","Thai","Malay","Indonesian","Sinhala","Burmese","Farsi","Khmer","English","Other"];
+const allLanguages = CLINICIAN_LANGUAGES;
 const clinicianTypes = [
   { value: "psychologist", label: "Psychologist", icon: "🧠", degrees: ["PhD","PsyD","MSc (Psychology)","MA (Psychology)","MPsych","BPsych (Hons)","Other"] },
   { value: "psychiatrist", label: "Psychiatrist", icon: "💊", degrees: ["MBBS","MD (Psychiatry)","FRANZCP","MRCPsych","DPM","Other"] },
@@ -63,6 +64,7 @@ export default function ClinicianSignupPage() {
   const [countries, setCountries] = useState<string[]>([]);
   const [serveGlobal, setServeGlobal] = useState(false);
   const [affiliation, setAffiliation] = useState("");
+  const [city, setCity] = useState("");
   const [bio, setBio] = useState("");
   const [selDays, setSelDays] = useState<string[]>([]);
   const [availFrom, setAvailFrom] = useState("09:00");
@@ -157,6 +159,7 @@ export default function ClinicianSignupPage() {
         fee_amount: feeAmount ? Number(feeAmount) : null,
         bio,
         affiliation,
+        city: city.trim() || undefined,
         countries_served: countries,
         serve_global: serveGlobal,
         availability_days: selDays,
@@ -516,6 +519,17 @@ export default function ClinicianSignupPage() {
                   ))}
                 </div>
               )}
+            </div>
+
+            {/* City */}
+            <div className="mb-5">
+              <label className="block text-xs font-medium uppercase tracking-wider mb-1.5" style={{ color: "var(--text-secondary)" }}>
+                City you practise in <span style={{ color: "var(--text-muted)", textTransform: "none", fontWeight: 400 }}>(helps clients searching in your city)</span>
+              </label>
+              <input type="text" placeholder="e.g. Kathmandu, Mumbai, Singapore"
+                value={city} onChange={(e) => setCity(e.target.value)} maxLength={80}
+                className="w-full border rounded-lg px-4 py-2.5 text-sm outline-none"
+                style={{ borderColor: "var(--border)", background: "var(--ground)", color: "var(--text-primary)" }} />
             </div>
 
             {/* Affiliation */}

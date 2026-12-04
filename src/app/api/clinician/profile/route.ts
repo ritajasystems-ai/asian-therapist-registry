@@ -4,6 +4,7 @@ import { getSignupSessionUser } from "@/lib/signup-auth";
 import { normalizeProfilePhotoUrl, profilePhotoValidationError } from "@/lib/clinician-avatar";
 import { isSupabaseClinicianPhotoUrl, mirrorClinicianPhotoToStorage } from "@/lib/photo-mirror";
 import { publishImmediatelyIfReady } from "@/lib/clinician-status";
+import { cleanCity, cleanLanguages } from "@/lib/clinician-languages";
 
 export async function GET(req: NextRequest) {
   const user = await getSignupSessionUser(req);
@@ -12,7 +13,7 @@ export async function GET(req: NextRequest) {
   const admin = getAdminSupabase();
   const { data: clinician, error } = await admin
     .from("clinicians")
-    .select("clinician_type, bio, affiliation, ethnicity, specialties, therapy_types, session_formats, countries_served, serve_global, fee_currency, fee_amount, session_fees, years_experience, availability_days, availability_from, availability_to, booking_methods, contact_email, contact_phone, contact_whatsapp, photo_url, linkedin_url, youtube_url, tiktok_url")
+    .select("clinician_type, bio, affiliation, city, languages, ethnicity, specialties, therapy_types, session_formats, countries_served, serve_global, fee_currency, fee_amount, session_fees, years_experience, availability_days, availability_from, availability_to, booking_methods, contact_email, contact_phone, contact_whatsapp, photo_url, linkedin_url, youtube_url, tiktok_url")
     .eq("email", user.email)
     .single();
 
@@ -37,6 +38,8 @@ export async function PATCH(req: NextRequest) {
   for (const key of allowed) {
     if (key in body) update[key] = body[key];
   }
+  if ("city" in body) update.city = cleanCity(body.city);
+  if ("languages" in body) update.languages = cleanLanguages(body.languages);
 
   const admin = getAdminSupabase();
 

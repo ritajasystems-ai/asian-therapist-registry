@@ -3,6 +3,7 @@ import { getAdminSupabase } from "@/lib/admin-auth";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { getSignupSessionUser } from "@/lib/signup-auth";
 import { profilePhotoValidationError } from "@/lib/clinician-avatar";
+import { cleanCity, cleanLanguages } from "@/lib/clinician-languages";
 
 function slugify(name: string): string {
   return name
@@ -64,7 +65,8 @@ export async function POST(req: NextRequest) {
   if (!degree || !String(degree).trim()) {
     return NextResponse.json({ error: "Degree / qualification is required" }, { status: 400 });
   }
-  if (!Array.isArray(body.languages) || body.languages.length === 0) {
+  const languages = cleanLanguages(body.languages);
+  if (languages.length === 0) {
     return NextResponse.json({ error: "Languages: at least one is required" }, { status: 400 });
   }
   if (fee_amount === null || fee_amount === undefined || Number(fee_amount) <= 0) {
@@ -122,6 +124,8 @@ export async function POST(req: NextRequest) {
     clinician_type: clinician_type ?? "psychologist",
     degree: degree ?? null,
     ethnicity: ethnicity ?? [],
+    languages,
+    city: cleanCity(body.city),
     specialties: specialties ?? [],
     therapy_types: therapy_types ?? [],
     session_formats: session_formats ?? ["online"],
