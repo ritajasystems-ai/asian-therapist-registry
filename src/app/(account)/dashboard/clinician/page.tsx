@@ -27,7 +27,9 @@ export default async function ClinicianDashboard() {
     .eq("email", user.email)
     .single();
 
-  if (!c || c.deleted_at) redirect("/login");
+  // Signed in with no clinician record: the application was never finished, so resume it
+  if (!c) redirect("/signup/clinician");
+  if (c.deleted_at) redirect("/login");
 
   const { data: inquiries } = await admin
     .from("inquiries")

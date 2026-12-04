@@ -143,7 +143,7 @@ export default async function HomePage() {
                     Our verified directory is growing every week across Asia and the diaspora. Join the patient waitlist and we&apos;ll email you when a clinician matches your language and background in your area.
                   </p>
                 </div>
-                <Link href="/signup" className="shrink-0 px-5 py-2.5 rounded-xl text-sm font-semibold no-underline whitespace-nowrap"
+                <Link href="/signup/patient" className="shrink-0 px-5 py-2.5 rounded-xl text-sm font-semibold no-underline whitespace-nowrap"
                   style={{ background: "var(--saffron)", color: "white" }}>
                   Join waitlist →
                 </Link>

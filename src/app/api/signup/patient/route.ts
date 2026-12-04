@@ -15,7 +15,10 @@ export async function POST(req: NextRequest) {
   }
 
   const body = await req.json().catch(() => ({}));
-  const { name, email, password, turnstileToken } = body;
+  const { name, email, password, turnstileToken, account_type } = body;
+  // Clinicians applying through /signup/clinician create their account as a clinician from the start,
+  // so an unfinished application never leaves them with a patient account.
+  const accountType = account_type === "clinician" ? "clinician" : "patient";
 
   // Turnstile verification (if enabled via admin toggle)
   if (await isTurnstileEnabled()) {
@@ -41,7 +44,7 @@ export async function POST(req: NextRequest) {
     email: email.trim(),
     password,
     email_confirm: true,
-    user_metadata: { full_name: name.trim(), account_type: "patient" },
+    user_metadata: { full_name: name.trim(), account_type: accountType },
   });
 
   if (error) {

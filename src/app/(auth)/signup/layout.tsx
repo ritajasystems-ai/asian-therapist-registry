@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
-import { pageMetadata } from "@/lib/site-metadata";
 
-export const metadata: Metadata = pageMetadata({
-  title: "Patient Waitlist — Get Notified When We Match You",
-  description:
-    "Join the AsianTherapist patient waitlist. Tell us your language and background; we email you when a verified Asian therapist matching your needs is available.",
-  pathname: "/signup",
-});
+// Shared by /signup, /signup/patient and /signup/clinician. Sign-up pages are not for search,
+// so they are kept out of the index and carry no canonical URL.
+export const metadata: Metadata = {
+  title: "Create your AsianTherapist account",
+  description: "Create a free patient or clinician account on AsianTherapist.",
+  robots: { index: false, follow: true },
+};
 
 export default function SignupLayout({ children }: { children: React.ReactNode }) {
   return children;

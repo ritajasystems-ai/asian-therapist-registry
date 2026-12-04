@@ -114,23 +114,27 @@ export default function ClinicianSignupPage() {
     if (!title) { setStepError("Please select a title."); return; }
     if (!firstName.trim()) { setStepError("First name is required."); return; }
     if (!lastName.trim()) { setStepError("Last name is required."); return; }
-    if (!email.trim()) { setStepError("Email is required."); return; }
-    if (password.length < 8) { setStepError("Password must be at least 8 characters."); return; }
-    setSubmitting(true);
-    // Use admin API route to skip email confirmation rate limits
-    const res = await fetch("/api/signup/patient", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name: [title, firstName.trim(), middleName.trim(), lastName.trim()].filter(Boolean).join(" "), email: email.trim(), password, turnstileToken }),
-    });
-    const json = await res.json();
-    if (!res.ok) { setSubmitting(false); setStepError(json.error ?? "Signup failed."); return; }
-    // Sign in immediately
     const { createBrowserClient } = await import("@supabase/ssr");
     const sb = createBrowserClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
     );
+    // Already signed in (for example, a previous application): continue without creating another account
+    const { data: current } = await sb.auth.getSession();
+    if (current.session) { setStep(2); return; }
+
+    if (!email.trim()) { setStepError("Email is required."); return; }
+    if (password.length < 8) { setStepError("Password must be at least 8 characters."); return; }
+    setSubmitting(true);
+    // Use admin API route to skip email confirmation rate limits; account is created as a clinician
+    const res = await fetch("/api/signup/patient", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ account_type: "clinician", name: [title, firstName.trim(), middleName.trim(), lastName.trim()].filter(Boolean).join(" "), email: email.trim(), password, turnstileToken }),
+    });
+    const json = await res.json();
+    if (!res.ok) { setSubmitting(false); setStepError(json.error ?? "Signup failed."); return; }
+    // Sign in immediately
     const { error: signInErr } = await sb.auth.signInWithPassword({ email: email.trim(), password });
     setSubmitting(false);
     if (signInErr) { setStepError(signInErr.message); return; }
