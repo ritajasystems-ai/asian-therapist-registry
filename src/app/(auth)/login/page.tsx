@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import PasswordInput from "@/components/PasswordInput";
 import AuthBrandPanel from "@/components/auth/AuthBrandPanel";
+import { SITE_URL } from "@/lib/site-metadata";
 
 /**
  * Clinician log in. Clinicians get an emailed one-time sign-in link (no password to remember).
@@ -39,7 +40,7 @@ function ClinicianLoginForm() {
     const { error: err } = await supabase.auth.signInWithOtp({
       email: address,
       options: {
-        emailRedirectTo: `${window.location.origin}/login/complete`,
+        emailRedirectTo: `${SITE_URL}/login/complete`,
         shouldCreateUser: false,
       },
     });
