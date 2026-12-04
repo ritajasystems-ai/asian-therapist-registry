@@ -1,36 +1,94 @@
 import { requireAdmin, getAdminSupabase } from "@/lib/admin-auth";
 import Link from "next/link";
+import RowActions from "./RowActions";
 
 export const revalidate = 0;
 
-async function getClinicians(status?: string, tier?: string, spam?: string) {
+const PAGE_SIZE = 50;
+const TZ = "Asia/Kathmandu";
+
+type SP = { status?: string; tier?: string; spam?: string; q?: string; page?: string };
+
+/** Dates are shown in Nepal time so every admin sees the same clock. */
+function fmt(iso: string | null | undefined) {
+  if (!iso) return "—";
+  return new Date(iso).toLocaleString("en-GB", {
+    timeZone: TZ,
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  });
+}
+
+async function getClinicians(sp: SP) {
   const sb = getAdminSupabase();
+  const page = Math.max(1, parseInt(sp.page ?? "1", 10) || 1);
+  const from = (page - 1) * PAGE_SIZE;
+
   let q = sb.from("clinicians")
-    .select("id, full_name, slug, email, photo_url, clinician_type, country, city, signup_ip, signup_country, verification_status, subscription_tier, accepting_patients, years_experience, created_at, rejection_reason")
+    .select(
+      "id, full_name, slug, email, photo_url, clinician_type, country, city, signup_ip, signup_country, verification_status, subscription_tier, accepting_patients, created_at, rejection_reason",
+      { count: "exact" }
+    )
     .is("deleted_at", null)
     .order("created_at", { ascending: false })
-    .limit(100);
-  if (spam === "1") {
-    // Spam has no dedicated status — it's a rejection whose reason was tagged as spam/fake/test.
+    .order("id")
+    .range(from, from + PAGE_SIZE - 1);
+
+  if (sp.spam === "1") {
+    // Spam has no dedicated status: it is a rejection whose reason was tagged as spam/fake/test.
     q = q.eq("verification_status", "rejected").ilike("rejection_reason", "%spam%");
-  } else if (status) {
-    q = q.eq("verification_status", status);
   }
-  if (tier) q = q.eq("subscription_tier", tier);
-  const { data } = await q;
-  return data ?? [];
+  if (sp.status) q = q.eq("verification_status", sp.status);
+  if (sp.tier) q = q.eq("subscription_tier", sp.tier);
+
+  // Strip characters that have a meaning inside PostgREST filter strings.
+  const term = (sp.q ?? "").replace(/[%,()*"\\]/g, " ").trim();
+  if (term) q = q.or(`full_name.ilike.%${term}%,email.ilike.%${term}%`);
+
+  const { data, count } = await q;
+  return { rows: (data ?? []) as any[], total: count ?? 0, page, from };
+}
+
+/** Enquiry counts per clinician, for the rows on this page only. */
+async function getEnquiryStats(ids: string[]) {
+  const stats = new Map<string, { received: number; replied: number; awaiting: number }>();
+  if (ids.length === 0) return stats;
+  const sb = getAdminSupabase();
+
+  for (let from = 0; ; from += 1000) {
+    const { data } = await sb.from("inquiries")
+      .select("id, clinician_id, replied_at, status")
+      .in("clinician_id", ids)
+      .order("id")
+      .range(from, from + 999);
+    const rows = (data ?? []) as any[];
+    for (const r of rows) {
+      const s = stats.get(r.clinician_id) ?? { received: 0, replied: 0, awaiting: 0 };
+      s.received++;
+      if (r.replied_at) s.replied++;
+      else if (r.status !== "closed") s.awaiting++;
+      stats.set(r.clinician_id, s);
+    }
+    if (rows.length < 1000) break;
+  }
+  return stats;
 }
 
 const S = {
-  topbar: { background: "#1E2A3A", borderBottom: "1px solid #2E4055", padding: "14px 28px", display: "flex", alignItems: "center", justifyContent: "space-between" } as React.CSSProperties,
+  topbar: { background: "#1E2A3A", borderBottom: "1px solid #2E4055", padding: "14px 28px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16, flexWrap: "wrap" as const } as React.CSSProperties,
   content: { flex: 1, overflowY: "auto" as const, padding: "24px 28px" },
   card: { background: "#1E2A3A", border: "1px solid #2E4055", borderRadius: 10, overflow: "auto" as const },
-  th: { fontSize: 10, fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase" as const, color: "#526070", padding: "12px 16px", textAlign: "left" as const, borderBottom: "1px solid #2E4055", whiteSpace: "nowrap" as const },
-  td: { padding: "11px 16px", fontSize: 12, color: "#8CA0B5", borderBottom: "1px solid #2E4055", verticalAlign: "middle" as const, whiteSpace: "nowrap" as const },
+  th: { fontSize: 11, fontWeight: 600, letterSpacing: "0.06em", textTransform: "uppercase" as const, color: "#8CA0B5", padding: "12px 14px", textAlign: "left" as const, borderBottom: "1px solid #2E4055", whiteSpace: "nowrap" as const, background: "#1E2A3A" },
+  td: { padding: "12px 14px", fontSize: 13, color: "#B9C6D4", borderBottom: "1px solid #2E4055", verticalAlign: "middle" as const, whiteSpace: "nowrap" as const },
+  sticky: { position: "sticky" as const, background: "#1E2A3A", zIndex: 1 },
 };
 
 function Chip({ label, bg, color }: { label: string; bg: string; color: string }) {
-  return <span style={{ fontSize: 10, fontWeight: 600, letterSpacing: "0.06em", textTransform: "uppercase" as const, padding: "2px 8px", borderRadius: 20, background: bg, color }}>{label}</span>;
+  return <span style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.05em", textTransform: "uppercase" as const, padding: "3px 9px", borderRadius: 20, background: bg, color }}>{label}</span>;
 }
 
 function StatusChip({ s }: { s: string }) {
@@ -46,53 +104,98 @@ function TierChip({ t }: { t: string }) {
   return <Chip label="free" bg="#253347" color="#8CA0B5" />;
 }
 
-export default async function CliniciansPage({ searchParams }: { searchParams: Promise<{ status?: string; tier?: string; spam?: string }> }) {
+export default async function CliniciansPage({ searchParams }: { searchParams: Promise<SP> }) {
   await requireAdmin();
-  const { status, tier, spam } = await searchParams;
-  const clinicians = await getClinicians(status, tier, spam);
+  const sp = await searchParams;
+  const { rows, total, page, from } = await getClinicians(sp);
+  const stats = await getEnquiryStats(rows.map((c) => c.id));
+  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
-  const filterBtn = (label: string, param: string, value: string, current?: string) => {
-    const active = current === value;
-    return (
-      <Link href={`/admin/clinicians?${param}=${value}`}
-        style={{ fontSize: 12, padding: "5px 12px", borderRadius: 6, border: "1px solid", textDecoration: "none",
-          borderColor: active ? "#2E8B9A" : "#2E4055",
-          background: active ? "rgba(46,139,154,0.15)" : "transparent",
-          color: active ? "#2E8B9A" : "#8CA0B5" }}>
-        {label}
-      </Link>
-    );
+  const current: SP = {
+    status: sp.status || undefined,
+    tier: sp.tier || undefined,
+    spam: sp.spam || undefined,
+    q: sp.q?.trim() || undefined,
   };
+
+  // Builds a list URL that keeps every other active filter. Pass undefined to clear one.
+  const hrefWith = (over: Partial<SP>) => {
+    const merged: SP = { ...current, ...over };
+    const p = new URLSearchParams();
+    for (const [k, v] of Object.entries(merged)) if (v) p.set(k, v);
+    const s = p.toString();
+    return `/admin/clinicians${s ? `?${s}` : ""}`;
+  };
+  const here = hrefWith({ page: page > 1 ? String(page) : undefined });
+
+  // Clicking an active filter switches it off; clicking another value switches it on.
+  const toggle = (key: "status" | "tier" | "spam", value: string) => {
+    const on = current[key] === value;
+    return hrefWith({ [key]: on ? undefined : value });
+  };
+
+  const pill = (label: string, href: string, on: boolean) => (
+    <Link href={href}
+      style={{ fontSize: 13, padding: "6px 13px", borderRadius: 6, border: "1px solid", textDecoration: "none",
+        borderColor: on ? "#2E8B9A" : "#2E4055",
+        background: on ? "rgba(46,139,154,0.15)" : "transparent",
+        color: on ? "#2E8B9A" : "#8CA0B5", whiteSpace: "nowrap" }}>
+      {label}
+    </Link>
+  );
+
+  const anyFilter = Boolean(current.status || current.tier || current.spam);
+  const showingFrom = total === 0 ? 0 : from + 1;
+  const showingTo = Math.min(from + PAGE_SIZE, total);
 
   return (
     <>
       <div style={S.topbar}>
         <div>
-          <div style={{ fontSize: 15, fontWeight: 600, color: "#E8EDF3" }}>All Clinicians</div>
-          <div style={{ fontSize: 12, color: "#526070", marginTop: 1 }}>{clinicians.length} shown</div>
+          <div style={{ fontSize: 16, fontWeight: 600, color: "#E8EDF3" }}>All Clinicians</div>
+          <div style={{ fontSize: 13, color: "#8CA0B5", marginTop: 3 }}>
+            {total} {total === 1 ? "clinician" : "clinicians"}
+            {total > 0 && <> · showing {showingFrom}–{showingTo}</>}
+            {current.q && <> · search “{current.q}”</>}
+          </div>
         </div>
-        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" as const }}>
-          <Link href="/admin/clinicians" style={{ fontSize: 12, padding: "5px 12px", borderRadius: 6, border: "1px solid #2E4055", textDecoration: "none", color: "#8CA0B5", background: "transparent" }}>All</Link>
-          {filterBtn("Pending", "status", "pending", status)}
-          {filterBtn("Verified", "status", "verified", status)}
-          {filterBtn("Paused", "status", "paused", status)}
-          {filterBtn("Rejected", "status", "rejected", status)}
-          {filterBtn("Spam", "spam", "1", spam)}
-          <span style={{ borderLeft: "1px solid #2E4055", margin: "0 2px" }} />
-          {filterBtn("Free", "tier", "free", tier)}
-          {filterBtn("Pro", "tier", "professional", tier)}
-          {filterBtn("Featured", "tier", "featured", tier)}
-          <span style={{ borderLeft: "1px solid #2E4055", margin: "0 2px" }} />
-          <Link href="/admin/clinicians/deleted" style={{ fontSize: 12, padding: "5px 12px", borderRadius: 6, border: "1px solid #2E4055", textDecoration: "none", color: "#8CA0B5", background: "transparent" }}>Deleted →</Link>
+
+        <div style={{ display: "flex", flexDirection: "column", gap: 10, alignItems: "flex-end" }}>
+          <form method="GET" action="/admin/clinicians" style={{ display: "flex", gap: 6 }}>
+            {current.status && <input type="hidden" name="status" value={current.status} />}
+            {current.tier && <input type="hidden" name="tier" value={current.tier} />}
+            {current.spam && <input type="hidden" name="spam" value={current.spam} />}
+            <input name="q" defaultValue={current.q ?? ""} placeholder="Search name or email"
+              style={{ fontSize: 13, padding: "6px 10px", borderRadius: 6, border: "1px solid #2E4055", background: "#0F1623", color: "#E8EDF3", width: 240 }} />
+            <button type="submit" style={{ fontSize: 13, padding: "6px 12px", borderRadius: 6, border: "1px solid #2E8B9A", background: "rgba(46,139,154,0.15)", color: "#2E8B9A", cursor: "pointer" }}>Search</button>
+          </form>
+
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap" as const, justifyContent: "flex-end" }}>
+            <Link href={hrefWith({ status: undefined, tier: undefined, spam: undefined, page: undefined })}
+              style={{ fontSize: 13, padding: "6px 13px", borderRadius: 6, border: "1px solid #2E4055", textDecoration: "none", color: "#8CA0B5", background: "transparent", opacity: anyFilter ? 1 : 0.6 }}>All</Link>
+            {pill("Pending", toggle("status", "pending"), current.status === "pending")}
+            {pill("Verified", toggle("status", "verified"), current.status === "verified")}
+            {pill("Paused", toggle("status", "paused"), current.status === "paused")}
+            {pill("Rejected", toggle("status", "rejected"), current.status === "rejected")}
+            {pill("Spam", toggle("spam", "1"), current.spam === "1")}
+            <span style={{ borderLeft: "1px solid #2E4055", margin: "0 2px" }} />
+            {pill("Free", toggle("tier", "free"), current.tier === "free")}
+            {pill("Pro", toggle("tier", "professional"), current.tier === "professional")}
+            {pill("Featured", toggle("tier", "featured"), current.tier === "featured")}
+            <span style={{ borderLeft: "1px solid #2E4055", margin: "0 2px" }} />
+            <Link href="/admin/clinicians/deleted" style={{ fontSize: 13, padding: "6px 13px", borderRadius: 6, border: "1px solid #2E4055", textDecoration: "none", color: "#8CA0B5", background: "transparent", whiteSpace: "nowrap" }}>Deleted →</Link>
+          </div>
         </div>
       </div>
 
       <div style={S.content}>
         <div style={S.card}>
-          <table style={{ width: "100%", borderCollapse: "collapse", fontVariantNumeric: "tabular-nums" }}>
+          <table style={{ width: "100%", borderCollapse: "separate", borderSpacing: 0, fontVariantNumeric: "tabular-nums" }}>
             <thead>
               <tr>
-                <th style={S.th}>Name</th>
+                <th style={{ ...S.th, ...S.sticky, left: 0, zIndex: 2, width: 48 }}>#</th>
+                <th style={{ ...S.th, ...S.sticky, left: 48, zIndex: 2 }}>Name</th>
+                <th style={S.th}>Joined (NPT)</th>
                 <th style={S.th}>Email</th>
                 <th style={S.th}>Type</th>
                 <th style={S.th}>Location (self-reported)</th>
@@ -100,102 +203,121 @@ export default async function CliniciansPage({ searchParams }: { searchParams: P
                 <th style={S.th}>Status</th>
                 <th style={S.th}>Tier</th>
                 <th style={S.th}>Accepting</th>
-                <th style={S.th}>Joined</th>
+                <th style={{ ...S.th, textAlign: "right" as const }}>Enquiries</th>
+                <th style={{ ...S.th, textAlign: "right" as const }}>Replied</th>
+                <th style={{ ...S.th, textAlign: "right" as const }}>Awaiting</th>
                 <th style={S.th}>Actions</th>
               </tr>
             </thead>
             <tbody>
-              {clinicians.length === 0 && (
-                <tr><td colSpan={10} style={{ ...S.td, textAlign: "center", color: "#526070", padding: "40px" }}>No clinicians match this filter</td></tr>
+              {rows.length === 0 && (
+                <tr><td colSpan={14} style={{ ...S.td, textAlign: "center", color: "#8CA0B5", padding: "40px" }}>No clinicians match this filter</td></tr>
               )}
-              {clinicians.map((c: any) => {
+              {rows.map((c, i) => {
                 const selfCountry = c.country;
                 const ipCountry = c.signup_country;
                 const countryMismatch = selfCountry && ipCountry && selfCountry !== "Global" && selfCountry !== "Other" && selfCountry !== ipCountry;
                 const rowLink = `/admin/clinicians/${c.id}`;
-                const cellLink = { color: "inherit", textDecoration: "none", display: "block" } as React.CSSProperties;
+                const cellLink = { color: "inherit", textDecoration: "none", display: "block", padding: "12px 14px" } as React.CSSProperties;
+                const st = stats.get(c.id) ?? { received: 0, replied: 0, awaiting: 0 };
+                const name = c.full_name ?? c.slug;
                 return (
-                <tr key={c.id} style={{ cursor: "pointer" }}>
-                  <td style={{ ...S.td, color: "#E8EDF3", fontWeight: 500, padding: 0 }}>
-                    <Link href={rowLink} style={{ ...cellLink, display: "flex", alignItems: "center", gap: 8, padding: "11px 16px" }}>
-                      {c.photo_url ? (
-                        <img src={c.photo_url} alt="" style={{ width: 24, height: 24, borderRadius: "50%", objectFit: "cover" }} />
+                  <tr key={c.id}>
+                    <td style={{ ...S.td, ...S.sticky, left: 0, width: 48, color: "#8CA0B5" }}>{from + i + 1}</td>
+                    <td style={{ ...S.td, ...S.sticky, left: 48, color: "#E8EDF3", fontWeight: 500, padding: 0, minWidth: 220 }}>
+                      <Link href={rowLink} style={{ ...cellLink, display: "flex", alignItems: "center", gap: 8 }}>
+                        {c.photo_url ? (
+                          <img src={c.photo_url} alt="" style={{ width: 26, height: 26, borderRadius: "50%", objectFit: "cover" }} />
+                        ) : (
+                          <span style={{ width: 26, height: 26, borderRadius: "50%", background: "#253347", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 11, color: "#8CA0B5" }}>
+                            {name.charAt(0).toUpperCase()}
+                          </span>
+                        )}
+                        {c.full_name ?? c.slug.split("-").map((w: string) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ")}
+                      </Link>
+                    </td>
+                    <td style={{ ...S.td, fontFamily: "ui-monospace, monospace", fontSize: 12, padding: 0 }}>
+                      <Link href={rowLink} style={cellLink}>{fmt(c.created_at)}</Link>
+                    </td>
+                    <td style={{ ...S.td, fontFamily: "ui-monospace, monospace", fontSize: 12, padding: 0 }}>
+                      <Link href={rowLink} style={cellLink}>{c.email ?? "—"}</Link>
+                    </td>
+                    <td style={{ ...S.td, padding: 0 }}>
+                      <Link href={rowLink} style={cellLink}>{c.clinician_type}</Link>
+                    </td>
+                    <td style={{ ...S.td, padding: 0 }}>
+                      <Link href={rowLink} style={cellLink}>{[c.city, c.country].filter(Boolean).join(", ") || "—"}</Link>
+                    </td>
+                    <td style={{ ...S.td, padding: 0 }}>
+                      <Link href={rowLink} style={cellLink}>
+                        {c.signup_ip ? (
+                          <span title={countryMismatch ? `Self-reported "${selfCountry}" doesn't match IP-detected "${ipCountry}"` : undefined}
+                            style={{ fontFamily: "ui-monospace, monospace", fontSize: 12, color: countryMismatch ? "#F59E0B" : "#8CA0B5" }}>
+                            {c.signup_ip} {ipCountry ? `(${ipCountry})` : ""} {countryMismatch ? "⚠" : ""}
+                          </span>
+                        ) : (
+                          <span style={{ color: "#5C6E84" }}>— pre-tracking</span>
+                        )}
+                      </Link>
+                    </td>
+                    <td style={{ ...S.td, padding: 0 }}>
+                      <Link href={rowLink} style={cellLink}><StatusChip s={c.verification_status} /></Link>
+                    </td>
+                    <td style={{ ...S.td, padding: 0 }}>
+                      <Link href={rowLink} style={cellLink}><TierChip t={c.subscription_tier} /></Link>
+                    </td>
+                    <td style={{ ...S.td, padding: 0 }}>
+                      <Link href={rowLink} style={{ ...cellLink, display: "flex", alignItems: "center", gap: 6 }}>
+                        <span style={{ width: 8, height: 8, borderRadius: "50%", background: c.accepting_patients ? "#10B981" : "#F43F5E", display: "inline-block" }}></span>
+                        {c.accepting_patients ? "Yes" : "No"}
+                      </Link>
+                    </td>
+                    <td style={{ ...S.td, textAlign: "right" as const, padding: 0, color: st.received ? "#E8EDF3" : "#5C6E84" }}>
+                      <Link href={rowLink} style={cellLink}>{st.received}</Link>
+                    </td>
+                    <td style={{ ...S.td, textAlign: "right" as const, padding: 0, color: st.replied ? "#10B981" : "#5C6E84" }}>
+                      <Link href={rowLink} style={cellLink}>{st.replied}</Link>
+                    </td>
+                    <td style={{ ...S.td, textAlign: "right" as const, padding: 0, color: st.awaiting ? "#F59E0B" : "#5C6E84" }}>
+                      <Link href={rowLink} style={cellLink}>{st.awaiting}</Link>
+                    </td>
+                    <td style={{ ...S.td, padding: "12px 14px" }}>
+                      <Link href={rowLink} style={{ color: "#2E8B9A", fontSize: 13, textDecoration: "none", marginRight: 12 }}>Edit →</Link>
+                      {c.verification_status === "verified" ? (
+                        <Link href={`/therapists/${c.slug}`} target="_blank" style={{ color: "#8CA0B5", fontSize: 13, textDecoration: "none", marginRight: 12 }}>View ↗</Link>
                       ) : (
-                        <span style={{ width: 24, height: 24, borderRadius: "50%", background: "#253347", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 10, color: "#526070" }}>
-                          {(c.full_name ?? c.slug).charAt(0).toUpperCase()}
-                        </span>
+                        <span style={{ color: "#5C6E84", fontSize: 13, marginRight: 12 }} title="Not public — only verified profiles are visible">View ↗</span>
                       )}
-                      {c.full_name ?? c.slug.split("-").map((w: string) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ")}
-                    </Link>
-                  </td>
-                  <td style={{ ...S.td, fontFamily: "ui-monospace, monospace", fontSize: 11, padding: 0 }}>
-                    <Link href={rowLink} style={{ ...cellLink, padding: "11px 16px" }}>{c.email ?? "—"}</Link>
-                  </td>
-                  <td style={{ ...S.td, padding: 0 }}>
-                    <Link href={rowLink} style={{ ...cellLink, padding: "11px 16px" }}>{c.clinician_type}</Link>
-                  </td>
-                  <td style={{ ...S.td, padding: 0 }}>
-                    <Link href={rowLink} style={{ ...cellLink, padding: "11px 16px" }}>{[c.city, c.country].filter(Boolean).join(", ") || "—"}</Link>
-                  </td>
-                  <td style={{ ...S.td, padding: 0 }}>
-                    <Link href={rowLink} style={{ ...cellLink, padding: "11px 16px" }}>
-                      {c.signup_ip ? (
-                        <span title={countryMismatch ? `Self-reported "${selfCountry}" doesn't match IP-detected "${ipCountry}"` : undefined}
-                          style={{ fontFamily: "ui-monospace, monospace", fontSize: 11, color: countryMismatch ? "#F59E0B" : "#8CA0B5" }}>
-                          {c.signup_ip} {ipCountry ? `(${ipCountry})` : ""} {countryMismatch ? "⚠" : ""}
-                        </span>
-                      ) : (
-                        <span style={{ color: "#3A4A5E" }}>— pre-tracking</span>
-                      )}
-                    </Link>
-                  </td>
-                  <td style={{ ...S.td, padding: 0 }}>
-                    <Link href={rowLink} style={{ ...cellLink, padding: "11px 16px" }}><StatusChip s={c.verification_status} /></Link>
-                  </td>
-                  <td style={{ ...S.td, padding: 0 }}>
-                    <Link href={rowLink} style={{ ...cellLink, padding: "11px 16px" }}><TierChip t={c.subscription_tier} /></Link>
-                  </td>
-                  <td style={{ ...S.td, padding: 0 }}>
-                    <Link href={rowLink} style={{ ...cellLink, display: "flex", alignItems: "center", gap: 5, padding: "11px 16px" }}>
-                      <span style={{ width: 7, height: 7, borderRadius: "50%", background: c.accepting_patients ? "#10B981" : "#F43F5E", display: "inline-block" }}></span>
-                      {c.accepting_patients ? "Yes" : "No"}
-                    </Link>
-                  </td>
-                  <td style={{ ...S.td, fontFamily: "ui-monospace, monospace", fontSize: 11, padding: 0 }}>
-                    <Link href={rowLink} style={{ ...cellLink, padding: "11px 16px" }}>{new Date(c.created_at).toLocaleString()}</Link>
-                  </td>
-                  <td style={S.td}>
-                    <Link href={`/admin/clinicians/${c.id}`} style={{ color: "#2E8B9A", fontSize: 12, textDecoration: "none", marginRight: 10 }}>Edit →</Link>
-                    {c.verification_status === "verified" ? (
-                      <Link href={`/therapists/${c.slug}`} target="_blank" style={{ color: "#526070", fontSize: 12, textDecoration: "none", marginRight: 10 }}>View ↗</Link>
-                    ) : (
-                      <span style={{ color: "#3A4A5E", fontSize: 12, marginRight: 10 }} title="Not public — only verified profiles are visible">View ↗</span>
-                    )}
-                    {c.verification_status !== "paused" && (
-                      <form action="/api/admin/verify" method="POST" style={{ display: "inline" }}>
-                        <input type="hidden" name="id" value={c.id} />
-                        <input type="hidden" name="action" value="pause" />
-                        <input type="hidden" name="reason" value="Paused by admin from the clinicians list for review." />
-                        <input type="hidden" name="redirect_to" value="/admin/clinicians" />
-                        <button type="submit" style={{ background: "none", border: "none", color: "#F59E0B", fontSize: 12, cursor: "pointer", padding: 0, fontFamily: "inherit", marginRight: 10 }}>Pause</button>
-                      </form>
-                    )}
-                    {c.verification_status !== "rejected" && (
-                      <form action="/api/admin/verify" method="POST" style={{ display: "inline" }}>
-                        <input type="hidden" name="id" value={c.id} />
-                        <input type="hidden" name="action" value="reject" />
-                        <input type="hidden" name="reason" value="Rejected by admin from the clinicians list." />
-                        <input type="hidden" name="redirect_to" value="/admin/clinicians" />
-                        <button type="submit" style={{ background: "none", border: "none", color: "#F43F5E", fontSize: 12, cursor: "pointer", padding: 0, fontFamily: "inherit" }}>Reject</button>
-                      </form>
-                    )}
-                  </td>
-                </tr>
+                      <RowActions
+                        id={c.id}
+                        name={name}
+                        redirectTo={here}
+                        canPause={c.verification_status !== "paused"}
+                        canReject={c.verification_status !== "rejected"}
+                      />
+                    </td>
+                  </tr>
                 );
               })}
             </tbody>
           </table>
         </div>
+
+        {pages > 1 && (
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 14, fontSize: 13, color: "#8CA0B5" }}>
+            <div>Page {page} of {pages}</div>
+            <div style={{ display: "flex", gap: 8 }}>
+              {page > 1 && (
+                <Link href={hrefWith({ page: page - 1 === 1 ? undefined : String(page - 1) })}
+                  style={{ padding: "6px 12px", borderRadius: 6, border: "1px solid #2E4055", color: "#B9C6D4", textDecoration: "none" }}>← Previous</Link>
+              )}
+              {page < pages && (
+                <Link href={hrefWith({ page: String(page + 1) })}
+                  style={{ padding: "6px 12px", borderRadius: 6, border: "1px solid #2E4055", color: "#B9C6D4", textDecoration: "none" }}>Next →</Link>
+              )}
+            </div>
+          </div>
+        )}
       </div>
     </>
   );

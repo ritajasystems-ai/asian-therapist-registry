@@ -36,7 +36,7 @@ export default async function AdminInquiriesPage() {
 
   const { data } = await sb
     .from("inquiries")
-    .select("id, patient_name, patient_email, topic, status, created_at, replied_at, clinicians(full_name, slug)")
+    .select("id, patient_name, patient_email, topic, status, created_at, replied_at, clinician_id, clinicians(full_name, slug)")
     .order("created_at", { ascending: false })
     .limit(300);
 
@@ -110,8 +110,8 @@ export default async function AdminInquiriesPage() {
                       <div style={{ fontSize: 11, color: "#526070" }}>{r.patient_email}</div>
                     </td>
                     <td style={S.td}>
-                      {r.clinician?.slug ? (
-                        <Link href={`/admin/clinicians`} style={{ color: "#2E8B9A", textDecoration: "none" }}>
+                      {r.clinician_id ? (
+                        <Link href={`/admin/clinicians/${r.clinician_id}`} style={{ color: "#2E8B9A", textDecoration: "none" }}>
                           {r.clinician?.full_name ?? "—"}
                         </Link>
                       ) : (r.clinician?.full_name ?? "—")}
