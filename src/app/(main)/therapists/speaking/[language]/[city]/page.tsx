@@ -118,8 +118,8 @@ export default async function LanguageCityPage({
         dangerouslySetInnerHTML={{ __html: JSON.stringify(schemaJson) }}
       />
       <main style={{ maxWidth: 900, margin: "0 auto", padding: "40px 24px 80px" }}>
-        <nav style={{ fontSize: 13, color: "#718096", marginBottom: 24 }}>
-          <Link href="/therapists" style={{ color: "#1B4F5C" }}>Directory</Link>
+        <nav style={{ fontSize: 13, color: "var(--text-muted)", marginBottom: 24 }}>
+          <Link href="/therapists" style={{ color: "var(--accent-fg)" }}>Directory</Link>
           {" / "}
           <span>{lang}-speaking / {loc.city}</span>
         </nav>
@@ -129,33 +129,33 @@ export default async function LanguageCityPage({
             fontFamily: "Georgia, serif",
             fontSize: 30,
             fontWeight: 400,
-            color: "#1B4F5C",
+            color: "var(--accent-fg)",
             margin: "0 0 12px",
             lineHeight: 1.3,
           }}
         >
           {lang}-speaking therapists in {loc.city}
         </h1>
-        <p style={{ fontSize: 15, color: "#4A5568", maxWidth: 600, lineHeight: 1.7, margin: "0 0 36px" }}>
+        <p style={{ fontSize: 15, color: "var(--text-secondary)", maxWidth: 600, lineHeight: 1.7, margin: "0 0 36px" }}>
           Browse verified {lang}-speaking psychologists and psychiatrists available in {loc.city}, {loc.country}.
           All clinicians are manually reviewed. Filter by speciality and session format on the{" "}
-          <Link href="/search" style={{ color: "#1B4F5C" }}>search page</Link>.
+          <Link href="/search" style={{ color: "var(--accent-fg)" }}>search page</Link>.
         </p>
 
         {results.length === 0 ? (
           <div
             style={{
               borderRadius: 16,
-              border: "1px solid #E2E8F0",
+              border: "1px solid var(--border)",
               padding: "48px 32px",
               textAlign: "center",
-              background: "#F8F5F0",
+              background: "var(--ground)",
             }}
           >
-            <p style={{ fontSize: 15, color: "#4A5568", marginBottom: 16 }}>
+            <p style={{ fontSize: 15, color: "var(--text-secondary)", marginBottom: 16 }}>
               No verified {lang}-speaking therapists are listed for {loc.city} yet.
             </p>
-            <p style={{ fontSize: 14, color: "#718096", marginBottom: 24 }}>
+            <p style={{ fontSize: 14, color: "var(--text-muted)", marginBottom: 24 }}>
               Are you a {lang}-speaking therapist working in {loc.city}?
             </p>
             <Link
@@ -163,7 +163,7 @@ export default async function LanguageCityPage({
               style={{
                 display: "inline-block",
                 background: "#E8A04A",
-                color: "#fff",
+                color: "#0F2E38",
                 padding: "10px 24px",
                 borderRadius: 10,
                 fontSize: 14,
@@ -187,8 +187,8 @@ export default async function LanguageCityPage({
                 >
                   <div
                     style={{
-                      background: "#fff",
-                      border: "1px solid #E2E8F0",
+                      background: "var(--surface)",
+                      border: "1px solid var(--border)",
                       borderRadius: 16,
                       padding: "20px 24px",
                       display: "flex",
@@ -224,7 +224,7 @@ export default async function LanguageCityPage({
                     )}
                     <div style={{ flex: 1 }}>
                       <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                        <span style={{ fontFamily: "Georgia, serif", fontSize: 17, color: "#1B4F5C", fontWeight: 400 }}>
+                        <span style={{ fontFamily: "Georgia, serif", fontSize: 17, color: "var(--accent-fg)", fontWeight: 400 }}>
                           {c.full_name}
                         </span>
                         {c.verification_status === "verified" && (
@@ -238,29 +238,29 @@ export default async function LanguageCityPage({
                           </span>
                         )}
                       </div>
-                      <div style={{ fontSize: 13, color: "#718096", marginTop: 3 }}>
+                      <div style={{ fontSize: 13, color: "var(--text-muted)", marginTop: 3 }}>
                         {c.clinician_type?.charAt(0).toUpperCase() + c.clinician_type?.slice(1) || "Clinician"}
                       </div>
                       {c.bio && (
-                        <p style={{ fontSize: 13, color: "#4A5568", margin: "8px 0 0", lineHeight: 1.6, maxWidth: 580 }}>
+                        <p style={{ fontSize: 13, color: "var(--text-secondary)", margin: "8px 0 0", lineHeight: 1.6, maxWidth: 580 }}>
                           {c.bio.slice(0, 180)}{c.bio.length > 180 ? "…" : ""}
                         </p>
                       )}
                       <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 10 }}>
                         {(c.specialties ?? []).slice(0, 3).map((s: string) => (
-                          <span key={s} style={{ fontSize: 11, background: "#EBF4F6", color: "#1B4F5C", borderRadius: 6, padding: "2px 8px" }}>{s}</span>
+                          <span key={s} style={{ fontSize: 11, background: "var(--teal-50)", color: "var(--accent-fg)", borderRadius: 6, padding: "2px 8px" }}>{s}</span>
                         ))}
                         {(c.session_formats ?? []).includes("online") && (
-                          <span style={{ fontSize: 11, background: "#F8F5F0", color: "#718096", borderRadius: 6, padding: "2px 8px" }}>Online</span>
+                          <span style={{ fontSize: 11, background: "var(--ground)", color: "var(--text-muted)", borderRadius: 6, padding: "2px 8px" }}>Online</span>
                         )}
                       </div>
                     </div>
                     {c.fee_amount && (
                       <div style={{ textAlign: "right", flexShrink: 0 }}>
-                        <div style={{ fontFamily: "Georgia, serif", fontSize: 16, color: "#1B4F5C" }}>
+                        <div style={{ fontFamily: "Georgia, serif", fontSize: 16, color: "var(--accent-fg)" }}>
                           {c.fee_currency} {c.fee_amount.toLocaleString()}
                         </div>
-                        <div style={{ fontSize: 11, color: "#718096" }}>per session</div>
+                        <div style={{ fontSize: 11, color: "var(--text-muted)" }}>per session</div>
                       </div>
                     )}
                   </div>
@@ -284,14 +284,14 @@ export default async function LanguageCityPage({
             Are you a {lang}-speaking therapist?
           </h3>
           <p style={{ fontSize: 14, color: "rgba(255,255,255,0.75)", margin: "0 0 20px", maxWidth: 480 }}>
-            Join Asia&apos;s most trusted cultural mental health directory. Free to list. Reach {lang}-speaking clients in {loc.city} and beyond.
+            Join the AsianTherapist directory. Free to list. Reach {lang}-speaking clients in {loc.city} and beyond.
           </p>
           <Link
             href="/signup/clinician"
             style={{
               display: "inline-block",
               background: "#E8A04A",
-              color: "#fff",
+              color: "#0F2E38",
               padding: "10px 24px",
               borderRadius: 10,
               fontSize: 14,
