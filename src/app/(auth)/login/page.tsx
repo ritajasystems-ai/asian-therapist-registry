@@ -112,7 +112,7 @@ function ClinicianLoginForm() {
             <div>
               <div className="flex justify-between mb-1.5">
                 <label className="text-xs font-medium uppercase tracking-wider" style={{ color: "var(--text-secondary)" }}>Password</label>
-                <Link href="/forgot-password" className="text-xs no-underline" style={{ color: "var(--link)" }}>Forgot password?</Link>
+                <Link href="/forgot-password" className="text-xs no-underline whitespace-nowrap" style={{ color: "var(--link)" }}>Forgot password?</Link>
               </div>
               <PasswordInput required placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} />
             </div>
