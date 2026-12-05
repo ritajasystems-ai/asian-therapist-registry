@@ -23,6 +23,26 @@ interface SessionFee {
   duration_min: number;
 }
 
+type BookingView = {
+  available: boolean;
+  linked: boolean;
+  state: "none" | "pending" | "ready" | "hidden" | "unlinked";
+  show: boolean;
+  dismissed: boolean;
+  hiddenReason: string | null;
+  calendarUrl: string | null;
+};
+
+async function postJson(path: string, body?: unknown): Promise<{ ok: boolean; data: Record<string, unknown> }> {
+  const res = await fetch(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body ?? {}),
+  });
+  const data = await res.json().catch(() => ({}));
+  return { ok: res.ok, data };
+}
+
 const inputStyle: React.CSSProperties = {
   width: "100%",
   padding: "10px 14px",
@@ -148,6 +168,10 @@ export default function EditProfilePage() {
   const [linkedinUrl, setLinkedinUrl] = useState("");
   const [youtubeUrl, setYoutubeUrl] = useState("");
   const [tiktokUrl, setTiktokUrl] = useState("");
+  const [booking, setBooking] = useState<BookingView | null>(null);
+  const [showNote, setShowNote] = useState(false);
+  const [bookingBusy, setBookingBusy] = useState(false);
+  const [bookingError, setBookingError] = useState("");
 
   const toggle = (arr: string[], set: (v: string[]) => void, val: string) =>
     arr.includes(val) ? set(arr.filter(x => x !== val)) : set([...arr, val]);
@@ -173,8 +197,9 @@ export default function EditProfilePage() {
     async function load() {
       const res = await fetch("/api/clinician/profile");
       if (!res.ok) { setLoading(false); return; }
-      const { clinician: c } = await res.json();
+      const { clinician: c, booking: b } = await res.json();
       if (!c) { setLoading(false); return; }
+      if (b?.available) setBooking(b as BookingView);
       setClinicianType(c.clinician_type ?? "");
       setBio(c.bio ?? "");
       setAffiliation(c.affiliation ?? "");
@@ -220,6 +245,65 @@ export default function EditProfilePage() {
     }
     load();
   }, []);
+
+  // Opens Ritaja in a new tab. The tab is opened synchronously (so pop-up blockers allow it)
+  // and pointed at the one-time setup link once the server has issued it.
+  async function startRitajaSetup() {
+    if (bookingBusy) return;
+    setBookingError("");
+    setBookingBusy(true);
+    const tab = window.open("about:blank", "_blank");
+    if (tab) tab.opener = null;
+    try {
+      const { ok, data } = await postJson("/api/clinician/ritaja/start");
+      if (!ok || typeof data.url !== "string") {
+        tab?.close();
+        setBookingError("We couldn't start the setup just now. Please try again in a moment.");
+      } else {
+        if (tab) tab.location.href = data.url;
+        else window.open(data.url, "_blank", "noopener");
+        setBooking(b => (b ? { ...b, state: "pending" } : b));
+        setShowNote(false);
+      }
+    } catch {
+      tab?.close();
+      setBookingError("We couldn't start the setup just now. Please try again in a moment.");
+    }
+    setBookingBusy(false);
+  }
+
+  async function dismissRitajaOffer() {
+    setShowNote(false);
+    setBooking(b => (b ? { ...b, dismissed: true } : b));
+    await postJson("/api/clinician/ritaja/settings", { action: "dismiss" }).catch(() => undefined);
+  }
+
+  async function setBookButton(value: boolean) {
+    setBookingError("");
+    setBooking(b => (b ? { ...b, show: value } : b));
+    const { ok } = await postJson("/api/clinician/ritaja/settings", { action: "show", value }).catch(() => ({ ok: false }));
+    if (!ok) {
+      setBooking(b => (b ? { ...b, show: !value } : b));
+      setBookingError("We couldn't save that change. Please try again.");
+    }
+  }
+
+  async function disconnectRitaja() {
+    if (!window.confirm("Disconnect online booking? Clients will see the enquiry form again, and the Book button will be removed from your profile.")) return;
+    setBookingError("");
+    setBookingBusy(true);
+    const { ok } = await postJson("/api/clinician/ritaja/settings", { action: "disconnect" }).catch(() => ({ ok: false }));
+    setBookingBusy(false);
+    if (ok) setBooking(b => (b ? { ...b, linked: false, state: "unlinked", calendarUrl: null } : b));
+    else setBookingError("We couldn't disconnect just now. Please try again.");
+  }
+
+  function bookingStatusLine(b: BookingView): string {
+    if (!b.show) return "Hidden from clients";
+    if (b.state === "ready") return "Your Book button is live";
+    if (b.state === "hidden") return b.hiddenReason ? `Hidden from clients: ${b.hiddenReason}` : "Hidden from clients";
+    return "Almost ready: Ritaja Practice is finishing your calendar setup";
+  }
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
@@ -546,6 +630,91 @@ export default function EditProfilePage() {
           <div>
             <label style={labelStyle}>Booking methods</label>
             <ChipGroup options={["platform","email","phone","whatsapp"]} selected={bookingMethod} onToggle={v => toggle(bookingMethod, setBookingMethod, v)} />
+            {booking?.available && (
+              <div style={{ marginTop: 10 }}>
+                {(() => {
+                  const pending = !booking.linked && booking.state === "pending";
+                  const active = booking.linked || pending || showNote;
+                  const label = booking.linked
+                    ? "Online calendar: on"
+                    : pending ? "Online calendar: setup not finished" : "Online calendar (free)";
+                  return (
+                    <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10 }}>
+                      <button
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => { if (!booking.linked && !pending) setShowNote(v => !v); }}
+                        style={{
+                          padding: "6px 14px", borderRadius: 20, fontSize: 13,
+                          border: active ? "1.5px solid var(--teal-700)" : "1.5px solid var(--border)",
+                          background: active ? "var(--teal-700)" : "var(--surface)",
+                          color: active ? "#fff" : "var(--text-primary)",
+                          cursor: booking.linked || pending ? "default" : "pointer",
+                        }}
+                      >{label}</button>
+                      {pending && (
+                        <button type="button" onClick={startRitajaSetup} disabled={bookingBusy}
+                          style={{ background: "none", border: "none", padding: 0, fontSize: 13, color: "var(--link)", cursor: "pointer", textDecoration: "underline" }}>
+                          {bookingBusy ? "Opening…" : "Continue setup"}
+                        </button>
+                      )}
+                    </div>
+                  );
+                })()}
+
+                {showNote && !booking.linked && (
+                  <div style={{ marginTop: 12, border: "1px solid var(--border)", borderRadius: 12, background: "var(--surface)", padding: "16px 18px" }}>
+                    <div style={{ fontFamily: "Georgia, serif", fontSize: 16, color: "var(--text-primary)", marginBottom: 8 }}>
+                      Online booking for your profile
+                    </div>
+                    <p style={{ fontSize: 14, lineHeight: 1.6, color: "var(--text-secondary)", margin: "0 0 8px" }}>
+                      Clients who find you here can pick an open time on your calendar and book it themselves. Confirmations and reminders go out on their own.
+                    </p>
+                    <p style={{ fontSize: 14, lineHeight: 1.6, color: "var(--text-secondary)", margin: "0 0 10px" }}>
+                      {"It's free, and you decide when it shows on your profile."}
+                    </p>
+                    <p style={{ fontSize: 12, lineHeight: 1.5, color: "var(--text-muted)", margin: "0 0 14px" }}>
+                      Powered by Ritaja Practice. AsianTherapist and Ritaja Practice are both made by Ritaja Systems. Your listing stays free whether you use this or not.
+                    </p>
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
+                      <button type="button" onClick={startRitajaSetup} disabled={bookingBusy}
+                        style={{ background: "var(--teal-700)", color: "#fff", border: "none", borderRadius: 10, padding: "9px 18px", fontSize: 14, fontWeight: 600, cursor: bookingBusy ? "not-allowed" : "pointer" }}>
+                        {bookingBusy ? "Opening…" : "Set it up"}
+                      </button>
+                      <button type="button" onClick={dismissRitajaOffer}
+                        style={{ background: "var(--surface)", color: "var(--text-secondary)", border: "1px solid var(--border)", borderRadius: 10, padding: "9px 18px", fontSize: 14, cursor: "pointer" }}>
+                        Not for me
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {booking.linked && (
+                  <div style={{ marginTop: 12, border: "1px solid var(--border)", borderRadius: 12, background: "var(--surface)", padding: "14px 18px", display: "flex", flexDirection: "column", gap: 12 }}>
+                    <div style={{ fontSize: 14, color: "var(--text-primary)" }}>{bookingStatusLine(booking)}</div>
+                    <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 18 }}>
+                      {booking.calendarUrl && (
+                        <a href={booking.calendarUrl} target="_blank" rel="noopener noreferrer" style={{ fontSize: 13, color: "var(--link)" }}>
+                          Open my calendar
+                        </a>
+                      )}
+                      <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, color: "var(--text-secondary)", cursor: "pointer" }}>
+                        <input type="checkbox" role="switch" checked={booking.show} onChange={e => setBookButton(e.target.checked)} />
+                        Show Book button
+                      </label>
+                      <button type="button" onClick={disconnectRitaja} disabled={bookingBusy}
+                        style={{ background: "none", border: "none", padding: 0, fontSize: 13, color: "var(--text-muted)", cursor: "pointer", textDecoration: "underline" }}>
+                        Disconnect
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {bookingError && (
+                  <div style={{ marginTop: 8, fontSize: 13, color: "var(--text-primary)" }}>{bookingError}</div>
+                )}
+              </div>
+            )}
           </div>
           <div>
             <label style={labelStyle}>Contact email</label>
