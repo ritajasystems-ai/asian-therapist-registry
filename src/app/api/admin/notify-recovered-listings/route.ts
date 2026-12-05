@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin, getAdminSupabase } from "@/lib/admin-auth";
 import { sendRecoveredListingNotice } from "@/lib/email";
 
@@ -7,7 +7,7 @@ export const maxDuration = 60;
 const PLACEHOLDER = "full profile details are being completed";
 
 /** Admin-triggered: email recovered stuck-signup clinicians to finish their profile. */
-export async function POST() {
+export async function POST(req: NextRequest) {
   const adminEmail = await requireAdmin();
   const sb = getAdminSupabase();
 
@@ -18,8 +18,11 @@ export async function POST() {
     .is("deleted_at", null)
     .ilike("bio", `%${PLACEHOLDER}%`);
 
+  const redirect = new URL("/admin/incomplete-profiles", req.url);
+
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    redirect.searchParams.set("email_error", "1");
+    return NextResponse.redirect(redirect);
   }
 
   let sent = 0;
@@ -57,5 +60,7 @@ export async function POST() {
     failed++;
   }
 
-  return NextResponse.json({ candidates: data?.length ?? 0, sent, failed });
+  redirect.searchParams.set("emailed", String(sent));
+  if (failed) redirect.searchParams.set("email_failed", String(failed));
+  return NextResponse.redirect(redirect);
 }
