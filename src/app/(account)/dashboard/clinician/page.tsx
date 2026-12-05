@@ -104,7 +104,7 @@ export default async function ClinicianDashboard() {
             label: "Response time",
             value: stats.medianResponseHours !== null ? formatResponseTime(stats.medianResponseHours).replace("~", "") : "—",
             change: stats.medianResponseHours !== null
-              ? (stats.medianResponseHours < 48 ? "median — shown on your public profile when under 48h" : "median — only fast replies are shown publicly")
+              ? "median — private to your dashboard (not shown publicly)"
               : "reply to your first enquiry",
           },
         ].map((s) => (

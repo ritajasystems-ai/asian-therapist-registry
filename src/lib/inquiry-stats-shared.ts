@@ -14,12 +14,10 @@ export function formatResponseTime(hours: number): string {
 }
 
 /**
- * Public search/profile only: show response-time badges when they help trust
- * (fast replies). Slow medians (days/weeks) discourage patients and clinicians —
- * keep those for admin/dashboard only.
+ * Public search/profile: never show response-time badges.
+ * Even "fast" medians (e.g. ~7 hours) can discourage inquiries; keep stats
+ * for clinician dashboard and admin only.
  */
-export const PUBLIC_RESPONSE_TIME_MAX_HOURS = 48;
-
-export function shouldShowPublicResponseTime(hours: number | null | undefined): boolean {
-  return typeof hours === "number" && Number.isFinite(hours) && hours >= 0 && hours < PUBLIC_RESPONSE_TIME_MAX_HOURS;
+export function shouldShowPublicResponseTime(_hours: number | null | undefined): boolean {
+  return false;
 }
