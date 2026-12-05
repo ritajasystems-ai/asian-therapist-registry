@@ -288,25 +288,31 @@ export async function sendDetailsRequest({
   });
 }
 
-/** Sent when we recover a stuck signup and publish a placeholder listing. */
+/** Sent when a listing is live but missing details that help search ranking. */
 export async function sendRecoveredListingNotice({
   clinicianName,
   clinicianEmail,
   slug,
+  missingLabels,
 }: {
   clinicianName: string;
   clinicianEmail: string;
   slug: string;
+  missingLabels?: string[];
 }) {
+  const missing =
+    missingLabels && missingLabels.length > 0
+      ? missingLabels.join(", ")
+      : "photo, bio, languages, city, specialties, and fees";
   await sendEmail({
     to: clinicianEmail,
-    subject: "Your AsianTherapist listing is live — please finish your profile",
+    subject: "Complete your AsianTherapist profile — rank higher in search",
     html: `<p>Hi ${clinicianName},</p>
-<p>Thank you for applying to AsianTherapist. We found that some clinicians could not finish signup because of a form issue on our side — we&rsquo;re sorry about that.</p>
-<p>We&rsquo;ve published a basic listing for you so patients can start to find you. Please take a few minutes to complete your profile (photo, bio, languages, city, specialties, and fees):</p>
+<p>Your listing is live on AsianTherapist. Profiles with complete details appear more often in search and look more trustworthy to patients.</p>
+<p>Please add or update: <strong>${missing}</strong>.</p>
 <p><a href="https://www.asiantherapist.app/dashboard/clinician/edit-profile" style="background:#1B4F5C;color:#fff;padding:10px 20px;border-radius:6px;text-decoration:none;display:inline-block;margin-top:8px">Complete my profile</a></p>
 <p>Your public page: <a href="https://www.asiantherapist.app/therapists/${slug}">asiantherapist.app/therapists/${slug}</a></p>
-<p>Log in at <a href="https://www.asiantherapist.app/login">asiantherapist.app/login</a> with the email you used to apply. If you need a sign-in link, use &ldquo;Email me a sign-in link&rdquo; on that page.</p>
+<p>Log in at <a href="https://www.asiantherapist.app/login">asiantherapist.app/login</a> with your clinician email (use &ldquo;Email me a sign-in link&rdquo; if you prefer).</p>
 <p>Questions? Just reply to this email.</p>
 <p>— The AsianTherapist Team</p>`,
   });

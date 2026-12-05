@@ -65,7 +65,7 @@ export default async function IncompleteProfilesPage({ searchParams }: { searchP
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap" as const, alignItems: "center" }}>
           <form action="/api/admin/notify-recovered-listings" method="POST">
             <button type="submit" style={{ fontSize: 12, padding: "5px 12px", borderRadius: 6, border: "1px solid #2E8B9A", background: "rgba(46,139,154,0.15)", color: "#2E8B9A", cursor: "pointer", fontFamily: "inherit" }}>
-              Email recovered applicants
+              Email incomplete profiles
             </button>
           </form>
           <Link href="/admin/incomplete-profiles" style={{ fontSize: 12, padding: "5px 12px", borderRadius: 6, border: "1px solid #2E4055", textDecoration: "none", color: "#8CA0B5", background: "transparent" }}>All tiers</Link>
