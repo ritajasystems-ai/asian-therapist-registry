@@ -1,5 +1,6 @@
 import { getAdminSupabase } from "@/lib/admin-auth";
 import { sendEmail, sendRejectionEmail, sendPauseNotice } from "@/lib/email";
+import { notifyRitajaIfLinked } from "@/lib/ritaja-link/client";
 
 export type ProfileCompletenessFields = {
   bio: string | null;
@@ -113,6 +114,12 @@ export async function applyVerificationStatusChange({
     target_id: id,
     payload: { newStatus, reason, allowIncomplete: allowIncomplete || undefined, incomplete },
   });
+
+  // Tell Ritaja (only if this clinician is linked); a failure never affects the status change.
+  await notifyRitajaIfLinked(
+    id,
+    newStatus === "verified" ? ["clinician_unpaused", "accepting_changed"] : ["clinician_paused"],
+  );
 
   if (clinician.email) {
     try {

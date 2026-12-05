@@ -5,6 +5,8 @@ import { normalizeProfilePhotoUrl, profilePhotoValidationError } from "@/lib/cli
 import { isSupabaseClinicianPhotoUrl, mirrorClinicianPhotoToStorage } from "@/lib/photo-mirror";
 import { publishImmediatelyIfReady } from "@/lib/clinician-status";
 import { cleanCity, cleanLanguages } from "@/lib/clinician-languages";
+import { notifyRitajaIfLinked } from "@/lib/ritaja-link/client";
+import { getBookingView } from "@/lib/ritaja-link/booking-view";
 
 export async function GET(req: NextRequest) {
   const user = await getSignupSessionUser(req);
@@ -18,7 +20,8 @@ export async function GET(req: NextRequest) {
     .single();
 
   if (error || !clinician) return NextResponse.json({ error: "Profile not found" }, { status: 404 });
-  return NextResponse.json({ clinician });
+  const booking = await getBookingView(admin, user.email);
+  return NextResponse.json({ clinician, booking });
 }
 
 export async function PATCH(req: NextRequest) {
@@ -34,10 +37,13 @@ export async function PATCH(req: NextRequest) {
     "contact_email", "contact_phone", "contact_whatsapp",
     "photo_url", "linkedin_url", "youtube_url", "tiktok_url",
   ];
+  // accepting_patients is only taken as a real boolean (it is mirrored to Ritaja below).
+  const acceptingInBody = typeof body.accepting_patients === "boolean";
   const update: Record<string, unknown> = {};
   for (const key of allowed) {
     if (key in body) update[key] = body[key];
   }
+  if (acceptingInBody) update.accepting_patients = body.accepting_patients;
   if ("city" in body) update.city = cleanCity(body.city);
   if ("languages" in body) update.languages = cleanLanguages(body.languages);
 
@@ -47,7 +53,7 @@ export async function PATCH(req: NextRequest) {
   // a verified clinician must not be able to blank out required fields and stay live with junk data.
   const { data: current } = await admin
     .from("clinicians")
-    .select("id, user_id, verification_status, bio, specialties, countries_served, serve_global, deleted_at")
+    .select("id, user_id, verification_status, bio, specialties, countries_served, serve_global, deleted_at, accepting_patients")
     .eq("email", user.email)
     .single();
 
@@ -104,6 +110,10 @@ export async function PATCH(req: NextRequest) {
     published = await publishImmediatelyIfReady(current.id);
   } catch (e) {
     console.error("auto-publish after profile update failed:", e);
+  }
+
+  if (acceptingInBody && body.accepting_patients !== current.accepting_patients) {
+    await notifyRitajaIfLinked(current.id, ["accepting_changed"]);
   }
 
   return NextResponse.json({ ok: true, published });

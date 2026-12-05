@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin, getAdminSupabase } from "@/lib/admin-auth";
+import { notifyRitajaIfLinked } from "@/lib/ritaja-link/client";
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const adminEmail = await requireAdmin();
@@ -20,6 +21,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     target_id: id,
     payload: {},
   });
+
+  await notifyRitajaIfLinked(id, ["clinician_paused"]);
 
   return NextResponse.redirect(new URL("/admin/clinicians", req.url));
 }
