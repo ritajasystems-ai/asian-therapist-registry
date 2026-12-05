@@ -1,4 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { tryGetAdminSupabase } from "@/lib/admin-auth";
+import { getBooksOnlineIds } from "@/lib/ritaja-link/booking-view";
 
 export interface OnlineClinician {
   id: string;
@@ -8,6 +10,8 @@ export interface OnlineClinician {
   bio: string | null;
   languages: string[] | null;
   accepting_patients: boolean | null;
+  /** True when the clinician's Book button is live (shown as a "Books online" badge). */
+  books_online?: boolean;
 }
 
 /**
@@ -37,7 +41,13 @@ export async function getOnlineClinicians(
       .limit(limit + excludeIds.length);
     if (error || !data) return [];
     const skip = new Set(excludeIds);
-    return data.filter((c) => !skip.has(c.id)).slice(0, limit);
+    const rows: OnlineClinician[] = data.filter((c) => !skip.has(c.id)).slice(0, limit);
+    const admin = tryGetAdminSupabase();
+    if (admin && rows.length > 0) {
+      const booking = await getBooksOnlineIds(admin, rows.map((c) => c.id));
+      for (const r of rows) if (booking.has(r.id)) r.books_online = true;
+    }
+    return rows;
   } catch {
     return [];
   }

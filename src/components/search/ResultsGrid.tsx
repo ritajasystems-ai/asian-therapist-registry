@@ -196,10 +196,13 @@ function FilterSheet({ open, onClose, dbClinicians }: { open: boolean; onClose: 
 export default function ResultsGrid({
   dbClinicians,
   inquiryStatsById = {},
+  booksOnlineIds = [],
   mobile,
 }: {
   dbClinicians: DbClinician[] | null;
   inquiryStatsById?: Record<string, InquiryStats>;
+  /** Clinicians whose Book button is live (computed on the server; no slugs or links). */
+  booksOnlineIds?: string[];
   mobile?: boolean;
 }) {
   const [filterOpen, setFilterOpen] = useState(false);
@@ -341,6 +344,9 @@ export default function ResultsGrid({
                           {c.accepting_patients ? "Accepting" : "Limited"}
                         </span>
                         <span>{feeLabel(c)}</span>
+                        {booksOnlineIds.includes(c.id) && (
+                          <span className="px-2 py-0.5 rounded-full" style={{ background: "var(--teal-50)", color: "var(--accent-fg)" }}>Books online</span>
+                        )}
                         {c.rating && c.rating > 0 && (
                           <span><span style={{ color: "var(--saffron)" }}>★</span> {c.rating}</span>
                         )}

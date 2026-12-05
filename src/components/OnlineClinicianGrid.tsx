@@ -56,6 +56,9 @@ export default function OnlineClinicianGrid({
                 {(c.languages ?? []).slice(0, 3).map((l) => (
                   <span key={l} style={{ fontSize: 11, padding: "2px 7px", borderRadius: 10, background: "var(--teal-50)", color: "var(--accent-fg)" }}>{l}</span>
                 ))}
+                {c.books_online && (
+                  <span style={{ fontSize: 11, padding: "2px 7px", borderRadius: 10, background: "var(--teal-50)", color: "var(--accent-fg)" }}>Books online</span>
+                )}
                 {c.accepting_patients && (
                   <span style={{ fontSize: 11, padding: "2px 7px", borderRadius: 10, background: "#F0FFF4", color: "#276749" }}>Accepting</span>
                 )}

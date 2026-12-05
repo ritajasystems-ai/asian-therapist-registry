@@ -10,6 +10,8 @@ import ResultsGrid from "@/components/search/ResultsGrid";
 import SearchSpotlight from "@/components/search/SearchSpotlight";
 import SavedTherapistsStrip from "@/components/search/SavedTherapistsStrip";
 import { getInquiryStatsBatch } from "@/lib/inquiry-stats";
+import { tryGetAdminSupabase } from "@/lib/admin-auth";
+import { getBooksOnlineIds } from "@/lib/ritaja-link/booking-view";
 
 export const revalidate = 0;
 
@@ -33,6 +35,8 @@ async function getClinicians() {
 export default async function SearchPage() {
   const dbClinicians = await getClinicians();
   const inquiryStatsById = await getInquiryStatsBatch((dbClinicians ?? []).map((c) => c.id));
+  const adminSb = tryGetAdminSupabase();
+  const booksOnlineIds = adminSb ? [...(await getBooksOnlineIds(adminSb, (dbClinicians ?? []).map((c) => c.id)))] : [];
 
   return (
     <div className="search-directory-page max-w-screen-xl mx-auto px-4 py-4 md:py-6">
@@ -44,14 +48,14 @@ export default async function SearchPage() {
       <div className="hidden md:grid gap-6 mt-4" style={{ gridTemplateColumns: "260px 1fr 280px", alignItems: "start" }}>
         <Suspense fallback={null}><FilterPanel dbClinicians={dbClinicians} /></Suspense>
         <Suspense fallback={null}>
-          <ResultsGrid dbClinicians={dbClinicians} inquiryStatsById={inquiryStatsById} />
+          <ResultsGrid dbClinicians={dbClinicians} inquiryStatsById={inquiryStatsById} booksOnlineIds={booksOnlineIds} />
         </Suspense>
         <RightSidebar />
       </div>
 
       <div className="md:hidden">
         <Suspense fallback={null}>
-          <ResultsGrid dbClinicians={dbClinicians} inquiryStatsById={inquiryStatsById} mobile />
+          <ResultsGrid dbClinicians={dbClinicians} inquiryStatsById={inquiryStatsById} booksOnlineIds={booksOnlineIds} mobile />
         </Suspense>
       </div>
     </div>
