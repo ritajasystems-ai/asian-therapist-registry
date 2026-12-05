@@ -94,13 +94,12 @@ export async function GET(req: NextRequest) {
     .or(`clinician_nudge_sent_at.is.null,clinician_nudge_sent_at.lt.${sevenDaysAgo}`);
 
   if (withNudge.error?.message?.includes("clinician_nudge_sent_at")) {
-    const legacy = await sb
-      .from("inquiries")
-      .select("id, patient_name, patient_email, clinician_id, created_at, topic")
-      .eq("status", "new")
-      .lt("created_at", sevenDaysAgo);
-    unresponded = legacy.data;
-    console.warn("review-trigger: run migration 20261016120000_inquiry_clinician_nudge_sent for nudge dedupe");
+    // Without the dedupe column, every cron run would re-email the same
+    // unanswered inquiries. Skip until migration is applied.
+    console.warn(
+      "review-trigger: skipping clinician nudges — run migration 20261016120000_inquiry_clinician_nudge_sent",
+    );
+    unresponded = [];
   } else {
     if (withNudge.error) console.error("review-trigger: unresponded fetch", withNudge.error);
     unresponded = withNudge.data;
