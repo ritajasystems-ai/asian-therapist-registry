@@ -18,6 +18,7 @@ import ClinicianAvatar from "@/components/ClinicianAvatar";
 import type { Metadata } from "next";
 import type { CSSProperties, ReactNode } from "react";
 import { clinicianProfileBreadcrumbJsonLd } from "@/lib/breadcrumb-jsonld";
+import { getPublicBooking } from "@/lib/ritaja-link/booking-view";
 import { defaultOpenGraph, defaultTwitter, SITE_URL } from "@/lib/site-metadata";
 
 interface PageProps {
@@ -300,6 +301,11 @@ export default async function SlugPage({ params }: PageProps) {
     notFound();
   }
 
+  const { showBook, bookingUrl, ownerNudge } = await getPublicBooking(sb, c, isOwnProfile);
+
+  // With the Book button, the enquiry form collapses under it; otherwise the panel is unchanged.
+  const InquiryWrap = (showBook && bookingUrl ? "details" : "div") as "div";
+
   const { data: revs } = await sb
     .from("reviews")
     .select("id, patient_name, rating, body, created_at")
@@ -404,6 +410,16 @@ export default async function SlugPage({ params }: PageProps) {
             ? { areaServed: "Worldwide (online)" }
             : {})),
     ...(feeStr ? { priceRange: feeStr } : {}),
+    ...(showBook && bookingUrl
+      ? {
+          potentialAction: {
+            "@type": "ReserveAction",
+            name: "Book a session",
+            target: { "@type": "EntryPoint", urlTemplate: bookingUrl, actionPlatform: ["http://schema.org/DesktopWebPlatform", "http://schema.org/MobileWebPlatform"] },
+            result: { "@type": "Reservation", name: "Therapy session" },
+          },
+        }
+      : {}),
     ...(aggRating && reviewCount > 0
       ? { aggregateRating: { "@type": "AggregateRating", ratingValue: aggRating, reviewCount } }
       : {}),
@@ -754,8 +770,40 @@ export default async function SlugPage({ params }: PageProps) {
               {/* Clinician contact details are intentionally never rendered —
                   first contact always goes through the platform inquiry form. */}
 
+              {/* Owner-only: shown to the signed-in clinician, never to clients */}
+              {ownerNudge && (
+                <div style={{ border: "1px dashed var(--border)", borderRadius: 10, padding: "10px 12px", fontSize: 12, lineHeight: 1.5, color: "var(--text-muted)" }}>
+                  Only you see this: clients can&apos;t book you online yet.{" "}
+                  <Link href="/dashboard/clinician/edit-profile" style={{ color: "var(--link)" }}>
+                    Add a free calendar in your booking options.
+                  </Link>
+                </div>
+              )}
+
+              {showBook && bookingUrl && (
+                <div>
+                  <a
+                    href={bookingUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{ display: "block", width: "100%", boxSizing: "border-box", textAlign: "center", background: "var(--teal-700)", color: "#fff", borderRadius: 12, padding: "13px 16px", fontSize: 15, fontWeight: 600, textDecoration: "none" }}
+                  >
+                    Book a session
+                  </a>
+                  <p style={{ fontSize: 12, color: "var(--text-muted)", margin: "8px 0 0", lineHeight: 1.5, textAlign: "center" }}>
+                    You book on the clinician&apos;s secure Ritaja Practice calendar.
+                  </p>
+                </div>
+              )}
+
               {/* Divider + inquiry form */}
-              <div style={{ borderTop: "1px solid var(--border)", paddingTop: 16 }}>
+              <InquiryWrap style={{ borderTop: "1px solid var(--border)", paddingTop: 16 }}>
+                {showBook && bookingUrl && (
+                  <summary style={{ cursor: "pointer", fontSize: 13, color: "var(--text-secondary)", listStyle: "none" }}>
+                    Have a question first? <span style={{ color: "var(--link)", textDecoration: "underline" }}>Send an enquiry</span>
+                  </summary>
+                )}
+                <div style={showBook && bookingUrl ? { marginTop: 12 } : undefined}>
                 <Label>Send an inquiry</Label>
                 {inquiryStats.responded > 0 && shouldShowPublicResponseTime(inquiryStats.medianResponseHours) && (
                   <div style={{ fontSize: 12, color: "var(--accent-emphasis)", margin: "6px 0 0", fontWeight: 600 }}>
@@ -769,7 +817,8 @@ export default async function SlugPage({ params }: PageProps) {
                   No account needed. We&apos;ll notify {firstName(c.full_name)} and track the conversation for you.
                 </p>
                 <InquiryForm clinicianId={c.id} clinicianName={c.full_name} />
-              </div>
+                </div>
+              </InquiryWrap>
 
               {/* Share */}
               <div style={{ borderTop: "1px solid var(--border)", paddingTop: 14, textAlign: "center" }}>
@@ -793,6 +842,25 @@ export default async function SlugPage({ params }: PageProps) {
         </div>
         </div>
       </div>
+
+      {showBook && bookingUrl && (
+        <div className="profile-book-bar">
+          <a
+            href={bookingUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            style={{ flex: 1, textAlign: "center", background: "var(--teal-700)", color: "#fff", borderRadius: 10, padding: "12px 10px", fontSize: 14, fontWeight: 600, textDecoration: "none" }}
+          >
+            Book a session
+          </a>
+          <a
+            href="#profile-contact"
+            style={{ flex: 1, textAlign: "center", border: "1px solid var(--border)", color: "var(--text-primary)", background: "var(--surface)", borderRadius: 10, padding: "12px 10px", fontSize: 14, fontWeight: 500, textDecoration: "none" }}
+          >
+            Ask a question
+          </a>
+        </div>
+      )}
 
       {/* JSON-LD */}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />

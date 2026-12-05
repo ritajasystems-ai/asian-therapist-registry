@@ -98,7 +98,23 @@ textarea::placeholder {
   gap: 16px;
 }
 
+/* Phone-only bottom bar for the Ritaja "Book a session" button (hidden on larger screens) */
+.profile-book-bar { display: none; }
+
 @media (max-width: 767px) {
+  .profile-book-bar {
+    display: flex;
+    gap: 10px;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+  }
+  .profile-directory-page:has(.profile-book-bar) { padding-bottom: 76px; }
   .profile-grid {
     grid-template-columns: 1fr;
   }
