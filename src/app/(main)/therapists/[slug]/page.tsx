@@ -39,7 +39,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   if (!sb) return { title: "AsianTherapist" };
   const { data: c } = await sb
     .from("clinicians")
-    .select("full_name, clinician_type, city, country, specialties, languages, photo_url, verification_status, deleted_at")
+    .select("full_name, clinician_type, city, country, specialties, languages, photo_url, bio, verification_status, deleted_at")
     .eq("slug", slug)
     .single();
   if (!c || c.deleted_at || c.verification_status !== "verified") return { title: "AsianTherapist" };
@@ -49,7 +49,19 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     ? c.clinician_type.charAt(0).toUpperCase() + c.clinician_type.slice(1)
     : "Therapist";
   const title = `${c.full_name} — ${type}${location ? ` in ${location}` : ""} | AsianTherapist`;
-  const description = `Book a session with ${c.full_name}, a verified ${type.toLowerCase()} on AsianTherapist.`;
+  const specs = (c.specialties ?? []).slice(0, 3).join(", ");
+  const langs = (c.languages ?? []).slice(0, 3).join(", ");
+  const bioBit = (c.bio ?? "").replace(/\s+/g, " ").trim();
+  const placeholderBio = /full profile details are being completed/i.test(bioBit);
+  const description = !placeholderBio && bioBit.length >= 80
+    ? `${bioBit.slice(0, 155).replace(/\s+\S*$/, "")}${bioBit.length > 155 ? "…" : ""}`
+    : [
+        `Book a session with ${c.full_name}, a verified ${type.toLowerCase()}`,
+        location ? `in ${location}` : null,
+        langs ? `speaking ${langs}` : null,
+        specs ? `— ${specs}` : null,
+        "on AsianTherapist.",
+      ].filter(Boolean).join(" ");
   const pathname = `/therapists/${slug}`;
 
   // Share the clinician's own photo so profile links preview the person,
@@ -384,7 +396,13 @@ export default async function SlugPage({ params }: PageProps) {
     ...(locationStr
       ? { address: { "@type": "PostalAddress", addressLocality: c.city ?? undefined, addressCountry: c.country && c.country.toLowerCase() !== "global" ? c.country : undefined } }
       : {}),
-    ...(isOnlineOnly ? { areaServed: "Worldwide (online)" } : {}),
+    ...(isOnlineOnly
+      ? { areaServed: "Worldwide (online)" }
+      : (c.countries_served?.length
+          ? { areaServed: c.serve_global ? [...c.countries_served, "Worldwide (online)"] : c.countries_served }
+          : c.serve_global
+            ? { areaServed: "Worldwide (online)" }
+            : {})),
     ...(feeStr ? { priceRange: feeStr } : {}),
     ...(aggRating && reviewCount > 0
       ? { aggregateRating: { "@type": "AggregateRating", ratingValue: aggRating, reviewCount } }
