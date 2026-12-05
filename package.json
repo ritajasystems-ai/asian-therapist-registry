@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "test": "node --test src/lib/ritaja-link/ritaja-link.test.ts",
     "start": "next start",
     "lint": "eslint",
     "a11y:contrast": "node scripts/a11y-contrast.mjs",
