@@ -54,7 +54,7 @@ const inquiryCases = [
       patient_phone: "+9779800000000",
       message: "xxxxxxxxxxxxxxxxxxxx",
     },
-    expectStatus: [400, 403, 429, 500],
+    expectStatus: [400, 403, 429],
   },
   {
     name: "invalid-fields",
@@ -65,7 +65,7 @@ const inquiryCases = [
       patient_phone: "123",
       message: "short",
     },
-    expectStatus: [400],
+    expectStatus: [400, 429],
   },
 ];
 

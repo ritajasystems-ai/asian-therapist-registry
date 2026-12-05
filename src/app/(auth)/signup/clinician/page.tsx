@@ -1,5 +1,5 @@
 "use client";
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import TurnstileWidget from "@/components/TurnstileWidget";
 import PasswordInput from "@/components/PasswordInput";
 import PhotoUpload from "@/components/PhotoUpload";
@@ -83,6 +83,33 @@ export default function ClinicianSignupPage() {
   const [promoApplied, setPromoApplied] = useState(false);
   const [showLaunchBanner, setShowLaunchBanner] = useState(false);
   const [turnstileToken, setTurnstileToken] = useState("");
+  // Returning applicants are already signed in — email/password must not block Continue
+  const [alreadySignedIn, setAlreadySignedIn] = useState(false);
+  const [signedInEmail, setSignedInEmail] = useState("");
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const { createBrowserClient } = await import("@supabase/ssr");
+        const sb = createBrowserClient(
+          process.env.NEXT_PUBLIC_SUPABASE_URL!,
+          process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+        );
+        const { data } = await sb.auth.getSession();
+        if (!cancelled && data.session?.user) {
+          setAlreadySignedIn(true);
+          setSignedInEmail(data.session.user.email ?? "");
+        }
+      } catch {
+        /* ignore — form still works for new signups */
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- one-shot session check on mount
+  }, []);
 
   const LAUNCH_CODE = "LAUNCH6MONTHS";
 
@@ -267,15 +294,23 @@ export default function ClinicianSignupPage() {
                 <label className="block text-xs font-medium uppercase tracking-wider mb-1.5" style={{ color: "var(--text-secondary)" }}>Middle name <span style={{ color: "var(--text-muted)", textTransform: "none", fontWeight: 400 }}>(optional)</span></label>
                 <input type="text" placeholder="Middle name" value={middleName} onChange={e => setMiddleName(e.target.value)} className="w-full border rounded-lg px-4 py-2.5 text-sm outline-none" style={{ borderColor: "var(--border)", background: "var(--ground)", color: "var(--text-primary)" }} />
               </div>
-              <div>
-                <label className="block text-xs font-medium uppercase tracking-wider mb-1.5" style={{ color: "var(--text-secondary)" }}>Work email<RequiredMark /></label>
-                <input type="email" placeholder="Type your email" value={email} onChange={e => setEmail(e.target.value)} required className="w-full border rounded-lg px-4 py-2.5 text-sm outline-none" style={{ borderColor: "var(--border)", background: "var(--ground)", color: "var(--text-primary)" }} />
-              </div>
-              <div>
-                <label className="block text-xs font-medium uppercase tracking-wider mb-1.5" style={{ color: "var(--text-secondary)" }}>Password<RequiredMark /></label>
-                <PasswordInput placeholder="Min 8 characters" value={password} onChange={e => setPassword(e.target.value)} required minLength={8} />
-              </div>
-              <TurnstileWidget onToken={onTurnstileToken} onExpire={() => setTurnstileToken("")} />
+              {alreadySignedIn ? (
+                <div className="rounded-lg px-4 py-3 text-sm" style={{ background: "rgba(27,79,92,0.08)", border: "1px solid rgba(27,79,92,0.2)", color: "var(--text-primary)" }}>
+                  Signed in as <strong>{signedInEmail || "your account"}</strong> — continue to finish your listing. No new password needed.
+                </div>
+              ) : (
+                <>
+                  <div>
+                    <label className="block text-xs font-medium uppercase tracking-wider mb-1.5" style={{ color: "var(--text-secondary)" }}>Work email<RequiredMark /></label>
+                    <input type="email" placeholder="Type your email" value={email} onChange={e => setEmail(e.target.value)} required className="w-full border rounded-lg px-4 py-2.5 text-sm outline-none" style={{ borderColor: "var(--border)", background: "var(--ground)", color: "var(--text-primary)" }} />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium uppercase tracking-wider mb-1.5" style={{ color: "var(--text-secondary)" }}>Password<RequiredMark /></label>
+                    <PasswordInput placeholder="Min 8 characters" value={password} onChange={e => setPassword(e.target.value)} required minLength={8} />
+                  </div>
+                  <TurnstileWidget onToken={onTurnstileToken} onExpire={() => setTurnstileToken("")} />
+                </>
+              )}
               {stepError && step === 1 && (
                 <>
                   <p className="text-xs" style={{ color: "#E53E3E" }}>{stepError}</p>
@@ -291,7 +326,7 @@ export default function ClinicianSignupPage() {
                 </>
               )}
               <button type="submit" disabled={submitting} className="w-full py-3 rounded-lg text-white font-medium text-sm mt-1" style={{ background: "var(--teal-700)", opacity: submitting ? 0.7 : 1 }}>
-                {submitting ? "Creating account…" : "Continue →"}
+                {submitting ? "Creating account…" : alreadySignedIn ? "Continue to profile →" : "Continue →"}
               </button>
             </form>
             <p className="text-center text-xs mt-4" style={{ color: "var(--text-muted)" }}>

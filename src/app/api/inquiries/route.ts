@@ -36,6 +36,11 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Missing required fields — name, email, phone and message are all required." }, { status: 400 });
     }
 
+    const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+    if (!uuidRe.test(String(clinician_id))) {
+      return NextResponse.json({ error: "Invalid clinician." }, { status: 400 });
+    }
+
     // Validate email format
     const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRe.test(patient_email)) {
