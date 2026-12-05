@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import SaveTherapistButton, { getSavedTherapistSlugs } from "@/components/search/SaveTherapistButton";
-import { formatResponseTime, type InquiryStats } from "@/lib/inquiry-stats-shared";
+import { formatResponseTime, shouldShowPublicResponseTime, type InquiryStats } from "@/lib/inquiry-stats-shared";
 import { SEARCH_SPECIALTY_SUGGESTIONS } from "@/lib/search-specialties";
 import HelpWithFilterPills from "@/components/search/HelpWithFilterPills";
 import ClinicianAvatar from "@/components/ClinicianAvatar";
@@ -60,9 +60,10 @@ function matchesSpecialty(specialties: string[] | undefined, filter: string) {
 }
 
 function responseLine(stats: InquiryStats | undefined) {
-  if (!stats || stats.responded < 1 || stats.medianResponseHours === null) return null;
-  let text = `Usually responds in ${formatResponseTime(stats.medianResponseHours)}`;
-  if (stats.received >= 3 && stats.responseRate !== null) {
+  if (!stats || stats.responded < 1 || !shouldShowPublicResponseTime(stats.medianResponseHours)) return null;
+  let text = `Usually responds in ${formatResponseTime(stats.medianResponseHours!)}`;
+  // Only append reply rate when it is also a positive signal
+  if (stats.received >= 3 && stats.responseRate !== null && stats.responseRate >= 50) {
     text += ` · ${stats.responseRate}% reply rate`;
   }
   return text;

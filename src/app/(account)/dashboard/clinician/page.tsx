@@ -103,7 +103,9 @@ export default async function ClinicianDashboard() {
           {
             label: "Response time",
             value: stats.medianResponseHours !== null ? formatResponseTime(stats.medianResponseHours).replace("~", "") : "—",
-            change: stats.medianResponseHours !== null ? "median, shown on your profile" : "reply to your first enquiry",
+            change: stats.medianResponseHours !== null
+              ? (stats.medianResponseHours < 48 ? "median — shown on your public profile when under 48h" : "median — only fast replies are shown publicly")
+              : "reply to your first enquiry",
           },
         ].map((s) => (
           <div key={s.label} className="rounded-2xl border p-4" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>

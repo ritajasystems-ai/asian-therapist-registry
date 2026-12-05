@@ -6,6 +6,7 @@ import { tryGetAdminSupabase } from "@/lib/admin-auth";
 import { createClient } from "@/lib/supabase/server";
 import { COUNTRY_BY_SLUG } from "@/lib/countries";
 import { getClinicianInquiryStats, formatResponseTime } from "@/lib/inquiry-stats";
+import { shouldShowPublicResponseTime } from "@/lib/inquiry-stats-shared";
 import CountryPage from "./CountryPage";
 import { getOnlineClinicians } from "@/lib/online-clinicians";
 import ProfileBreadcrumbs from "@/components/profile/ProfileBreadcrumbs";
@@ -738,10 +739,12 @@ export default async function SlugPage({ params }: PageProps) {
               {/* Divider + inquiry form */}
               <div style={{ borderTop: "1px solid var(--border)", paddingTop: 16 }}>
                 <Label>Send an inquiry</Label>
-                {inquiryStats.responded > 0 && inquiryStats.medianResponseHours !== null && (
+                {inquiryStats.responded > 0 && shouldShowPublicResponseTime(inquiryStats.medianResponseHours) && (
                   <div style={{ fontSize: 12, color: "var(--accent-emphasis)", margin: "6px 0 0", fontWeight: 600 }}>
-                    ⚡ Usually responds in {formatResponseTime(inquiryStats.medianResponseHours)}
-                    {inquiryStats.received >= 3 && inquiryStats.responseRate !== null ? ` · replies to ${inquiryStats.responseRate}% of enquiries` : ""}
+                    ⚡ Usually responds in {formatResponseTime(inquiryStats.medianResponseHours!)}
+                    {inquiryStats.received >= 3 && inquiryStats.responseRate !== null && inquiryStats.responseRate >= 50
+                      ? ` · replies to ${inquiryStats.responseRate}% of enquiries`
+                      : ""}
                   </div>
                 )}
                 <p style={{ fontSize: 12, color: "var(--text-muted)", margin: "6px 0 12px", lineHeight: 1.5 }}>
