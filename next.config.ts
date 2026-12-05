@@ -1,5 +1,19 @@
 import type { NextConfig } from "next";
 
+// Local development only: allow a local Supabase (supabase start) on localhost/127.0.0.1.
+// Production builds never get this allowance.
+function localSupabaseOrigins(): string[] {
+  if (process.env.NODE_ENV === "production") return [];
+  try {
+    const u = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "");
+    if (u.hostname !== "localhost" && u.hostname !== "127.0.0.1") return [];
+    return [u.origin, `ws://${u.host}`];
+  } catch {
+    return [];
+  }
+}
+const localSupabase = localSupabaseOrigins();
+
 // Pragmatic CSP for Next.js + Turnstile + Supabase.
 // 'unsafe-inline'/'unsafe-eval' remain until nonce-based CSP is wired in App Router.
 const contentSecurityPolicy = [
@@ -12,9 +26,9 @@ const contentSecurityPolicy = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
-  "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://challenges.cloudflare.com",
+  ["connect-src 'self' https://*.supabase.co wss://*.supabase.co https://challenges.cloudflare.com", ...localSupabase].join(" "),
   "frame-src https://challenges.cloudflare.com",
-  "upgrade-insecure-requests",
+  ...(localSupabase.length ? [] : ["upgrade-insecure-requests"]),
 ].join("; ");
 
 const securityHeaders = [
